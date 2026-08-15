@@ -1,4 +1,5 @@
 import 'package:go_router/go_router.dart';
+import 'package:type_fast/features/history/presentation/screens/history_screen.dart';
 
 import 'app_shell.dart';
 import 'features/auth/presentation/screens/login_screen.dart';
@@ -69,7 +70,7 @@ final appRouter = GoRouter(
           routes: [
             GoRoute(
               path: '/history',
-              builder: (context, state) => const DuelScreen(),
+              builder: (context, state) => const HistoryScreen(),
             ),
           ],
         ),
