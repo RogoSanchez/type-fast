@@ -1,0 +1,439 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/providers.dart';
+import '../../../../core/utils/translation_dictionary.dart';
+import '../../../../core/widgets/neo_box.dart';
+import '../../../../core/widgets/neo_button.dart';
+import '../../../../core/widgets/neo_hero_text.dart';
+import '../../../matchmaking/application/matchmaking_controller.dart';
+import '../../../matchmaking/domain/entities/match.dart';
+import '../../../matchmaking/presentation/widgets/glitch_title.dart';
+import '../../application/duel_controller.dart';
+
+/// Pantalla de juego del modo Duelo de Traducción.
+
+class DuelScreen extends ConsumerStatefulWidget {
+  const DuelScreen({super.key});
+
+  @override
+  ConsumerState<DuelScreen> createState() => _DuelScreenState();
+}
+
+class _DuelScreenState extends ConsumerState<DuelScreen> {
+  final _inputCtrl = TextEditingController();
+  final _focusNode = FocusNode();
+  bool _started = false;
+  TranslationDirection _direction = TranslationDirection.esToEn;
+
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(_boot);
+  }
+
+  Future<void> _boot() async {
+    ref.read(duelControllerProvider.notifier).reset();
+    final match = await ref.read(activeMatchProvider.future).then((m) => m);
+    if (!mounted) return;
+    if (match == null || match.isFinished || match.rounds.isEmpty) {
+      context.go('/');
+      return;
+    }
+    _direction = match.direction;
+    _started = true;
+    ref.read(duelControllerProvider.notifier).start(match);
+  }
+
+  void _submit(String raw) {
+    final text = raw.trim();
+    if (text.isEmpty) return;
+    ref.read(duelControllerProvider.notifier).submit(text);
+    _inputCtrl.clear();
+    if (mounted) _focusNode.requestFocus();
+  }
+
+  /// Cambia la palabra actual: no acierta ni falla, cuenta un "cambio" que
+  /// actúa como desempate del modo duelo.
+  void _skip() {
+    ref.read(duelControllerProvider.notifier).skip();
+    _inputCtrl.clear();
+    if (mounted) _focusNode.requestFocus();
+  }
+
+  @override
+  void dispose() {
+    _inputCtrl.dispose();
+    _focusNode.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final game = ref.watch(duelControllerProvider);
+    final liveMatch = ref.watch(activeMatchProvider).value;
+    final myUid = ref.watch(currentUserProvider).value?.id;
+
+    ref.listen(activeMatchProvider, (prev, next) {
+      ref.read(duelControllerProvider.notifier).watchRival(next.value);
+    });
+
+    if (game.phase == DuelPhase.finished && _started) {
+      // Solo navegamos al resultado cuando todos los jugadores terminaron
+      // (o ya hay ganador resuelto). Si el rival sigue jugando, esperamos.
+      if (_canShowResult(liveMatch, myUid)) {
+        Future.microtask(() {
+          if (context.mounted) context.go('/result');
+        });
+        return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      }
+      return Scaffold(
+        backgroundColor: AppColors.surfaceContainerLowest,
+        body: SafeArea(
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: GlitchTitle(label: 'ESPERANDO QUE TERMINEN JUGADORES'),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Scaffold(
+      backgroundColor: AppColors.surfaceContainerLowest,
+      body: SafeArea(
+        top: false,
+        child: Column(
+          children: [
+            _buildHeader(game),
+            Expanded(
+              child: game.phase == DuelPhase.countdown
+                  ? _buildCountdown(game)
+                  : _buildPlayfield(game),
+            ),
+            const SizedBox(height: 8),
+            // _buildStats(game, match: liveMatch, myUid: myUid),
+            const SizedBox(height: 16),
+            _buildInputField(),
+            const SizedBox(height: 16),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// `true` cuando ya se puede mostrar el resultado: hay ganador resuelto
+  /// (lo puso el servidor) o todos los demás jugadores reportaron `finished`.
+  /// Mientras un rival siga jugando, el duelo muestra la pantalla de espera.
+  bool _canShowResult(Match? match, String? myUid) {
+    if (match == null || myUid == null) return false;
+    if (match.winnerId != null) return true;
+    final others = match.players.entries.where((e) => e.key != myUid).toList();
+    if (others.isEmpty) return true;
+    return others.every((e) => e.value.finished);
+  }
+
+  // ── Barra superior: TYPER_STRIKE + temporizador + rival ────────────────
+  Widget _buildHeader(DuelState game) {    final timeLeft = game.timeLeft;
+    final low = timeLeft <= 5 && game.isPlaying;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      decoration: const BoxDecoration(
+        color: AppColors.background,
+        border: Border(
+          bottom: BorderSide(color: AppColors.stroke, width: 4),
+        ),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.translate, size: 26, color: AppColors.primary),
+          const SizedBox(width: 10),
+          const Text(
+            'DUELO',
+            style: TextStyle(
+              fontFamily: 'JetBrains Mono',
+              fontSize: 20,
+              fontWeight: FontWeight.w800,
+              fontStyle: FontStyle.italic,
+              letterSpacing: -0.5,
+              color: AppColors.primary,
+            ),
+          ),
+          const Spacer(),
+          NeoBox(
+            color: AppColors.surface,
+            offset: 0,
+            borderWidth: 4,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.timer, size: 20, color: AppColors.error),
+                const SizedBox(width: 8),
+                Text(
+                  '00:$timeLeft'.padRight(5, '0'),
+                  style: TextStyle(
+                    fontFamily: 'JetBrains Mono',
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                    color: low ? AppColors.error : AppColors.secondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCountdown(DuelState game) {
+    return Center(
+      child: NeoHeroText(
+        '${game.timeLeft}',
+        fontSize: 96,
+        color: AppColors.primaryContainer,
+        italic: false,
+        shadow: 6,
+      ),
+    );
+  }
+
+  // ── Arena de traducción ───────────────────────────────────────────────
+  Widget _buildPlayfield(DuelState game) {
+    final round = game.currentRound;
+    final progress = game.progress;
+    // Ronda mostrada al usuario (1-based); si no hay ronda, 0/0.
+    final current = game.rounds.isEmpty ? 0 : (game.roundIndex + 1);
+    final total = game.rounds.length;
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(16),
+      child: Center(
+        child: Stack(
+          children: [
+            NeoBox(
+              color: AppColors.surface,
+              offset: 8,
+              width: double.infinity,
+              padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'RONDA $current/$total',
+                    style: const TextStyle(
+                      fontFamily: 'JetBrains Mono',
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 2,
+                      color: AppColors.outline,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  if (round != null && round.category.isNotEmpty)
+                    Text(
+                      TranslationDictionary.categoryLabel(round.category)
+                          .toUpperCase(),
+                      style: const TextStyle(
+                        fontFamily: 'JetBrains Mono',
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 1.5,
+                        color: AppColors.tertiary,
+                      ),
+                    ),
+                  const SizedBox(height: 24),
+                  // La palabra a traducir.
+                  round == null
+                      ? const Text(
+                          'SIN PALABRAS',
+                          style: TextStyle(
+                            fontFamily: 'JetBrains Mono',
+                            fontSize: 20,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.onSurfaceVariant,
+                          ),
+                        )
+                      : NeoBox(
+                          color: AppColors.background,
+                          offset: 4,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 24,
+                            vertical: 20,
+                          ),
+                          child: Text(
+                            round.prompt,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontFamily: 'JetBrains Mono',
+                              fontSize: 40,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -1,
+                              color: AppColors.primaryContainer,
+                            ),
+                          ),
+                        ),
+                  const SizedBox(height: 16),
+                  Text(
+                    _direction.instruction,
+                    style: TextStyle(
+                      fontFamily: 'JetBrains Mono',
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 2,
+                      color: game.complete
+                          ? AppColors.success
+                          : AppColors.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            // Barra de progreso en el borde inferior de la arena.
+            Positioned(
+              bottom: 0,
+              left: 0,
+              right: 0,
+              child: Container(
+                height: 14,
+                decoration: const BoxDecoration(
+                  color: AppColors.surface,
+                  border: Border(
+                    top: BorderSide(color: AppColors.stroke, width: 4),
+                  ),
+                ),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: FractionallySizedBox(
+                    widthFactor: progress,
+                    child: const ColoredBox(color: AppColors.primaryContainer),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ── Campo de entrada de la traducción + botón de cambio de palabra ───
+  Widget _buildInputField() {
+    final canPlay = ref.watch(duelControllerProvider.select((s) => s.isPlaying));
+    final skips = ref.watch(duelControllerProvider.select((s) => s.skips));
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Column(
+        children: [
+          NeoBox(
+            color: AppColors.surface,
+            offset: 4,
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+            child: TextField(
+              controller: _inputCtrl,
+              focusNode: _focusNode,
+              enabled: canPlay,
+              autocorrect: false,
+              enableSuggestions: false,
+              textInputAction: TextInputAction.done,
+              onSubmitted: _submit,
+              style: const TextStyle(
+                fontFamily: 'JetBrains Mono',
+                fontSize: 20,
+                fontWeight: FontWeight.w700,
+                color: AppColors.onSurface,
+              ),
+              decoration: InputDecoration(
+                hintText: 'Escribe la traducción…',
+                hintStyle: const TextStyle(
+                  fontFamily: 'JetBrains Mono',
+                  fontSize: 18,
+                  color: AppColors.outline,
+                ),
+                border: InputBorder.none,
+                suffixIcon: IconButton(
+                  icon: const Icon(Icons.arrow_forward, color: AppColors.primary),
+                  onPressed: () => _submit(_inputCtrl.text),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          SizedBox(
+            width: double.infinity,
+            height: 60,
+            child: NeoButton(
+              label: skips > 0 ? 'Cambiar palabra ($skips)' : 'No la sé · cambiar',
+              icon: Icons.swap_horiz,
+              expand: true,
+              fontSize: 12,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              backgroundColor: AppColors.surface,
+              foregroundColor: AppColors.tertiary,
+              onPressed: canPlay ? _skip : null,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ── Grid de estadísticas + clasificación en vivo de los rivales ─────────
+  // Widget _buildStats(
+  //   DuelState game, {
+  //   required Match? match,
+  //   required String? myUid,
+  // }) {
+  //   final accuracy = (game.accuracy * 100).round();
+  //   final opponents = _opponents(match, myUid);
+
+  //   return Padding(
+  //     padding: const EdgeInsets.symmetric(horizontal: 16),
+  //     child: Column(
+  //       children: [
+  //         Row(
+  //           children: [
+  //             Expanded(
+  //               child: DuelStatCard(                  label: 'Aciertos',
+  //                 value: '${game.score}',
+  //                 color: AppColors.primaryContainer,
+  //               ),
+  //             ),
+  //             const SizedBox(width: 8),
+  //             Expanded(
+  //               child: DuelStatCard(                  label: 'Errores',
+  //                 value: '${game.errors}',
+  //                 color: AppColors.error,
+  //               ),
+  //             ),
+  //             const SizedBox(width: 8),
+  //             Expanded(
+  //               child: DuelStatCard(                  label: 'Cambios',
+  //                 value: '${game.skips}',
+  //                 color: AppColors.outline,
+  //               ),
+  //             ),
+  //             const SizedBox(width: 8),
+  //             Expanded(
+  //               child: DuelStatCard(                  label: 'Precisión',
+  //                 value: '$accuracy%',
+  //                 color: AppColors.secondary,
+  //               ),
+  //             ),
+  //           ],
+  //         ),
+  //         if (opponents.isNotEmpty) ...[
+  //           const SizedBox(height: 8),
+  //           for (final opp in opponents)
+  //             DuelOppRow(player: opp.value, name: opp.value.displayName),
+  //         ],
+  //       ],
+  //     ),
+  //   );
+  // }
+}
