@@ -4,7 +4,10 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/providers.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/widgets/brutal_widgets.dart';
+import '../../../../core/widgets/neo_background.dart';
+import '../../../../core/widgets/neo_box.dart';
+import '../../../../core/widgets/neo_button.dart';
+import '../../../../core/widgets/neo_hero_text.dart';
 import '../../../auth/domain/entities/user_profile.dart';
 import '../../application/auth_controller.dart';
 

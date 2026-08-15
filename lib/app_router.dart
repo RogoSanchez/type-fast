@@ -1,0 +1,151 @@
+import 'package:go_router/go_router.dart';
+
+import 'app_shell.dart';
+import 'features/auth/presentation/screens/login_screen.dart';
+import 'features/auth/presentation/screens/sign_up_screen.dart';
+import 'features/duel/presentation/screens/duel_screen.dart';
+import 'features/feedback/presentation/screens/feedback_screen.dart';
+import 'features/matchmaking/domain/entities/game_mode.dart';
+import 'features/matchmaking/presentation/screens/create_room_screen.dart';
+import 'features/matchmaking/presentation/screens/home_screen.dart';
+import 'features/matchmaking/presentation/screens/join_room_screen.dart';
+import 'features/matchmaking/presentation/screens/lobby_screen.dart';
+import 'features/matchmaking/presentation/screens/room_entry_screen.dart';
+import 'features/profile/presentation/screens/avatar_picker_screen.dart';
+import 'features/profile/presentation/screens/global_stats_screen.dart';
+import 'features/profile/presentation/screens/profile_screen.dart';
+import 'features/profile/presentation/screens/settings_screen.dart';
+import 'features/splash/presentation/screens/splash_screen.dart';
+import 'features/sprint/presentation/screens/result_screen.dart';
+import 'features/sprint/presentation/screens/sprint_screen.dart';
+
+/// Router de la app (T5): splash + shell con bottom nav de 3 tabs.
+///
+/// Estructura:
+/// - Pantallas full-screen (login, room-entry, create, join, lobby, sprint,
+///   duel, result, settings, avatar, stats) como rutas top-level → el bottom
+///   nav NO aparece ahí.
+/// - El shell (`/`) agrupa las 3 ramas del bottom nav: Home / Historial /
+///   Perfil. Cada rama conserva su propio Navigator (indexedStack), así que el
+///   estado de cada tab se mantiene al alternar.
+final appRouter = GoRouter(
+  initialLocation: '/splash',
+  // `context.go('/')` (p. ej. "Volver al menú" de sprint/duel/result o el
+  // redirect de LoginScreen con sesión activa) cae en la rama inicial del
+  // shell. Las rutas top-level no pueden colgar directamente de `/`.
+  redirect: (context, state) {
+    if (state.matchedLocation == '/') return '/home';
+    return null;
+  },
+  routes: [
+    GoRoute(
+      path: '/splash',
+      builder: (context, state) => const SplashScreen(),
+    ),
+    GoRoute(
+      path: '/login',
+      builder: (context, state) => const LoginScreen(),
+    ),
+    GoRoute(
+      path: '/signup',
+      builder: (context, state) => const SignUpScreen(),
+    ),
+    // ─────────────────────────────────────────────────────────────────────
+    // Shell con bottom nav (Home / Historial / Perfil).
+    // ─────────────────────────────────────────────────────────────────────
+    StatefulShellRoute.indexedStack(
+      builder: (context, state, navigationShell) =>
+          AppShell(navigationShell: navigationShell),
+      branches: [
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/home',
+              builder: (context, state) => const HomeScreen(),
+            ),
+          ],
+        ),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/history',
+              builder: (context, state) => const DuelScreen(),
+            ),
+          ],
+        ),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/profile',
+              builder: (context, state) => const ProfileScreen(),
+            ),
+          ],
+        ),
+      ],
+    ),
+    // ─────────────────────────────────────────────────────────────────────
+    // Flujo de salas (full-screen, fuera del shell).
+    // ─────────────────────────────────────────────────────────────────────
+    GoRoute(
+      path: '/room-entry',
+      builder: (context, state) =>
+          RoomEntryScreen(mode: state.extra as GameMode?),
+    ),
+    GoRoute(
+      path: '/room-entry/create',
+      builder: (context, state) =>
+          CreateRoomScreen(mode: state.extra as GameMode?),
+    ),
+    GoRoute(
+      path: '/room-entry/join',
+      builder: (context, state) =>
+          JoinRoomScreen(mode: state.extra as GameMode?),
+    ),
+    GoRoute(
+      path: '/lobby/:roomId',
+      builder: (context, state) => LobbyScreen(
+        roomId: state.pathParameters['roomId'] ?? state.extra as String?,
+      ),
+    ),
+    GoRoute(
+      path: '/lobby/:roomId/edit',
+      builder: (context, state) => CreateRoomScreen(
+        editingRoomId: state.pathParameters['roomId'],
+      ),
+    ),
+    // ─────────────────────────────────────────────────────────────────────
+    // Partidas y resultado.
+    // ─────────────────────────────────────────────────────────────────────
+    GoRoute(
+      path: '/sprint',
+      builder: (context, state) => const SprintScreen(),
+    ),
+    GoRoute(
+      path: '/duel',
+      builder: (context, state) => const DuelScreen(),
+    ),
+    GoRoute(
+      path: '/result',
+      builder: (context, state) => const ResultScreen(),
+    ),
+    // ─────────────────────────────────────────────────────────────────────
+    // Submenús del perfil (full-screen, fuera del shell).
+    // ─────────────────────────────────────────────────────────────────────
+    GoRoute(
+      path: '/profile/settings',
+      builder: (context, state) => const SettingsScreen(),
+    ),
+    GoRoute(
+      path: '/profile/feedback',
+      builder: (context, state) => const FeedbackScreen(),
+    ),
+    GoRoute(
+      path: '/profile/avatar',
+      builder: (context, state) => const AvatarPickerScreen(),
+    ),
+    GoRoute(
+      path: '/profile/stats',
+      builder: (context, state) => const GlobalStatsScreen(),
+    ),
+  ],
+);

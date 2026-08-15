@@ -1,0 +1,150 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+import 'core/theme/app_colors.dart';
+import 'core/widgets/neo_app_bar.dart';
+import 'core/widgets/neo_background.dart';
+
+/// Shell principal de la app (T5): el `Scaffold` exterior que envuelve a las
+/// 3 ramas del bottom nav, rediseñado con el sistema **Overdrive Mono**.
+///
+/// - **Top bar**: `TYPE_FÁST` + iconos, borde negro inferior de 4px.
+/// - **Fondo**: dot-grid comic (`NeoBackground`).
+/// - **Bottom nav**: brutalista, el tab activo es una "chapa" cian con borde
+///   negro y sombra dura que parece despegarse del resto.
+///
+/// El `Scaffold` de aquí es el único que pinta la navegación. Cada tab es un
+/// `Navigator` independiente del `StatefulNavigationShell`, así que su estado
+/// se conserva al alternar tabs. Las pantallas full-screen (lobby, salas,
+/// partidas…) son rutas top-level y se renderizan POR ENCIMA del shell.
+class AppShell extends StatelessWidget {
+  const AppShell({super.key, required this.navigationShell});
+
+  /// Shell de navegación con estado provisto por `StatefulShellRoute`.
+  final StatefulNavigationShell navigationShell;
+
+  /// Cambia de tab. Al re-tocar el tab actual se reinicia su sub-stack a la
+  /// ruta inicial de la rama (patrón recomendado por go_router).
+  void _onTap(int index) {
+    navigationShell.goBranch(
+      index,
+      initialLocation: index == navigationShell.currentIndex,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: NeoBackground(
+        mode: NeoBgMode.dots,
+        spacing: 16,
+        color: AppColors.surfaceVariant,
+        child: Column(
+          children: [
+            NeoAppBar(),
+            Expanded(child: navigationShell),
+          ],
+        ),
+      ),
+      bottomNavigationBar: Container(
+        decoration: const BoxDecoration(
+          color: AppColors.surface,
+          border: Border(top: BorderSide(color: AppColors.stroke, width: 4)),
+        ),
+        child: SafeArea(
+          top: false,
+          child: SizedBox(
+            height: 72,
+            child: Row(
+              children: [
+                _ShellTab(
+                  icon: Icons.bolt,
+                  label: 'BATALLA',
+                  active: navigationShell.currentIndex == 0,
+                  onTap: () => _onTap(0),
+                ),
+                _ShellTab(
+                  icon: Icons.history,
+                  label: 'HISTORIAL',
+                  active: navigationShell.currentIndex == 1,
+                  onTap: () => _onTap(1),
+                ),
+                _ShellTab(
+                  icon: Icons.person,
+                  label: 'PERFIL',
+                  active: navigationShell.currentIndex == 2,
+                  onTap: () => _onTap(2),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Un tab del bottom nav brutalista: el activo se convierte en una "chapa"
+/// cian con borde negro y sombra dura, despegada ligeramente del resto.
+class _ShellTab extends StatelessWidget {
+  const _ShellTab({
+    required this.icon,
+    required this.label,
+    required this.active,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool active;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = active ? AppColors.onPrimary : AppColors.onSurfaceVariant;
+
+    return Expanded(
+      child: InkWell(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          curve: Curves.easeOut,
+          transform: Matrix4.translationValues(0, active ? -4 : 0, 0),
+          decoration: BoxDecoration(
+            color: active ? AppColors.primary : Colors.transparent,
+            border: Border.all(
+              color: active ? AppColors.stroke : Colors.transparent,
+              width: 2,
+            ),
+            boxShadow: active
+                ? const [
+                    BoxShadow(
+                      color: AppColors.shadow,
+                      offset: Offset(4, 4),
+                      blurRadius: 0,
+                    ),
+                  ]
+                : null,
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 26, color: color),
+              const SizedBox(height: 2),
+              Text(
+                label,
+                style: TextStyle(
+                  fontFamily: 'JetBrains Mono',
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.5,
+                  color: color,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
