@@ -1,0 +1,116 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/neo_box.dart';
+import '../../domain/entities/game_mode.dart';
+
+/// Tarjeta de modo (Sprint cian / Duelo coral) con hover "lift" brutalista.
+class ModeCard extends StatefulWidget {
+  const ModeCard({super.key, required this.mode});
+
+  final GameMode mode;
+
+  @override
+  State<ModeCard> createState() => _ModeCardState();
+}
+
+class _ModeCardState extends State<ModeCard> {
+  bool _pressed = false;
+
+  GameMode get mode => widget.mode;
+
+  bool get _isDuel => mode == GameMode.duel;
+
+  Color get _accent => _isDuel ? AppColors.error : AppColors.primary;
+
+  Color get _boxColor =>
+      _isDuel ? AppColors.errorContainer : AppColors.primaryContainer;
+
+  Color get _boxText =>
+      _isDuel ? AppColors.onErrorContainer : AppColors.onPrimaryContainer;
+
+  String get _title => _isDuel ? 'Traducción' : 'Contrarreloj';
+
+  String get _description => _isDuel
+      ? 'Duelo de traducción 1v1. Ve la palabra y escríbela en el otro idioma. Más aciertos = victoria.'
+      : 'Escribe tantas palabras como puedas en 60 segundos. Precisión = Vida.';
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTapDown: (_) => setState(() => _pressed = true),
+      onTapUp: (_) => setState(() => _pressed = false),
+      onTapCancel: () => setState(() => _pressed = false),
+      onTap: () => context.push('/room-entry', extra: mode),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 120),
+        curve: Curves.easeOut,
+        transform: Matrix4.translationValues(
+          _pressed ? 4 : 0,
+          _pressed ? 4 : 0,
+          0,
+        ),
+        padding: const EdgeInsets.all(22),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          border: Border.all(color: AppColors.stroke, width: 4),
+          boxShadow: [
+            if (!_pressed)
+              BoxShadow(
+                color: AppColors.shadow,
+                offset: Offset(_pressed ? 0 : 6, _pressed ? 0 : 6),
+                blurRadius: 0,
+              ),
+          ],
+        ),
+        child: Column(
+          children: [
+            NeoBox(
+              width: 80,
+              height: 70,
+              color: _boxColor,
+              offset: 4,
+              alignment: Alignment.center,
+              child: Icon(
+                _isDuel ? Icons.sports_kabaddi : Icons.timer,
+                size: 40,
+                color: _boxText,
+              ),
+            ),
+            const SizedBox(height: 24),
+            Text(
+              _title.toUpperCase(),
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontFamily: 'JetBrains Mono',
+                fontSize: 20,
+                fontWeight: FontWeight.w700,
+                color: _accent,
+              ),
+            ),
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.only(top: 16),
+              decoration: const BoxDecoration(
+                border: Border(
+                  top: BorderSide(color: AppColors.outlineVariant, width: 2),
+                ),
+              ),
+              child: Text(
+                _description,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontFamily: 'JetBrains Mono',
+                  fontSize: 16,
+                  fontWeight: FontWeight.w400,
+                  color: AppColors.onSurfaceVariant,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

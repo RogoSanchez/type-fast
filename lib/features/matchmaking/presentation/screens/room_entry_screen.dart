@@ -1,0 +1,114 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/neo_box.dart';
+import '../../../../core/widgets/neo_button.dart';
+import '../../domain/entities/game_mode.dart';
+
+/// Pantalla intermedia del flujo de salas: elegir entre crear una sala
+/// nueva o unirse a una existente (por código o desde el listado público),
+/// con el estilo brutalista de la app.
+///
+/// Se llega desde el tab Home (`/home`) con el modo elegido como `extra`.
+/// Al pulsar atrás se vuelve al shell conservando su estado (rutas T5).
+class RoomEntryScreen extends StatelessWidget {
+  const RoomEntryScreen({super.key, this.mode});
+
+  final GameMode? mode;
+
+  GameMode get _mode => mode ?? GameMode.sprint;
+
+  bool get _isDuel => _mode == GameMode.duel;
+
+  Color get _accent => _isDuel ? AppColors.secondary : AppColors.primaryContainer;
+
+  String get _modeTitle => _isDuel ? 'Duelo' : 'Sprint';
+
+  String get _modeDescription => _isDuel
+      ? 'Duelo de traducción: ve la palabra y escríbela en el otro idioma.'
+      : 'Completa el máximo de palabras en 1 minuto.';
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const SizedBox(height: 8),
+              Expanded(
+                child: Center(
+                  child: NeoBox(
+                    width: double.infinity,
+                    color: AppColors.surfaceContainer,
+                    offset: 0,
+                    borderWidth: 4,
+                    padding: const EdgeInsets.all(28),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        NeoBox(
+                          width: 80,
+                          height: 80,
+                          color: _accent,
+                          offset: 4,
+                          alignment: Alignment.center,
+                          child: Icon(
+                            _isDuel ? Icons.sports_kabaddi : Icons.timer,
+                            size: 48,
+                            color: _isDuel ? AppColors.onSecondary : AppColors.onPrimaryContainer,
+                          ),
+                        ),
+                        const SizedBox(height: 20),
+                        Text(
+                          _modeTitle.toUpperCase(),
+                          style: TextStyle(
+                            fontFamily: 'JetBrains Mono',
+                            fontSize: 24,
+                            fontWeight: FontWeight.w700,
+                            color: _accent,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          _modeDescription,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontFamily: 'JetBrains Mono',
+                            fontSize: 14,
+                            fontWeight: FontWeight.w500,
+                            color: AppColors.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              NeoButton(
+                label: 'Crear Sala',
+                icon: Icons.add,
+                expand: true,
+                onPressed: () => context.push('/room-entry/create', extra: _mode),
+              ),
+              const SizedBox(height: 16),
+              NeoButton(
+                label: 'Unirme a Sala',
+                icon: Icons.login,
+                expand: true,
+                backgroundColor: AppColors.surface,
+                foregroundColor: AppColors.onSurface,
+                onPressed: () => context.push('/room-entry/join', extra: _mode),
+              ),
+              const SizedBox(height: 40),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

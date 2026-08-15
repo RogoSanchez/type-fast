@@ -1,0 +1,475 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../../core/providers.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/utils/translation_dictionary.dart';
+import '../../../../core/widgets/neo_app_bar.dart';
+import '../../../../core/widgets/neo_background.dart';
+import '../../../../core/widgets/neo_box.dart';
+import '../../../../core/widgets/neo_button.dart';
+import '../../application/room_controller.dart';
+import '../../domain/entities/game_mode.dart';
+import '../../domain/entities/room.dart';
+import '../../domain/entities/room_visibility.dart';
+import '../widgets/glitch_title.dart';
+import '../widgets/player_tile.dart';
+import '../widgets/room_code_block.dart';
+import '../widgets/scanning_spinner.dart';
+import '../widgets/settings_row.dart';
+
+/// Lobby de una sala persistente (ruta `/lobby/:roomId`), rediseñado según
+/// `lobby/code.html`: fondo con scanlines, título "Buscando rival…" con
+/// glitch, animación de teclado escaneando, y el bloque amarillo con el
+/// código de sala. Debajo convive la funcionalidad real: lista de jugadores
+/// y controles de host / invitado.
+///
+/// El host gestiona ajustes e inicia la partida cuando todos están listos;
+/// los invitados solo marcan su "Estoy listo".
+class LobbyScreen extends ConsumerStatefulWidget {
+  const LobbyScreen({super.key, this.roomId});
+
+  /// Id de la sala. Lo inyecta el router desde
+  /// `state.pathParameters['roomId'] ?? state.extra as String?`.
+  final String? roomId;
+
+  @override
+  ConsumerState<LobbyScreen> createState() => _LobbyScreenState();
+}
+
+class _LobbyScreenState extends ConsumerState<LobbyScreen> {
+  /// Evita navegar a la partida más de una vez: el stream de la sala sigue
+  /// emitiendo con el mismo `matchId` mientras la sala existe.
+  bool _navigatedToGame = false;
+
+  /// Navega a `/sprint` o `/duel` en cuanto la sala tiene un `matchId`
+  /// (el host pulsó "Iniciar partida" y el repositorio creó el match).
+  void _maybeGoToGame(Room? room) {
+    final matchId = room?.matchId;
+    if (matchId == null || _navigatedToGame || !mounted) return;
+    _navigatedToGame = true;
+
+    final isDuel = room!.mode == GameMode.duel;
+
+    Future.microtask(() {
+      if (!mounted) return;
+      context.go(isDuel ? '/duel' : '/sprint');
+    });
+  }
+
+  Future<void> _leaveRoom() async {
+    await ref.read(roomControllerProvider.notifier).leaveRoom();
+    if (mounted) context.go('/home');
+  }
+
+  void _startGame() {
+    ref.read(roomControllerProvider.notifier).startGame();
+  }
+
+  void _toggleReady() {
+    ref.read(roomControllerProvider.notifier).toggleReady();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final roomId = widget.roomId;
+    if (roomId == null) {
+      return _buildMessage(
+        context,
+        icon: Icons.meeting_room_outlined,
+        title: 'Sala no especificada',
+        message: 'Abre esta pantalla desde una sala válida.',
+      );
+    }
+
+    final roomAsync = ref.watch(roomStreamProvider(roomId));
+
+    // Navegar a la partida cuando la sala obtiene un `matchId`.
+    ref.listen<AsyncValue<Room?>>(roomStreamProvider(roomId), (prev, next) {
+      _maybeGoToGame(next.value);
+    });
+
+    // Mostrar errores del RoomController (p. ej. "espera a que todos estén
+    // listos para empezar") en un SnackBar.
+    ref.listen<RoomState>(roomControllerProvider, (prev, next) {
+      final error = next.error;
+      if (error != null && error != prev?.error) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(error)));
+      }
+    });
+
+    final room = roomAsync.value;
+    _maybeGoToGame(room);
+
+    if (roomAsync.isLoading && room == null) return _buildLoading(context);
+    if (roomAsync.hasError) {
+      return _buildMessage(
+        context,
+        icon: Icons.cloud_off_outlined,
+        title: 'No se pudo cargar la sala',
+        message: 'Revisa tu conexión e inténtalo de nuevo.',
+      );
+    }
+    if (room == null) return _buildClosed(context);
+    if (room.matchId != null || room.status == 'starting') {
+      return _buildStarting(context);
+    }
+    if (room.isClosed) return _buildClosed(context);
+
+    return _buildLobby(context, room);
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // Scaffold con scanlines + top bar (reutilizado por todas las vistas)
+  // ─────────────────────────────────────────────────────────────────────────
+
+  Widget _shell(Widget child) {
+    return Scaffold(
+      body: Stack(
+        children: [
+          const Positioned.fill(child: ColoredBox(color: AppColors.background)),
+          const Positioned.fill(child: ScanlineOverlay(opacity: 0.4)),
+          SafeArea(
+            child: Column(
+              children: [
+                const NeoAppBar(),
+                Expanded(child: child),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // Vistas de estado (loading / cerrada / error / partida arrancando)
+  // ─────────────────────────────────────────────────────────────────────────
+
+  Widget _buildLoading(BuildContext context) {
+    return _shell(
+      Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const ScanningSpinner(),
+            const SizedBox(height: 24),
+            const Text(
+              'CARGANDO SALA…',
+              style: TextStyle(
+                fontFamily: 'JetBrains Mono',
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 2,
+                color: AppColors.primaryContainer,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildClosed(BuildContext context) {
+    return _buildMessage(
+      context,
+      icon: Icons.lock_outline,
+      title: 'La sala se cerró',
+      message: 'El anfitrión la cerró o ya no existe.',
+    );
+  }
+
+  Widget _buildStarting(BuildContext context) {
+    return _shell(
+      Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const ScanningSpinner(),
+            const SizedBox(height: 24),
+            const Text(
+              'PREPARANDO PARTIDA…',
+              style: TextStyle(
+                fontFamily: 'JetBrains Mono',
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 2,
+                color: AppColors.primaryContainer,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMessage(
+    BuildContext context, {
+    required IconData icon,
+    required String title,
+    required String message,
+  }) {
+    return _shell(
+      Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 48, color: AppColors.onSurfaceVariant),
+              const SizedBox(height: 16),
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontFamily: 'JetBrains Mono',
+                  fontSize: 24,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.onSurface,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                message,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontFamily: 'JetBrains Mono',
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                  color: AppColors.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 24),
+              NeoButton(
+                label: 'Volver al inicio',
+                expand: true,
+                onPressed: () => context.go('/home'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // Lobby
+  // ─────────────────────────────────────────────────────────────────────────
+
+  Widget _buildLobby(BuildContext context, Room room) {
+    final user = ref.watch(currentUserProvider).value;
+    final isHost = room.hostId == user?.id;
+
+    final players = room.players.values.toList()
+      ..sort((a, b) {
+        if (a.isHost != b.isHost) return a.isHost ? -1 : 1;
+        return a.joinedAt.compareTo(b.joinedAt);
+      });
+
+    return _shell(
+      ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          const SizedBox(height: 4),
+          const GlitchTitle(),
+          const SizedBox(height: 24),
+          // const _KeyScanBox(),
+          const SizedBox(height: 24),
+          RoomCodeBlock(code: room.code),
+          const SizedBox(height: 28),
+          Row(
+            children: [
+              const Expanded(
+                child: Divider(thickness: 4, color: AppColors.stroke),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Text(
+                  'JUGADORES  ${players.length}/${room.maxPlayers}',
+                  style: const TextStyle(
+                    fontFamily: 'JetBrains Mono',
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1,
+                    color: AppColors.onSurfaceVariant,
+                  ),
+                ),
+              ),
+              const Expanded(
+                child: Divider(thickness: 4, color: AppColors.stroke),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          for (final player in players)
+            PlayerTile(player: player, isMe: player.uid == user?.id),
+          const SizedBox(height: 16),
+          if (isHost)
+            _buildHostPanel(context, room)
+          else
+            _buildGuestPanel(context, room),
+          const SizedBox(height: 8),
+          _buildLeaveButton(),
+          const SizedBox(height: 16),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildLeaveButton() {
+    return NeoButton(
+      label: 'Salir de la sala',
+      icon: Icons.logout,
+      expand: true,
+      danger: true,
+      onPressed: _leaveRoom,
+    );
+  }
+
+  /// Panel del host: resumen de ajustes + editar + iniciar partida.
+  Widget _buildHostPanel(BuildContext context, Room room) {
+    final canStart = room.allReady && room.players.length >= 2;
+    final String? hint;
+    if (room.players.length < 2) {
+      hint = 'ESPERANDO JUGADORES… (MÍNIMO 2)';
+    } else if (!room.allReady) {
+      hint = 'TODOS DEBEN MARCARSE COMO LISTOS PARA EMPEZAR';
+    } else {
+      hint = null;
+    }
+
+    return NeoBox(
+      color: AppColors.surfaceContainer,
+      offset: 4,
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text(
+            'AJUSTES DE LA SALA',
+            style: TextStyle(
+              fontFamily: 'JetBrains Mono',
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 1.5,
+              color: AppColors.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 8),
+          SettingsRow(
+            icon: Icons.timer_outlined,
+            label: 'Temporizador',
+            value: '${room.timerSeconds} s',
+          ),
+          SettingsRow(
+            icon: Icons.visibility_outlined,
+            label: 'Visibilidad',
+            value: room.visibility == RoomVisibility.public
+                ? 'Pública'
+                : 'Privada',
+          ),
+          if (room.mode == GameMode.duel) ...[
+            SettingsRow(
+              icon: Icons.translate,
+              label: 'Traducción',
+              value: room.direction.label,
+            ),
+            SettingsRow(
+              icon: Icons.category_outlined,
+              label: 'Categoría',
+              value: room.category.isEmpty
+                  ? 'Todas'
+                  : TranslationDictionary.categoryLabel(room.category),
+            ),
+          ],
+          SettingsRow(
+            icon: Icons.groups_outlined,
+            label: 'Jugadores',
+            value: '${room.players.length}/${room.maxPlayers}',
+          ),
+          const SizedBox(height: 16),
+          NeoButton(
+            label: 'Editar ajustes',
+            icon: Icons.tune,
+            expand: true,
+            backgroundColor: AppColors.surface,
+            foregroundColor: AppColors.onSurface,
+            onPressed: () {
+              // Edita la sala actual (push): al guardar vuelve al lobby sin
+              // perder a los jugadores ni crear una sala nueva.
+              context.push('/lobby/${room.id}/edit');
+            },
+          ),
+          const SizedBox(height: 8),
+          NeoButton(
+            label: 'Iniciar partida',
+            icon: Icons.play_arrow,
+            expand: true,
+            onPressed: canStart ? _startGame : null,
+          ),
+          if (hint != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              hint,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontFamily: 'JetBrains Mono',
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.5,
+                color: AppColors.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  /// Panel del invitado: único botón grande "Estoy listo".
+  Widget _buildGuestPanel(BuildContext context, Room room) {
+    final user = ref.watch(currentUserProvider).value;
+    final me = user == null ? null : room.players[user.id];
+    final ready = me?.ready ?? false;
+
+    return NeoBox(
+      color: AppColors.surfaceContainer,
+      offset: 4,
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          NeoButton(
+            label: ready ? '¡Listo!' : 'Estoy listo',
+            icon: ready ? Icons.check : Icons.check_box_outline_blank,
+            expand: true,
+            backgroundColor: ready
+                ? AppColors.success
+                : AppColors.primaryContainer,
+            foregroundColor: ready
+                ? AppColors.background
+                : AppColors.onPrimaryContainer,
+            onPressed: user == null ? null : _toggleReady,
+          ),
+          const SizedBox(height: 8),
+          Text(
+            ready
+                ? 'ESPERANDO A QUE EL HOST INICIE LA PARTIDA'
+                : 'MARCA LISTO CUANDO ESTÉS PREPARADO',
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontFamily: 'JetBrains Mono',
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.5,
+              color: AppColors.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
