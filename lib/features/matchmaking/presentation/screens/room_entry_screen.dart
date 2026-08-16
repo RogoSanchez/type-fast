@@ -97,6 +97,8 @@ class RoomEntryScreen extends StatelessWidget {
                       label: 'Crear Sala',
                       icon: Icons.add,
                       expand: true,
+                      backgroundColor:_isDuel ? AppColors.onSecondary : AppColors.primaryContainer ,
+                      foregroundColor: _isDuel ? AppColors.onSurface : AppColors.bg,
                       onPressed: () => context.push('/room-entry/create', extra: _mode),
                     ),
                     const SizedBox(height: 16),
@@ -113,7 +115,7 @@ class RoomEntryScreen extends StatelessWidget {
                     Align(
                       alignment: Alignment.center,
                       child: Text(
-                        'PRACTICAR',
+                        '-----------------------------------------------------',
                         style: TextStyle(
                           fontFamily: 'JetBrains Mono',
                           fontSize: 12,

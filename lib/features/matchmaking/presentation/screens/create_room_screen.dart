@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/translation_dictionary.dart';
-import '../../../../core/widgets/neo_box.dart';
 import '../../../../core/widgets/neo_button.dart';
 import '../../application/room_controller.dart';
 import '../../domain/entities/game_mode.dart';
@@ -170,15 +169,13 @@ class _CreateRoomScreenState extends ConsumerState<CreateRoomScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const SizedBox(height: 8),
-              NeoModeHeader(
-                isDuel: _isDuel,
-                title: _isDuel ? 'Duelo traducción' : 'Sprint',
-                description: _isDuel
-                    ? 'Mira la palabra y escribe su traducción al idioma contrario.'
-                    : 'Completa el máximo de palabras en un minuto.',
-              ),
-              const SizedBox(height: 20),
+              // NeoModeHeader(
+              //   isDuel: _isDuel,
+              //   title: _isDuel ? 'Duelo traducción' : 'Sprint',
+              //   description: _isDuel
+              //       ? 'Mira la palabra y escribe su traducción al idioma contrario.'
+              //       : 'Completa el máximo de palabras en un minuto.',
+              // ),
               SettingBox(
                 accent: _accent,
                 accentForeground: _accentForeground,

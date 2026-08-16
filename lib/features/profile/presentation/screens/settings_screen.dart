@@ -54,6 +54,28 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     ref.invalidate(userPrefsProvider);
   }
 
+  /// Siembra el campo de nombre UNA sola vez, en cuanto ya conocemos tanto el
+  /// perfil de auth como las prefs locales. Se llama desde `build`, que se
+  /// re-ejecuta al resolverse cualquiera de los dos providers. Sin esto, el
+  /// campo quedaba vacío (sobre todo para cuentas conectadas).
+  void _seedName() {
+    if (_initialized) return;
+    final u = ref.read(currentUserProvider).value;
+    final p = ref.read(userPrefsProvider).valueOrNull;
+    if (u == null || p == null) return; // aún no están ambas fuentes listas
+
+    _initialized = true;
+    if (!u.isGuest) {
+      // Conectada → nube primero; fallback a la local si la nube está vacía.
+      _nameCtrl.text =
+          u.displayName.trim().isNotEmpty ? u.displayName : p.displayName;
+    } else {
+      // Invitada → local primero; fallback al nombre anónimo.
+      _nameCtrl.text =
+          p.displayName.trim().isNotEmpty ? p.displayName : u.displayName;
+    }
+  }
+
   Future<void> _signOut() async {
     await ref.read(authControllerProvider.notifier).signOut();
     if (mounted) context.go('/login');
@@ -62,22 +84,19 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final prefsAsync = ref.watch(userPrefsProvider);
-    final user = ref.watch(currentUserProvider).value;
-    final isConnected = user != null && !user.isGuest;
+    // Se observa el stream de auth para que `_seedName` pueda ejecutarse en
+    // cuanto el usuario conectado esté disponible (y el build se re-ejecute).
+    ref.watch(currentUserProvider);
 
     // Copia el nombre al campo solo la primera vez, para no pisar lo que el
     // usuario esté escribiendo ante refrescos del provider. La fuente es la
     // nube para cuentas conectadas y Hive para invitados.
-    ref.listen(userPrefsProvider, (prev, next) {
-      if (next.hasValue && !_initialized) {
-        _initialized = true;
-        if (isConnected) {
-          _nameCtrl.text = user.displayName;
-        } else {
-          _nameCtrl.text = next.value!.displayName;
-        }
-      }
-    });
+    //
+    // La siembra se hace AQUÍ en build (no con `ref.listen`, que NO se dispara
+    // con el valor actual sino solo ante cambios posteriores). Como ambos
+    // providers ya están resueltos al entrar, el build es el único punto que se
+    // garantiza ejecutar; `_initialized` evita re-sembrar tras editar.
+    _seedName();
 
     return Scaffold(
       appBar: AppBar(title: const Text('Ajustes generales')),
@@ -99,7 +118,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 maxLength: 24,
                 textInputAction: TextInputAction.done,
                 decoration: const InputDecoration(
-                  labelText: 'Nombre',
                   prefixIcon: Icon(Icons.edit_outlined),
                 ),
                 onChanged: (_) => setState(() {}),
@@ -122,7 +140,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               Card(
                 color: const Color(0xFF151A24),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
                 ),
                 child: SwitchListTile(
                   value: prefs.soundEnabled,
