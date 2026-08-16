@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:type_fast/core/providers.dart';
 import 'package:type_fast/core/utils/translation_dictionary.dart';
 import 'package:type_fast/features/auth/domain/entities/user_profile.dart';
+import 'package:type_fast/features/history/domain/entities/match_record.dart';
+import 'package:type_fast/features/history/domain/repositories/history_repository.dart';
 import 'package:type_fast/features/matchmaking/domain/entities/game_mode.dart';
 import 'package:type_fast/features/matchmaking/domain/entities/match.dart';
 import 'package:type_fast/features/matchmaking/domain/entities/player_state.dart';
@@ -24,6 +26,10 @@ class FakeMatchRepository implements MatchRepository {
   String? lastUserId;
 
   final List<String> winnerResolutions = [];
+
+  /// Ids de [finishMatch] invocados (para verificar que la práctica NO cierra
+  /// ninguna partida/sala en red). Retrocompatible: default vacío.
+  final List<String> finishMatchCalls = [];
 
   /// habitaciones de espera disponibles (ids) para [findWaitingRoom].
   List<String?> waitingRooms = [null];
@@ -117,7 +123,9 @@ class FakeMatchRepository implements MatchRepository {
   }
 
   @override
-  Future<void> finishMatch(String matchId, {String? roomId}) async {}
+  Future<void> finishMatch(String matchId, {String? roomId}) async {
+    finishMatchCalls.add(matchId);
+  }
 
   @override
   Future<void> leaveRoom(String roomId) async {}
@@ -312,6 +320,23 @@ ProviderContainer makeContainer(FakeMatchRepository repo, {String userId = 'u1'}
       roomRepositoryProvider.overrideWithValue(FakeRoomRepository()),
     ],
   );
+}
+
+/// Repositorio de historial en memoria para tests. Cuenta las escrituras para
+/// verificar que la práctica NO guarda en el historial personal.
+class FakeHistoryRepository implements HistoryRepository {
+  FakeHistoryRepository();
+
+  final List<MatchRecord> added = [];
+
+  int get addCalls => added.length;
+
+  @override
+  Future<void> add(MatchRecord record) async => added.add(record);
+
+  @override
+  Future<List<MatchRecord>> getRecent({int limit = 50}) async =>
+      added.reversed.take(limit).toList();
 }
 
 /// Construye un [ProviderContainer] para probar `RoomController`, usando el

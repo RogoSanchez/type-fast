@@ -9,6 +9,9 @@ import '../../../../core/widgets/neo_box.dart';
 import '../../../../core/widgets/neo_button.dart';
 import '../../../../core/widgets/neo_hero_text.dart';
 import '../../../matchmaking/application/matchmaking_controller.dart';
+import '../../../matchmaking/application/practice_config.dart';
+import '../../../matchmaking/application/practice_launcher.dart';
+import '../../../matchmaking/domain/entities/game_mode.dart';
 import '../../../matchmaking/domain/entities/match.dart';
 import '../../../matchmaking/presentation/widgets/glitch_title.dart';
 import '../../application/duel_controller.dart';
@@ -16,7 +19,11 @@ import '../../application/duel_controller.dart';
 /// Pantalla de juego del modo Duelo de Traducción.
 
 class DuelScreen extends ConsumerStatefulWidget {
-  const DuelScreen({super.key});
+  const DuelScreen({super.key, this.practice = false, this.practiceConfig});
+
+  final bool practice;
+
+  final PracticeConfig? practiceConfig;
 
   @override
   ConsumerState<DuelScreen> createState() => _DuelScreenState();
@@ -35,7 +42,20 @@ class _DuelScreenState extends ConsumerState<DuelScreen> {
   }
 
   Future<void> _boot() async {
-    ref.read(duelControllerProvider.notifier).reset();
+    final notifier = ref.read(duelControllerProvider.notifier);
+    notifier.reset();
+
+    if (widget.practice) {
+      final cfg = widget.practiceConfig ?? PracticeConfig.forMode(GameMode.duel);
+      final rounds =
+          await buildDuelRounds(ref.read(translationDictionaryProvider), cfg);
+      if (!mounted) return;
+      _direction = cfg.direction;
+      _started = true;
+      notifier.startPractice(rounds, cfg.timerSeconds);
+      return;
+    }
+
     final match = await ref.read(activeMatchProvider.future).then((m) => m);
     if (!mounted) return;
     if (match == null || match.isFinished || match.rounds.isEmpty) {
@@ -44,7 +64,7 @@ class _DuelScreenState extends ConsumerState<DuelScreen> {
     }
     _direction = match.direction;
     _started = true;
-    ref.read(duelControllerProvider.notifier).start(match);
+    notifier.start(match);
   }
 
   void _submit(String raw) {
@@ -73,14 +93,34 @@ class _DuelScreenState extends ConsumerState<DuelScreen> {
   @override
   Widget build(BuildContext context) {
     final game = ref.watch(duelControllerProvider);
-    final liveMatch = ref.watch(activeMatchProvider).value;
-    final myUid = ref.watch(currentUserProvider).value?.id;
+    final isPractice = widget.practice;
 
-    ref.listen(activeMatchProvider, (prev, next) {
-      ref.read(duelControllerProvider.notifier).watchRival(next.value);
-    });
+    // En práctica no hay rivales ni partida en red: se neutraliza la
+    // dependencia de `activeMatchProvider` (evita rivales fantasma y bloqueos
+    // de espera de una partida online anterior).
+    Match? liveMatch;
+    String? myUid;
+    if (!isPractice) {
+      liveMatch = ref.watch(activeMatchProvider).value;
+      myUid = ref.watch(currentUserProvider).value?.id;
+
+      ref.listen(activeMatchProvider, (prev, next) {
+        ref.read(duelControllerProvider.notifier).watchRival(next.value);
+      });
+    }
 
     if (game.phase == DuelPhase.finished && _started) {
+      // En práctica cerramos directo al resultado local, sin esperar rivales.
+      if (isPractice) {
+        Future.microtask(() {
+          if (context.mounted) {
+            context.go('/practice-result', extra: _practiceArgs());
+          }
+        });
+        return const Scaffold(
+          body: Center(child: CircularProgressIndicator()),
+        );
+      }
       // Solo navegamos al resultado cuando todos los jugadores terminaron
       // (o ya hay ganador resuelto). Si el rival sigue jugando, esperamos.
       if (_canShowResult(liveMatch, myUid)) {
@@ -136,6 +176,12 @@ class _DuelScreenState extends ConsumerState<DuelScreen> {
     return others.every((e) => e.value.finished);
   }
 
+  /// Carga útil de la práctica para pasar al resultado (re-play / volver).
+  PracticeRouteArgs _practiceArgs() => PracticeRouteArgs(
+        mode: GameMode.duel,
+        config: widget.practiceConfig ?? PracticeConfig.forMode(GameMode.duel),
+      );
+
   // ── Barra superior: TYPER_STRIKE + temporizador + rival ────────────────
   Widget _buildHeader(DuelState game) {    final timeLeft = game.timeLeft;
     final low = timeLeft <= 5 && game.isPlaying;
@@ -174,7 +220,7 @@ class _DuelScreenState extends ConsumerState<DuelScreen> {
                 const Icon(Icons.timer, size: 20, color: AppColors.error),
                 const SizedBox(width: 8),
                 Text(
-                  '00:$timeLeft'.padRight(5, '0'),
+                  '00:${timeLeft.toString().padLeft(2, '0')}',
                   style: TextStyle(
                     fontFamily: 'JetBrains Mono',
                     fontSize: 20,

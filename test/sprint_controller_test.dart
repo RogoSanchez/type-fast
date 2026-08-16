@@ -91,4 +91,87 @@ void main() {
       container.dispose();
     });
   });
+
+  group('sprint práctica (un jugador, sin red)', () {
+    test('startPractice: countdown -> playing y completa palabras localmente',
+        () {
+      fakeAsync((async) {
+        final fake = FakeMatchRepository();
+        final container = makeContainer(fake);
+        container.read(currentUserProvider);
+        async.flushMicrotasks();
+
+        final ctrl = container.read(sprintControllerProvider.notifier);
+        ctrl.startPractice(['hola', 'mundo', 'tecla', 'veloz'], 30);
+
+        expect(ctrl.state.isPractice, isTrue);
+        async.elapse(const Duration(seconds: 3));
+        expect(ctrl.state.phase, SprintPhase.playing);
+        expect(ctrl.state.timeLeft, 30);
+
+        async.elapse(const Duration(seconds: 1));
+        final first = ctrl.state.words.first.text;
+        for (final ch in first.split('')) {
+          ctrl.typeCharacter(ch);
+        }
+        async.flushMicrotasks();
+        expect(ctrl.state.currentWordIndex, greaterThanOrEqualTo(1));
+
+        container.dispose();
+      });
+    });
+
+    test('startPractice: al agotar el tiempo -> finished SIN escrituras', () {
+      fakeAsync((async) {
+        final fake = FakeMatchRepository();
+        final container = makeContainer(fake);
+        container.read(currentUserProvider);
+        async.flushMicrotasks();
+
+        final ctrl = container.read(sprintControllerProvider.notifier);
+        ctrl.startPractice(const ['hola', 'mundo'], 1);
+        async.elapse(const Duration(seconds: 3));
+        async.elapse(const Duration(seconds: 1));
+
+        expect(ctrl.state.phase, SprintPhase.finished);
+        expect(ctrl.state.finished, isTrue);
+        // 🔴 Ni una escritura a Firebase: ni updatePlayerState, ni
+        // resolveWinner, ni finishMatch.
+        expect(fake.updateCalls, isEmpty);
+        expect(fake.winnerResolutions, isEmpty);
+        expect(fake.finishMatchCalls, isEmpty);
+
+        container.dispose();
+      });
+    });
+
+    test('startPractice fuerza _matchId=null aunque venga de una partida online',
+        () {
+      fakeAsync((async) {
+        final fake = FakeMatchRepository();
+        final container = makeContainer(fake);
+        container.read(currentUserProvider);
+        async.flushMicrotasks();
+
+        final ctrl = container.read(sprintControllerProvider.notifier);
+        // 1) Partida online normal deja el `_matchId` interno activo.
+        ctrl.start(makeMatch(GameMode.sprint,
+            wordList: const ['hola', 'mundo'], duration: 60));
+        async.elapse(const Duration(seconds: 3));
+
+        // 2) Práctica encima SIN reset intermedio: startPractice debe anular
+        //    el matchId en su primera línea (garantía anti-fuga del reviewer).
+        ctrl.startPractice(const ['hola', 'mundo'], 1);
+        async.elapse(const Duration(seconds: 3));
+        async.elapse(const Duration(seconds: 1));
+
+        expect(ctrl.state.phase, SprintPhase.finished);
+        expect(fake.updateCalls, isEmpty);
+        expect(fake.winnerResolutions, isEmpty);
+        expect(fake.finishMatchCalls, isEmpty);
+
+        container.dispose();
+      });
+    });
+  });
 }

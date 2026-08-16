@@ -7,10 +7,13 @@ import 'features/auth/presentation/screens/sign_up_screen.dart';
 import 'features/duel/presentation/screens/duel_screen.dart';
 import 'features/feedback/presentation/screens/feedback_screen.dart';
 import 'features/matchmaking/domain/entities/game_mode.dart';
+import 'features/matchmaking/application/practice_config.dart';
 import 'features/matchmaking/presentation/screens/create_room_screen.dart';
 import 'features/matchmaking/presentation/screens/home_screen.dart';
 import 'features/matchmaking/presentation/screens/join_room_screen.dart';
 import 'features/matchmaking/presentation/screens/lobby_screen.dart';
+import 'features/matchmaking/presentation/screens/practice_config_screen.dart';
+import 'features/matchmaking/presentation/screens/practice_result_screen.dart';
 import 'features/matchmaking/presentation/screens/room_entry_screen.dart';
 import 'features/profile/presentation/screens/avatar_picker_screen.dart';
 import 'features/profile/presentation/screens/global_stats_screen.dart';
@@ -39,18 +42,9 @@ final appRouter = GoRouter(
     return null;
   },
   routes: [
-    GoRoute(
-      path: '/splash',
-      builder: (context, state) => const SplashScreen(),
-    ),
-    GoRoute(
-      path: '/login',
-      builder: (context, state) => const LoginScreen(),
-    ),
-    GoRoute(
-      path: '/signup',
-      builder: (context, state) => const SignUpScreen(),
-    ),
+    GoRoute(path: '/splash', builder: (context, state) => const SplashScreen()),
+    GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
+    GoRoute(path: '/signup', builder: (context, state) => const SignUpScreen()),
     // ─────────────────────────────────────────────────────────────────────
     // Shell con bottom nav (Home / Historial / Perfil).
     // ─────────────────────────────────────────────────────────────────────
@@ -110,25 +104,41 @@ final appRouter = GoRouter(
     ),
     GoRoute(
       path: '/lobby/:roomId/edit',
-      builder: (context, state) => CreateRoomScreen(
-        editingRoomId: state.pathParameters['roomId'],
-      ),
+      builder: (context, state) =>
+          CreateRoomScreen(editingRoomId: state.pathParameters['roomId']),
+    ),
+    // ─────────────────────────────────────────────────────────────────────
+    // Práctica (un jugador, sin red): config → juego → resultado.
+    // ─────────────────────────────────────────────────────────────────────
+    GoRoute(
+      path: '/practice/config',
+      builder: (context, state) =>
+          PracticeConfigScreen(mode: state.extra as GameMode?),
+    ),
+    GoRoute(
+      path: '/practice',
+      builder: (context, state) {
+        final args = state.extra is PracticeRouteArgs
+            ? state.extra as PracticeRouteArgs
+            : null;
+        final mode = args?.mode ?? state.extra as GameMode? ?? GameMode.sprint;
+        final cfg = args?.config ?? PracticeConfig.forMode(mode);
+        return mode == GameMode.duel
+            ? DuelScreen(practice: true, practiceConfig: cfg)
+            : SprintScreen(practice: true, practiceConfig: cfg);
+      },
+    ),
+    GoRoute(
+      path: '/practice-result',
+      builder: (context, state) =>
+          PracticeResultScreen(args: state.extra as PracticeRouteArgs?),
     ),
     // ─────────────────────────────────────────────────────────────────────
     // Partidas y resultado.
     // ─────────────────────────────────────────────────────────────────────
-    GoRoute(
-      path: '/sprint',
-      builder: (context, state) => const SprintScreen(),
-    ),
-    GoRoute(
-      path: '/duel',
-      builder: (context, state) => const DuelScreen(),
-    ),
-    GoRoute(
-      path: '/result',
-      builder: (context, state) => const ResultScreen(),
-    ),
+    GoRoute(path: '/sprint', builder: (context, state) => const SprintScreen()),
+    GoRoute(path: '/duel', builder: (context, state) => const DuelScreen()),
+    GoRoute(path: '/result', builder: (context, state) => const ResultScreen()),
     // ─────────────────────────────────────────────────────────────────────
     // Submenús del perfil (full-screen, fuera del shell).
     // ─────────────────────────────────────────────────────────────────────

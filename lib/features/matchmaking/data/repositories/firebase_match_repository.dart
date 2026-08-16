@@ -5,6 +5,7 @@ import 'package:firebase_database/firebase_database.dart';
 
 import '../../../../core/utils/translation_dictionary.dart';
 import '../../../../core/utils/word_bank.dart';
+import '../../application/practice_launcher.dart';
 import '../../domain/entities/game_mode.dart';
 import '../../domain/entities/match.dart';
 import '../../domain/entities/translation_round.dart';
@@ -284,15 +285,8 @@ class FirebaseMatchRepository implements MatchRepository {
       category: (category == null || category.isEmpty) ? null : category,
       count: count,
     );
-    return questions
-        .map(
-          (q) => TranslationRound(
-            prompt: q.prompt,
-            answers: q.answers,
-            category: q.category,
-          ),
-        )
-        .toList();
+    // Mapeo compartido con el modo práctica (ver practice_launcher.dart).
+    return toTranslationRounds(questions);
   }
 
   @override

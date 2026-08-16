@@ -1,4 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:type_fast/core/utils/translation_dictionary.dart';
+import 'package:type_fast/core/utils/word_bank.dart';
 import 'package:type_fast/features/auth/data/repositories/firebase_auth_repository.dart';
 import 'package:type_fast/features/auth/data/repositories/user_prefs_repository.dart';
 import 'package:type_fast/features/auth/domain/entities/user_profile.dart';
@@ -38,6 +40,14 @@ final feedbackControllerProvider =
     StateNotifierProvider<FeedbackController, FeedbackState>(
   (ref) => FeedbackController(ref.watch(feedbackRepositoryProvider), ref),
 );
+
+/// Reservorio de palabras (modo Sprint) y diccionario de traducciones (modo
+/// Duelo) accesibles desde la capa de aplicación/presentación. El repo Firebase
+/// los instancia internamente; aquí se usan para el modo práctica (local).
+final wordBankProvider = Provider<WordBank>((ref) => WordBank());
+
+final translationDictionaryProvider =
+    Provider<TranslationDictionary>((ref) => TranslationDictionary());
 
 /// Usuario autenticado actualmente (reacciona a cambios de sesión).
 final currentUserProvider = StreamProvider<UserProfile?>(

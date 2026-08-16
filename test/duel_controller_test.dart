@@ -204,4 +204,97 @@ void main() {
       container.dispose();
     });
   });
+
+  group('duelo práctica (un jugador, sin red)', () {
+    test('startPractice: submit/skip -> finished SIN escrituras', () {
+      fakeAsync((async) {
+        final fake = FakeMatchRepository();
+        final container = makeContainer(fake);
+        container.read(currentUserProvider);
+        async.flushMicrotasks();
+
+        final ctrl = container.read(duelControllerProvider.notifier);
+        ctrl.startPractice(
+          const [
+            TranslationRound(
+              prompt: 'correr',
+              answers: ['run'],
+              category: 'verbos',
+            ),
+            TranslationRound(
+              prompt: 'casa',
+              answers: ['house', 'home'],
+              category: 'sustantivos',
+            ),
+          ],
+          30,
+        );
+
+        expect(ctrl.state.isPractice, isTrue);
+        async.elapse(const Duration(seconds: 3));
+        expect(ctrl.state.phase, DuelPhase.playing);
+
+        ctrl.skip();
+        expect(ctrl.state.skips, 1);
+        expect(ctrl.state.roundIndex, 1);
+
+        ctrl.submit('house');
+        async.flushMicrotasks();
+
+        expect(ctrl.state.finished, isTrue);
+        expect(ctrl.state.phase, DuelPhase.finished);
+        // 🔴 Ni una escritura a Firebase ni resolución de ganador.
+        expect(fake.updateCalls, isEmpty);
+        expect(fake.winnerResolutions, isEmpty);
+        expect(fake.finishMatchCalls, isEmpty);
+
+        container.dispose();
+      });
+    });
+
+    test('startPractice: accuracy correcta en respuestas mixtas', () {
+      fakeAsync((async) {
+        final fake = FakeMatchRepository();
+        final container = makeContainer(fake);
+        container.read(currentUserProvider);
+        async.flushMicrotasks();
+
+        final ctrl = container.read(duelControllerProvider.notifier);
+        ctrl.startPractice(
+          const [
+            TranslationRound(
+              prompt: 'correr',
+              answers: ['run'],
+              category: 'verbos',
+            ),
+            TranslationRound(
+              prompt: 'casa',
+              answers: ['house'],
+              category: 'sustantivos',
+            ),
+            TranslationRound(
+              prompt: 'perro',
+              answers: ['dog'],
+              category: 'animales',
+            ),
+          ],
+          30,
+        );
+        async.elapse(const Duration(seconds: 3));
+
+        ctrl.submit('walk'); // error
+        ctrl.submit('run'); // acierto (score=1)
+        ctrl.skip(); // skip de 'casa' (no suma a la precisión)
+        ctrl.submit('dog'); // acierto (score=2) -> complete -> finished
+        async.flushMicrotasks();
+
+        // accuracy = score / (score + errors) = 2/3 (los skips no cuentan).
+        expect(ctrl.state.accuracy, closeTo(2 / 3, 0.0001));
+        expect(ctrl.state.finished, isTrue);
+        expect(fake.updateCalls, isEmpty);
+
+        container.dispose();
+      });
+    });
+  });
 }

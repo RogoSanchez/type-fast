@@ -36,6 +36,7 @@ class DuelState {
     this.rivalScore = 0,
     this.rivalSkips = 0,
     this.finished = false,
+    this.isPractice = false,
   });
 
   final DuelPhase phase;
@@ -51,6 +52,9 @@ class DuelState {
   final int rivalScore;
   final int rivalSkips;
   final bool finished;
+
+  /// `true` cuando la partida es una práctica local (1 jugador, sin red).
+  final bool isPractice;
 
   bool get isPlaying => phase == DuelPhase.playing;
 
@@ -77,6 +81,7 @@ class DuelState {
     int? rivalScore,
     int? rivalSkips,
     bool? finished,
+    bool? isPractice,
   }) =>
       DuelState(
         phase: phase ?? this.phase,
@@ -92,6 +97,7 @@ class DuelState {
         rivalScore: rivalScore ?? this.rivalScore,
         rivalSkips: rivalSkips ?? this.rivalSkips,
         finished: finished ?? this.finished,
+        isPractice: isPractice ?? this.isPractice,
       );
 }
 
@@ -137,6 +143,34 @@ class DuelController extends StateNotifier<DuelState> {
     // Countdown de 3s para que ambos jugadores empiecen juntos.
     _ticker?.cancel();
     _elapsedSeconds = 0;
+    _ticker = Timer.periodic(const Duration(seconds: 1), (t) => _onTick());
+  }
+
+  /// Arranca una sesión de práctica local (1 jugador, sin Firebase).
+  ///
+  /// Replica el arranque de [start] con las [rounds] recibidas, pero fuerza
+  /// `_matchId = null`: así `_reportProgress`, `_finish`, `_tryResolve` y
+  /// `_closeRoom` quedan inactivos (todos guardan con `_matchId == null`) y la
+  /// práctica nunca escribe en red, aunque el jugador venga de una partida
+  /// online con `_matchId` stale.
+  void startPractice(List<TranslationRound> rounds, int duration) {
+    _ticker?.cancel();
+    _matchId = null; // garantía anti-fuga: nunca escribir a una partida previa.
+    _resolved = false;
+    _elapsedSeconds = 0;
+
+    state = DuelState(
+      phase: DuelPhase.countdown,
+      rounds: rounds,
+      roundIndex: 0,
+      score: 0,
+      errors: 0,
+      skips: 0,
+      timeLeft: duration,
+      duration: duration,
+      isPractice: true,
+    );
+
     _ticker = Timer.periodic(const Duration(seconds: 1), (t) => _onTick());
   }
 
