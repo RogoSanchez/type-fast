@@ -34,79 +34,111 @@ class RoomEntryScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const SizedBox(height: 8),
-              Expanded(
-                child: Center(
-                  child: NeoBox(
-                    width: double.infinity,
-                    color: AppColors.surfaceContainer,
-                    offset: 0,
-                    borderWidth: 4,
-                    padding: const EdgeInsets.all(28),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        NeoBox(
-                          width: 80,
-                          height: 80,
-                          color: _accent,
-                          offset: 4,
-                          alignment: Alignment.center,
-                          child: Icon(
-                            _isDuel ? Icons.sports_kabaddi : Icons.timer,
-                            size: 48,
-                            color: _isDuel ? AppColors.onSecondary : AppColors.onPrimaryContainer,
-                          ),
-                        ),
-                        const SizedBox(height: 20),
-                        Text(
-                          _modeTitle.toUpperCase(),
-                          style: TextStyle(
-                            fontFamily: 'JetBrains Mono',
-                            fontSize: 24,
-                            fontWeight: FontWeight.w700,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            return SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  minHeight: constraints.maxHeight - 32,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const SizedBox(height: 8),
+                    NeoBox(
+                      width: double.infinity,
+                      color: AppColors.surfaceContainer,
+                      offset: 0,
+                      borderWidth: 4,
+                      padding: const EdgeInsets.all(28),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          NeoBox(
+                            width: 80,
+                            height: 80,
                             color: _accent,
+                            offset: 4,
+                            alignment: Alignment.center,
+                            child: Icon(
+                              _isDuel ? Icons.sports_kabaddi : Icons.timer,
+                              size: 48,
+                              color: _isDuel ? AppColors.onSecondary : AppColors.onPrimaryContainer,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          _modeDescription,
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            fontFamily: 'JetBrains Mono',
-                            fontSize: 14,
-                            fontWeight: FontWeight.w500,
-                            color: AppColors.onSurfaceVariant,
+                          const SizedBox(height: 20),
+                          Text(
+                            _modeTitle.toUpperCase(),
+                            style: TextStyle(
+                              fontFamily: 'JetBrains Mono',
+                              fontSize: 24,
+                              fontWeight: FontWeight.w700,
+                              color: _accent,
+                            ),
                           ),
-                        ),
-                      ],
+                          const SizedBox(height: 8),
+                          Text(
+                            _modeDescription,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontFamily: 'JetBrains Mono',
+                              fontSize: 14,
+                              fontWeight: FontWeight.w500,
+                              color: AppColors.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
+                    const SizedBox(height: 28),
+                    NeoButton(
+                      label: 'Crear Sala',
+                      icon: Icons.add,
+                      expand: true,
+                      onPressed: () => context.push('/room-entry/create', extra: _mode),
+                    ),
+                    const SizedBox(height: 16),
+                    NeoButton(
+                      label: 'Unirme a Sala',
+                      icon: Icons.login,
+                      expand: true,
+                      backgroundColor: AppColors.surface,
+                      foregroundColor: AppColors.onSurface,
+                      onPressed: () => context.push('/room-entry/join', extra: _mode),
+                    ),
+                    const SizedBox(height: 32),
+                    // ── Práctica en solitario (sin red) ──────────────────
+                    Align(
+                      alignment: Alignment.center,
+                      child: Text(
+                        'PRACTICAR',
+                        style: TextStyle(
+                          fontFamily: 'JetBrains Mono',
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 2,
+                          color: _accent,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    NeoButton(
+                      label: 'Practicar (un jugador)',
+                      icon: Icons.person,
+                      expand: true,
+                      backgroundColor: AppColors.surface,
+                      foregroundColor: _accent,
+                      onPressed: () =>
+                          context.push('/practice/config', extra: _mode),
+                    ),
+                    const SizedBox(height: 40),
+                  ],
                 ),
               ),
-              NeoButton(
-                label: 'Crear Sala',
-                icon: Icons.add,
-                expand: true,
-                onPressed: () => context.push('/room-entry/create', extra: _mode),
-              ),
-              const SizedBox(height: 16),
-              NeoButton(
-                label: 'Unirme a Sala',
-                icon: Icons.login,
-                expand: true,
-                backgroundColor: AppColors.surface,
-                foregroundColor: AppColors.onSurface,
-                onPressed: () => context.push('/room-entry/join', extra: _mode),
-              ),
-              const SizedBox(height: 40),
-            ],
-          ),
+            );
+          },
         ),
       ),
     );

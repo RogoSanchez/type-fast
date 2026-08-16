@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/widgets/neo_background.dart';
 import '../../../../core/widgets/neo_box.dart';
 import '../../../../core/widgets/neo_button.dart';
 import '../../application/room_controller.dart';
@@ -85,118 +84,113 @@ class _JoinRoomScreenState extends ConsumerState<JoinRoomScreen> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Unirme a sala')),
-      body: NeoBackground(
-        mode: NeoBgMode.dots,
-        spacing: 16,
-        color: AppColors.surfaceVariant,
-        child: SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                NeoModeHeader(
-                  isDuel: _isDuel,
-                  title: _isDuel ? 'Duelo traducción' : 'Sprint',
-                  description: _isDuel
-                      ? 'Mira la palabra y escribe su traducción al idioma contrario.'
-                      : 'Completa el máximo de palabras en un minuto.',
+      body: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              NeoModeHeader(
+                isDuel: _isDuel,
+                title: _isDuel ? 'Duelo traducción' : 'Sprint',
+                description: _isDuel
+                    ? 'Mira la palabra y escribe su traducción al idioma contrario.'
+                    : 'Completa el máximo de palabras en un minuto.',
+              ),
+              const SizedBox(height: 20),
+              CodeBox(
+                controller: _codeController,
+                accent: _accent,
+                onSubmitted: joining ? null : (_) => _joinByCode(),
+              ),
+              const SizedBox(height: 12),
+              NeoButton(
+                label: joining ? 'Uniendo…' : 'Unirme',
+                icon: Icons.login,
+                expand: true,
+                backgroundColor: _accent,
+                foregroundColor: _accentForeground,
+                onPressed: joining ? null : _joinByCode,
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'PIDE EL CÓDIGO DE 4 CARACTERES A TU RIVAL O ÚNETE A UNA SALA PÚBLICA.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontFamily: 'JetBrains Mono',
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 1,
+                  color: AppColors.onSurfaceVariant,
                 ),
-                const SizedBox(height: 20),
-                CodeBox(
-                  controller: _codeController,
-                  accent: _accent,
-                  onSubmitted: joining ? null : (_) => _joinByCode(),
-                ),
-                const SizedBox(height: 12),
-                NeoButton(
-                  label: joining ? 'Uniendo…' : 'Unirme',
-                  icon: Icons.login,
-                  expand: true,
-                  backgroundColor: _accent,
-                  foregroundColor: _accentForeground,
-                  onPressed: joining ? null : _joinByCode,
-                ),
-                const SizedBox(height: 8),
-                const Text(
-                  'PIDE EL CÓDIGO DE 4 CARACTERES A TU RIVAL O ÚNETE A UNA SALA PÚBLICA.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontFamily: 'JetBrains Mono',
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: 1,
-                    color: AppColors.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: 24),
-                Row(
-                  children: [
-                    const Text(
-                      'SALAS PÚBLICAS',
-                      style: TextStyle(
-                        fontFamily: 'JetBrains Mono',
-                        fontSize: 16,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 1,
-                        color: AppColors.onSurface,
-                      ),
+              ),
+              const SizedBox(height: 24),
+              Row(
+                children: [
+                  const Text(
+                    'SALAS PÚBLICAS',
+                    style: TextStyle(
+                      fontFamily: 'JetBrains Mono',
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 1,
+                      color: AppColors.onSurface,
                     ),
-                    const Spacer(),
-                    Text(
-                      _isDuel ? 'DUELO' : 'SPRINT',
-                      style: TextStyle(
+                  ),
+                  const Spacer(),
+                  Text(
+                    _isDuel ? 'DUELO' : 'SPRINT',
+                    style: TextStyle(
+                      fontFamily: 'JetBrains Mono',
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 1,
+                      color: _accent,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Expanded(
+                child: publicRooms.when(
+                  data: (rooms) => rooms.isEmpty
+                      ? const EmptyPublicRooms()
+                      : ListView.separated(
+                          itemCount: rooms.length,
+                          separatorBuilder: (_, _) =>
+                              const SizedBox(height: 10),
+                          itemBuilder: (context, index) => PublicRoomTile(
+                            room: rooms[index],
+                            accent: _accent,
+                            onTap: joining
+                                ? null
+                                : () => ref
+                                    .read(roomControllerProvider.notifier)
+                                    .joinPublic(rooms[index].id, mode: _mode),
+                          ),
+                        ),
+                  loading: () => const Center(
+                    child: CircularProgressIndicator(
+                      color: AppColors.primaryContainer,
+                    ),
+                  ),
+                  error: (error, _) => Center(
+                    child: Text(
+                      'NO SE PUDIERON CARGAR LAS SALAS PÚBLICAS',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
                         fontFamily: 'JetBrains Mono',
                         fontSize: 13,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w600,
                         letterSpacing: 1,
-                        color: _accent,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Expanded(
-                  child: publicRooms.when(
-                    data: (rooms) => rooms.isEmpty
-                        ? const EmptyPublicRooms()
-                        : ListView.separated(
-                            itemCount: rooms.length,
-                            separatorBuilder: (_, _) =>
-                                const SizedBox(height: 10),
-                            itemBuilder: (context, index) => PublicRoomTile(
-                              room: rooms[index],
-                              accent: _accent,
-                              onTap: joining
-                                  ? null
-                                  : () => ref
-                                      .read(roomControllerProvider.notifier)
-                                      .joinPublic(rooms[index].id, mode: _mode),
-                            ),
-                          ),
-                    loading: () => const Center(
-                      child: CircularProgressIndicator(
-                        color: AppColors.primaryContainer,
-                      ),
-                    ),
-                    error: (error, _) => Center(
-                      child: Text(
-                        'NO SE PUDIERON CARGAR LAS SALAS PÚBLICAS',
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          fontFamily: 'JetBrains Mono',
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: 1,
-                          color: AppColors.onSurfaceVariant,
-                        ),
+                        color: AppColors.onSurfaceVariant,
                       ),
                     ),
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),

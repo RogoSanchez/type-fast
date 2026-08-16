@@ -32,12 +32,22 @@ class NeoBackground extends StatelessWidget {
     return Stack(
       fit: StackFit.expand,
       children: [
-        CustomPaint(
-          painter: _NeoBgPainter(
-            mode: mode,
-            spacing: spacing,
-            color: color,
-            opacity: opacity,
+        // El fondo se aísla en su propia capa y se cachea: se rasteriza UNA
+        // sola vez y se reutiliza como textura durante el scroll, en vez de
+        // re-pintarse/re-componerse junto al contenido en cada frame.
+        // `isComplex` + `willChange:false` le dicen al RasterCache del motor
+        // que el patrón es estático, así que el ahorro es real en todas las
+        // pantallas con NeoBackground (mismo efecto que quitarlo, sin perderlo).
+        RepaintBoundary(
+          child: CustomPaint(
+            isComplex: true,
+            willChange: false,
+            painter: _NeoBgPainter(
+              mode: mode,
+              spacing: spacing,
+              color: color,
+              opacity: opacity,
+            ),
           ),
         ),
         child,
@@ -96,7 +106,15 @@ class ScanlineOverlay extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return IgnorePointer(
-      child: CustomPaint(painter: _ScanlinePainter(opacity: opacity)),
+      // Mismo criterio que el fondo: capa aislada y cacheada para no
+      // recomponer las scanlines junto al contenido al hacer scroll.
+      child: RepaintBoundary(
+        child: CustomPaint(
+          isComplex: true,
+          willChange: false,
+          painter: _ScanlinePainter(opacity: opacity),
+        ),
+      ),
     );
   }
 }

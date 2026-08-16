@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/providers.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/widgets/neo_background.dart';
 import '../../../../core/widgets/neo_box.dart';
 import '../../../../core/widgets/neo_button.dart';
 import '../../../../core/widgets/neo_hero_text.dart';
@@ -62,11 +61,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final width = MediaQuery.sizeOf(context).width;
 
     return Scaffold(
-      body: NeoBackground(
-        mode: NeoBgMode.grid,
-        spacing: 32,
-        color: AppColors.surfaceVariant,
-        child: SafeArea(
+      body: SafeArea(
           child: Center(
             child: SingleChildScrollView(
               padding: const EdgeInsets.all(16),
@@ -203,7 +198,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             ),
           ),
         ),
-      ),
     );
   }
 

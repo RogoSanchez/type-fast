@@ -9,7 +9,10 @@ import '../../../../core/widgets/neo_background.dart';
 import '../../../../core/widgets/neo_bar.dart';
 import '../../../../core/widgets/neo_hero_text.dart';
 import '../../application/sprint_controller.dart';
+import '../../../matchmaking/application/practice_config.dart';
+import '../../../matchmaking/application/practice_launcher.dart';
 import '../../../matchmaking/application/matchmaking_controller.dart';
+import '../../../matchmaking/domain/entities/game_mode.dart';
 import '../../../matchmaking/domain/entities/match.dart';
 import '../../../matchmaking/domain/entities/player_state.dart';
 import '../widgets/danger_zone_line.dart';
@@ -26,7 +29,13 @@ import '../widgets/live_opponent_row.dart';
 ///   con las letras tecleadas "rellenas" (sin caja hero separada).
 /// - Línea "Danger Zone" punteada en el borde inferior.
 class SprintScreen extends ConsumerStatefulWidget {
-  const SprintScreen({super.key});
+  const SprintScreen({super.key, this.practice = false, this.practiceConfig});
+
+  /// `true` cuando la pantalla se usa para una práctica local (1 jugador).
+  final bool practice;
+
+  /// Configuración de la práctica (tiempo y, en duelo, dirección/categoría).
+  final PracticeConfig? practiceConfig;
 
   @override
   ConsumerState<SprintScreen> createState() => _SprintScreenState();
@@ -47,7 +56,18 @@ class _SprintScreenState extends ConsumerState<SprintScreen> {
   Future<void> _boot() async {
     // Reinicia el estado del juego por si quedó en "finished" de la partida
     // anterior; de lo contrario el primer build redirigiría al resultado.
-    ref.read(sprintControllerProvider.notifier).reset();
+    final notifier = ref.read(sprintControllerProvider.notifier);
+    notifier.reset();
+
+    if (widget.practice) {
+      final cfg = widget.practiceConfig ?? PracticeConfig.forMode(GameMode.sprint);
+      final words = await buildSprintWords(ref.read(wordBankProvider), cfg);
+      if (!mounted) return;
+      _started = true;
+      notifier.startPractice(words, cfg.timerSeconds);
+      return;
+    }
+
     final match = await ref.read(activeMatchProvider.future).then((m) => m);
     if (!mounted) return;
     if (match == null || match.isFinished) {
@@ -55,7 +75,7 @@ class _SprintScreenState extends ConsumerState<SprintScreen> {
       return;
     }
     _started = true;
-    ref.read(sprintControllerProvider.notifier).start(match);
+    notifier.start(match);
   }
 
   void _onInputChanged(String text) {
@@ -77,17 +97,31 @@ class _SprintScreenState extends ConsumerState<SprintScreen> {
   @override
   Widget build(BuildContext context) {
     final game = ref.watch(sprintControllerProvider);
-    final liveMatch = ref.watch(activeMatchProvider).value;
-    final myUid = ref.watch(currentUserProvider).value?.id;
+    final isPractice = widget.practice;
 
-    // Actualizar progreso del rival en cada snapshot.
-    ref.listen(activeMatchProvider, (prev, next) {
-      ref.read(sprintControllerProvider.notifier).watchRival(next.value);
-    });
+    // En práctica no hay rivales ni partida en red: se neutraliza la
+    // dependencia de `activeMatchProvider` (evita rivales fantasma de una
+    // partida online anterior y redirecciones espurias).
+    Match? liveMatch;
+    String? myUid;
+    if (!isPractice) {
+      liveMatch = ref.watch(activeMatchProvider).value;
+      myUid = ref.watch(currentUserProvider).value?.id;
+
+      // Actualizar progreso del rival en cada snapshot.
+      ref.listen(activeMatchProvider, (prev, next) {
+        ref.read(sprintControllerProvider.notifier).watchRival(next.value);
+      });
+    }
 
     if (game.phase == SprintPhase.finished && _started) {
       Future.microtask(() {
-        if (context.mounted) context.go('/result');
+        if (!context.mounted) return;
+        if (isPractice) {
+          context.go('/practice-result', extra: _practiceArgs());
+        } else {
+          context.go('/result');
+        }
       });
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
@@ -266,6 +300,12 @@ class _SprintScreenState extends ConsumerState<SprintScreen> {
     final maxLeft = (w - textPainter.width).clamp(0.0, w);
     return (word.x * w).clamp(0.0, maxLeft);
   }
+
+  /// Carga útil de la práctica para pasar al resultado (re-play / volver).
+  PracticeRouteArgs _practiceArgs() => PracticeRouteArgs(
+        mode: GameMode.sprint,
+        config: widget.practiceConfig ?? PracticeConfig.forMode(GameMode.sprint),
+      );
 
   @override
   void dispose() {

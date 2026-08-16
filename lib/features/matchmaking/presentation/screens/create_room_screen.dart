@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/translation_dictionary.dart';
-import '../../../../core/widgets/neo_background.dart';
 import '../../../../core/widgets/neo_box.dart';
 import '../../../../core/widgets/neo_button.dart';
 import '../../application/room_controller.dart';
@@ -164,198 +163,193 @@ class _CreateRoomScreenState extends ConsumerState<CreateRoomScreen> {
       appBar: AppBar(
         title: Text(_isEditing ? 'Editar sala' : 'Crear sala'),
       ),
-      body: NeoBackground(
-        mode: NeoBgMode.dots,
-        spacing: 16,
-        color: AppColors.surfaceVariant,
-        child: SafeArea(
-          top: false,
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const SizedBox(height: 8),
-                NeoModeHeader(
-                  isDuel: _isDuel,
-                  title: _isDuel ? 'Duelo traducción' : 'Sprint',
-                  description: _isDuel
-                      ? 'Mira la palabra y escribe su traducción al idioma contrario.'
-                      : 'Completa el máximo de palabras en un minuto.',
+      body: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const SizedBox(height: 8),
+              NeoModeHeader(
+                isDuel: _isDuel,
+                title: _isDuel ? 'Duelo traducción' : 'Sprint',
+                description: _isDuel
+                    ? 'Mira la palabra y escribe su traducción al idioma contrario.'
+                    : 'Completa el máximo de palabras en un minuto.',
+              ),
+              const SizedBox(height: 20),
+              SettingBox(
+                accent: _accent,
+                accentForeground: _accentForeground,
+                icon: Icons.group_outlined,
+                title: 'Jugadores',
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    OptionRow<int>(
+                      accent: _accent,
+                      accentForeground: _accentForeground,
+                      options: [
+                        for (var n = 2; n <= 8; n++)
+                          OptionData(
+                            value: n,
+                            label: '$n', // '2' … '8'
+                          ),
+                      ],
+                      selected: _maxPlayers,
+                      onSelected: (v) => setState(() => _maxPlayers = v),
+                    ),
+                    const SizedBox(height: 10),
+                    const Text(
+                      'SALAS DE 2 A 8 JUGADORES EN LA MISMA PARTIDA',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontFamily: 'JetBrains Mono',
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 1,
+                        color: AppColors.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 20),
+              ),
+              const SizedBox(height: 16),
+              SettingBox(
+                accent: _accent,
+                accentForeground: _accentForeground,
+                icon: Icons.timer_outlined,
+                title: 'Tiempo de partida',
+                child: OptionRow<int>(
+                  accent: _accent,
+                  accentForeground: _accentForeground,
+                  options: [
+                    for (final t in _timerOptions)
+                      OptionData(value: t, label: '${t}s'),
+                  ],
+                  selected: _timerSeconds,
+                  onSelected: (v) => setState(() => _timerSeconds = v),
+                ),
+              ),
+              if (_isDuel) ...[
+                const SizedBox(height: 16),
                 SettingBox(
                   accent: _accent,
                   accentForeground: _accentForeground,
-                  icon: Icons.group_outlined,
-                  title: 'Jugadores',
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      OptionRow<int>(
-                        accent: _accent,
-                        accentForeground: _accentForeground,
-                        options: [
-                          for (var n = 2; n <= 8; n++)
-                            OptionData(
-                              value: n,
-                              label: '$n', // '2' … '8'
-                            ),
-                        ],
-                        selected: _maxPlayers,
-                        onSelected: (v) => setState(() => _maxPlayers = v),
+                  icon: Icons.translate,
+                  title: 'Dirección de traducción',
+                  child: OptionRow<TranslationDirection>(
+                    accent: _accent,
+                    accentForeground: _accentForeground,
+                    options: const [
+                      OptionData(
+                        value: TranslationDirection.esToEn,
+                        label: 'ES → EN',
                       ),
-                      const SizedBox(height: 10),
-                      const Text(
-                        'SALAS DE 2 A 8 JUGADORES EN LA MISMA PARTIDA',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontFamily: 'JetBrains Mono',
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: 1,
-                          color: AppColors.onSurfaceVariant,
-                        ),
+                      OptionData(
+                        value: TranslationDirection.enToEs,
+                        label: 'EN → ES',
                       ),
                     ],
+                    selected: _direction,
+                    onSelected: (v) {
+                      setState(() => _direction = v);
+                      _loadCategories(v);
+                    },
                   ),
                 ),
                 const SizedBox(height: 16),
                 SettingBox(
                   accent: _accent,
                   accentForeground: _accentForeground,
-                  icon: Icons.timer_outlined,
-                  title: 'Tiempo de partida',
-                  child: OptionRow<int>(
-                    accent: _accent,
-                    accentForeground: _accentForeground,
-                    options: [
-                      for (final t in _timerOptions)
-                        OptionData(value: t, label: '${t}s'),
-                    ],
-                    selected: _timerSeconds,
-                    onSelected: (v) => setState(() => _timerSeconds = v),
-                  ),
+                  icon: Icons.category_outlined,
+                  title: 'Categoría',
+                  child: _categories.isEmpty
+                      ? const Text(
+                          'CARGANDO CATEGORÍAS…',
+                          style: TextStyle(
+                            fontFamily: 'JetBrains Mono',
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: 1,
+                            color: AppColors.onSurfaceVariant,
+                          ),
+                        )
+                      : OptionRow<String>(
+                          accent: _accent,
+                          accentForeground: _accentForeground,
+                          options: [
+                            const OptionData(value: '', label: 'Todas'),
+                            for (final c in _categories)
+                              OptionData(
+                                value: c,
+                                label:
+                                    TranslationDictionary.categoryLabel(c),
+                              ),
+                          ],
+                          selected: _category,
+                          onSelected: (v) =>
+                              setState(() => _category = v),
+                        ),
                 ),
-                if (_isDuel) ...[
-                  const SizedBox(height: 16),
-                  SettingBox(
-                    accent: _accent,
-                    accentForeground: _accentForeground,
-                    icon: Icons.translate,
-                    title: 'Dirección de traducción',
-                    child: OptionRow<TranslationDirection>(
+              ],
+              const SizedBox(height: 16),
+              SettingBox(
+                accent: _accent,
+                accentForeground: _accentForeground,
+                icon: Icons.visibility_outlined,
+                title: 'Visibilidad',
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    OptionRow<RoomVisibility>(
                       accent: _accent,
                       accentForeground: _accentForeground,
                       options: const [
                         OptionData(
-                          value: TranslationDirection.esToEn,
-                          label: 'ES → EN',
+                          value: RoomVisibility.private,
+                          icon: Icons.lock_outline,
+                          label: 'Privada',
                         ),
                         OptionData(
-                          value: TranslationDirection.enToEs,
-                          label: 'EN → ES',
+                          value: RoomVisibility.public,
+                          icon: Icons.public,
+                          label: 'Pública',
                         ),
                       ],
-                      selected: _direction,
-                      onSelected: (v) {
-                        setState(() => _direction = v);
-                        _loadCategories(v);
-                      },
+                      selected: _visibility,
+                      onSelected: (v) =>
+                          setState(() => _visibility = v),
                     ),
-                  ),
-                  const SizedBox(height: 16),
-                  SettingBox(
-                    accent: _accent,
-                    accentForeground: _accentForeground,
-                    icon: Icons.category_outlined,
-                    title: 'Categoría',
-                    child: _categories.isEmpty
-                        ? const Text(
-                            'CARGANDO CATEGORÍAS…',
-                            style: TextStyle(
-                              fontFamily: 'JetBrains Mono',
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              letterSpacing: 1,
-                              color: AppColors.onSurfaceVariant,
-                            ),
-                          )
-                        : OptionRow<String>(
-                            accent: _accent,
-                            accentForeground: _accentForeground,
-                            options: [
-                              const OptionData(value: '', label: 'Todas'),
-                              for (final c in _categories)
-                                OptionData(
-                                  value: c,
-                                  label:
-                                      TranslationDictionary.categoryLabel(c),
-                                ),
-                            ],
-                            selected: _category,
-                            onSelected: (v) =>
-                                setState(() => _category = v),
-                          ),
-                  ),
-                ],
-                const SizedBox(height: 16),
-                SettingBox(
-                  accent: _accent,
-                  accentForeground: _accentForeground,
-                  icon: Icons.visibility_outlined,
-                  title: 'Visibilidad',
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      OptionRow<RoomVisibility>(
-                        accent: _accent,
-                        accentForeground: _accentForeground,
-                        options: const [
-                          OptionData(
-                            value: RoomVisibility.private,
-                            icon: Icons.lock_outline,
-                            label: 'Privada',
-                          ),
-                          OptionData(
-                            value: RoomVisibility.public,
-                            icon: Icons.public,
-                            label: 'Pública',
-                          ),
-                        ],
-                        selected: _visibility,
-                        onSelected: (v) =>
-                            setState(() => _visibility = v),
+                    const SizedBox(height: 10),
+                    const Text(
+                      'LAS SALAS PRIVADAS SOLO SE ABREN CON EL CÓDIGO DE 4 CARACTERES',
+                      style: TextStyle(
+                        fontFamily: 'JetBrains Mono',
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 1,
+                        color: AppColors.onSurfaceVariant,
                       ),
-                      const SizedBox(height: 10),
-                      const Text(
-                        'LAS SALAS PRIVADAS SOLO SE ABREN CON EL CÓDIGO DE 4 CARACTERES',
-                        style: TextStyle(
-                          fontFamily: 'JetBrains Mono',
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: 1,
-                          color: AppColors.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 24),
-                NeoButton(
-                  label: busy
-                      ? (_isEditing ? 'Guardando…' : 'Creando sala…')
-                      : (_isEditing ? 'Guardar cambios' : 'Crear sala'),
-                  icon: _isEditing ? Icons.check : Icons.add,
-                  expand: true,
-                  backgroundColor: _accent,
-                  foregroundColor: _accentForeground,
-                  onPressed:
-                      busy ? null : (_isEditing ? _saveSettings : _createRoom),
-                ),
-                const SizedBox(height: 24),
-              ],
-            ),
+              ),
+              const SizedBox(height: 24),
+              NeoButton(
+                label: busy
+                    ? (_isEditing ? 'Guardando…' : 'Creando sala…')
+                    : (_isEditing ? 'Guardar cambios' : 'Crear sala'),
+                icon: _isEditing ? Icons.check : Icons.add,
+                expand: true,
+                backgroundColor: _accent,
+                foregroundColor: _accentForeground,
+                onPressed:
+                    busy ? null : (_isEditing ? _saveSettings : _createRoom),
+              ),
+              const SizedBox(height: 24),
+            ],
           ),
         ),
       ),

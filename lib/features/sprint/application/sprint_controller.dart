@@ -45,6 +45,7 @@ class SprintState {
     this.duration = 60,
     this.rivalProgress = 0,
     this.finished = false,
+    this.isPractice = false,
   });
 
   final SprintPhase phase;
@@ -59,6 +60,9 @@ class SprintState {
   final int duration;
   final double rivalProgress;
   final bool finished;
+
+  /// `true` cuando la partida es una práctica local (1 jugador, sin red).
+  final bool isPractice;
 
   bool get isPlaying => phase == SprintPhase.playing;
 
@@ -77,6 +81,7 @@ class SprintState {
     int? duration,
     double? rivalProgress,
     bool? finished,
+    bool? isPractice,
   }) =>
       SprintState(
         phase: phase ?? this.phase,
@@ -91,6 +96,7 @@ class SprintState {
         duration: duration ?? this.duration,
         rivalProgress: rivalProgress ?? this.rivalProgress,
         finished: finished ?? this.finished,
+        isPractice: isPractice ?? this.isPractice,
       );
 }
 
@@ -154,6 +160,33 @@ class SprintController extends StateNotifier<SprintState> {
     // Countdown de 3s para que ambos jugadores empiecen juntos.
     _ticker?.cancel();
     _elapsedSeconds = 0;
+    _ticker = Timer.periodic(const Duration(seconds: 1), (t) => _onTick());
+  }
+
+  /// Arranca una sesión de práctica local (1 jugador, sin Firebase).
+  ///
+  /// Replica el arranque de [start] con las [words] recibidas, pero fuerza
+  /// `_matchId = null`: así `_reportProgress`, `_finish`, `resolveWinner` y
+  /// `_closeRoom` quedan inactivos (todos guardan con `_matchId == null`) y la
+  /// práctica nunca escribe en red, aunque el jugador venga de una partida
+  /// online con `_matchId` stale.
+  void startPractice(List<String> words, int duration) {
+    _ticker?.cancel();
+    _frameTimer?.cancel();
+    _matchId = null; // garantía anti-fuga: nunca escribir a una partida previa.
+    _pool = List.of(words);
+    if (_pool.isEmpty) _pool = const ['hola', 'mundo', 'tecla', 'veloz'];
+    _spawnIndex = 0;
+    _elapsedSeconds = 0;
+    _elapsedFrames = 0;
+
+    state = SprintState(
+      phase: SprintPhase.countdown,
+      isPractice: true,
+      timeLeft: duration,
+      duration: duration,
+    );
+
     _ticker = Timer.periodic(const Duration(seconds: 1), (t) => _onTick());
   }
 

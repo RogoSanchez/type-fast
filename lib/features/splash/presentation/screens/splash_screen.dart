@@ -6,7 +6,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/providers.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/widgets/neo_background.dart';
 import '../../../../core/widgets/neo_box.dart';
 import '../../../../core/widgets/neo_hero_text.dart';
 import '../../../auth/domain/entities/user_profile.dart';
@@ -72,73 +71,68 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
     final width = MediaQuery.sizeOf(context).width;
 
     return Scaffold(
-      body: NeoBackground(
-        mode: NeoBgMode.dots,
-        spacing: 16,
-        color: AppColors.surfaceVariant,
-        child: SafeArea(
-          child: Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                TweenAnimationBuilder<double>(
-                  tween: Tween(begin: 0, end: 1),
-                  duration: const Duration(milliseconds: 700),
-                  curve: Curves.easeOut,
-                  builder: (context, opacity, child) =>
-                      Opacity(opacity: opacity, child: child),
-                  child: Column(
-                    children: [
-                      Transform.rotate(
-                        angle: -0.05,
-                        child: NeoBox(
-                          width: 104,
-                          height: 104,
-                          color: AppColors.primaryContainer,
-                          offset: 4,
-                          alignment: Alignment.center,
-                          child: Image.asset(
-                            'assets/typefast.png',
-                            width: 50,
-                            height: 50,
-                            fit: BoxFit.contain,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 28),
-                      NeoHeroText(
-                        'TYPE FAST',
-                        fontSize: width < 380 ? 38 : 48,
+      body: SafeArea(
+        child: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              TweenAnimationBuilder<double>(
+                tween: Tween(begin: 0, end: 1),
+                duration: const Duration(milliseconds: 700),
+                curve: Curves.easeOut,
+                builder: (context, opacity, child) =>
+                    Opacity(opacity: opacity, child: child),
+                child: Column(
+                  children: [
+                    Transform.rotate(
+                      angle: -0.05,
+                      child: NeoBox(
+                        width: 104,
+                        height: 104,
                         color: AppColors.primaryContainer,
-                        shadow: 5,
-                      ),
-                      const SizedBox(height: 12),
-                      const Text(
-                        'TECLEA. COMPITE. GANA.',
-                        style: TextStyle(
-                          fontFamily: 'JetBrains Mono',
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 3,
-                          color: AppColors.onSurfaceVariant,
+                        offset: 4,
+                        alignment: Alignment.center,
+                        child: Image.asset(
+                          'assets/typefast.png',
+                          width: 50,
+                          height: 50,
+                          fit: BoxFit.contain,
                         ),
                       ),
-                    ],
-                  ),
+                    ),
+                    const SizedBox(height: 28),
+                    NeoHeroText(
+                      'TYPE FAST',
+                      fontSize: width < 380 ? 38 : 48,
+                      color: AppColors.primaryContainer,
+                      shadow: 5,
+                    ),
+                    const SizedBox(height: 12),
+                    const Text(
+                      'TECLEA. COMPITE. GANA.',
+                      style: TextStyle(
+                        fontFamily: 'JetBrains Mono',
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 3,
+                        color: AppColors.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 56),
-                SizedBox(
-                  width: 24,
-                  height: 24,
-                  child: showLoader
-                      ? const CircularProgressIndicator(
-                          strokeWidth: 2.5,
-                          color: _accent,
-                        )
-                      : null,
-                ),
-              ],
-            ),
+              ),
+              const SizedBox(height: 56),
+              SizedBox(
+                width: 24,
+                height: 24,
+                child: showLoader
+                    ? const CircularProgressIndicator(
+                        strokeWidth: 2.5,
+                        color: _accent,
+                      )
+                    : null,
+              ),
+            ],
           ),
         ),
       ),

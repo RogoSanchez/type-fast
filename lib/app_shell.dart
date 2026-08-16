@@ -3,7 +3,6 @@ import 'package:go_router/go_router.dart';
 
 import 'core/theme/app_colors.dart';
 import 'core/widgets/neo_app_bar.dart';
-import 'core/widgets/neo_background.dart';
 
 /// Shell principal de la app (T5): el `Scaffold` exterior que envuelve a las
 /// 3 ramas del bottom nav, rediseñado con el sistema **Overdrive Mono**.
@@ -35,16 +34,11 @@ class AppShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: NeoBackground(
-        mode: NeoBgMode.dots,
-        spacing: 16,
-        color: AppColors.surfaceVariant,
-        child: Column(
-          children: [
-            NeoAppBar(),
-            Expanded(child: navigationShell),
-          ],
-        ),
+      body: Column(
+        children: [
+          NeoAppBar(),
+          Expanded(child: navigationShell),
+        ],
       ),
       bottomNavigationBar: Container(
         decoration: const BoxDecoration(
