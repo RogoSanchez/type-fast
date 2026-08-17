@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/providers.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/neo_box.dart';
+import '../../../../l10n/l10n.dart';
 import '../../../../core/widgets/neo_hero_text.dart';
 import '../../../auth/domain/entities/user_profile.dart';
 
@@ -102,14 +103,14 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
                     ),
                     const SizedBox(height: 28),
                     NeoHeroText(
-                      'TYPE FAST',
+                      context.l10n.splashTitle,
                       fontSize: width < 380 ? 38 : 48,
                       color: AppColors.primaryContainer,
                       shadow: 5,
                     ),
                     const SizedBox(height: 12),
-                    const Text(
-                      'TECLEA. COMPITE. GANA.',
+                    Text(
+                      context.l10n.splashTagline,
                       style: TextStyle(
                         fontFamily: 'JetBrains Mono',
                         fontSize: 14,

@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:type_fast/l10n/l10n.dart';
 
 import '../../../../core/providers.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/app_error_dialog.dart';
 import '../../../../core/widgets/neo_box.dart';
 import '../../../../core/widgets/neo_button.dart';
 import '../../../../core/widgets/neo_hero_text.dart';
@@ -39,6 +41,17 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       if (!mounted) return;
       if (next.value != null) context.go('/');
     });
+    // Errores del backend (email/password incorrectos, red, etc.) se muestran
+    // en un dialog intuitivo para que el usuario sepa qué falló.
+    ref.listenManual<AuthState>(authControllerProvider, (prev, next) {
+      if (!mounted) return;
+      if (next.status == AuthStatus.error && next.error != null) {
+        _showError(
+          title: context.l10n.authLoginErrorTitle,
+          message: authErrorMessage(context.l10n, next.error!),
+        );
+      }
+    });
   }
 
   @override
@@ -48,11 +61,48 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     super.dispose();
   }
 
-  void _signIn() {
-    ref
-        .read(authControllerProvider.notifier)
-        .signInWithEmail(_emailCtrl.text, _passCtrl.text);
+  /// Valida los campos ANTES de llamar a Firebase. Sin esto, los strings vacíos
+/// llegan al plugin nativo y este lanza `IllegalArgumentException: Given
+/// String is empty or null` (mensaje confuso para el usuario).
+Future<void> _signIn() async {
+  final email = _emailCtrl.text.trim();
+  final password = _passCtrl.text;
+
+  if (email.isEmpty) {
+    await _showError(
+      title: context.l10n.authLoginMissingDataTitle,
+      message: context.l10n.authLoginEmptyEmailMessage,
+    );
+    return;
   }
+  if (!_isValidEmail(email)) {
+    await _showError(
+      title: context.l10n.authLoginInvalidEmailTitle,
+      message: context.l10n.authLoginInvalidEmailMessage,
+    );
+    return;
+  }
+  if (password.isEmpty) {
+    await _showError(
+      title: context.l10n.authLoginMissingDataTitle,
+      message: context.l10n.authLoginEmptyPasswordMessage,
+    );
+    return;
+  }
+
+  await ref
+      .read(authControllerProvider.notifier)
+      .signInWithEmail(email, password);
+}
+
+bool _isValidEmail(String value) {
+  final regex = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
+  return regex.hasMatch(value);
+}
+
+Future<void> _showError({required String title, required String message}) {
+  return showAppErrorDialog(context, title: title, message: message);
+}
 
   @override
   Widget build(BuildContext context) {
@@ -93,40 +143,57 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           children: [
                             _buildHeader(width),
                             const SizedBox(height: 48),
-                            if (authState.status == AuthStatus.error) ...[
-                              Text(
-                                authState.error!,
-                                textAlign: TextAlign.center,
-                                style: const TextStyle(
-                                  fontFamily: 'JetBrains Mono',
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.error,
-                                ),
+                            if (authState.status == AuthStatus.loading) ...[
+                              // Indicador de petición en curso (email, Google
+                              // o invitado): guía al usuario mientras espera.
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  const SizedBox(
+                                    width: 20,
+                                    height: 20,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 3,
+                                      color: AppColors.primaryContainer,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Text(
+                                    context.l10n.authLoginAuthenticating,
+                                    style: const TextStyle(
+                                      fontFamily: 'JetBrains Mono',
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColors.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ],
                               ),
                               const SizedBox(height: 20),
                             ],
+                            // Los errores de validación y del backend se
+                            // muestran en un dialog intuitivo (listenManual
+                            // en initState), no inline.
                             _buildField(
-                              label: 'Email',
+                              label: context.l10n.authLoginEmailLabel,
                               child: TextField(
                                 controller: _emailCtrl,
                                 keyboardType: TextInputType.emailAddress,
                                 textInputAction: TextInputAction.next,
-                                decoration: const InputDecoration(
-                                  
-                                  hintText: 'player@domain.com',
+                                decoration: InputDecoration(
+                                  hintText: context.l10n.authLoginEmailHint,
                                 ),
                               ),
                             ),
                             const SizedBox(height: 12),
                             _buildField(
-                              label: 'Password',
+                              label: context.l10n.authLoginPasswordLabel,
                               child: TextField(
                                 controller: _passCtrl,
                                 obscureText: _obscure,
                                 textInputAction: TextInputAction.done,
                                 decoration: InputDecoration(
-                                  hintText: '••••••••',
+                                  hintText: context.l10n.authLoginPasswordHint,
                                   suffixIcon: IconButton(
                                     icon: Icon(
                                       _obscure
@@ -143,7 +210,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             const SizedBox(height: 24),
                             NeoButton(
                               fontSize: 16,
-                              label: 'Entrar',
+                              label: context.l10n.authLoginButton,
                               icon: Icons.login,
                               expand: true,
                               onPressed: loading ? null : _signIn,
@@ -153,7 +220,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             const SizedBox(height: 24),
                             NeoButton(
                               fontSize: 12,
-                              label: 'Continuar con Google',
+                              label: context.l10n.authLoginGoogleButton,
                               backgroundColor: AppColors.surface,
                               foregroundColor: AppColors.onSurface,
                               icon: null,
@@ -173,7 +240,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             const SizedBox(height: 40),
                             _buildLink(
                               icon: Icons.sports_esports,
-                              label: 'Jugar como invitado',
+                              label: context.l10n.authLoginGuestLink,
                               onTap: loading
                                   ? null
                                   : () => ref
@@ -183,7 +250,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             const SizedBox(height: 12),
                             _buildLink(
                               icon: Icons.person_add_alt,
-                              label: 'Crear cuenta',
+                              label: context.l10n.authLoginCreateAccountLink,
                               onTap: loading
                                   ? null
                                   : () => context.go('/signup'),
@@ -222,7 +289,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         ),
         const SizedBox(height: 24),
         NeoHeroText(
-          'TYPE FAST',
+          context.l10n.authLoginBrandTitle,
           fontSize: width < 380 ? 34 : 42,
           color: AppColors.primaryContainer,
           shadow: 4,
@@ -297,8 +364,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(
-              Icons.sports_esports,
+             Icon(
+              icon,
               size: 18,
               color: AppColors.onSurfaceVariant,
             ),

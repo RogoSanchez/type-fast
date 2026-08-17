@@ -8,6 +8,7 @@ import 'package:type_fast/features/matchmaking/presentation/screens/practice_res
 import 'package:type_fast/features/sprint/application/sprint_controller.dart';
 
 import 'helpers/fakes.dart';
+import 'helpers/l10n_test_utils.dart';
 
 class _SeededSprintController extends SprintController {
   _SeededSprintController(super.ref, this.seeded) {
@@ -66,7 +67,12 @@ void main() {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: MaterialApp.router(routerConfig: router),
+        child: MaterialApp.router(
+          routerConfig: router,
+          localizationsDelegates: kTestLocalizationsDelegates(),
+          supportedLocales: kTestSupportedLocales,
+          locale: kTestLocale,
+        ),
       ),
     );
     await tester.pumpAndSettle();

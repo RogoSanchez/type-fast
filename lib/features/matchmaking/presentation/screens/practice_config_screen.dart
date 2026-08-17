@@ -7,6 +7,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/translation_dictionary.dart';
 import '../../../../core/widgets/neo_button.dart';
 import '../../../../core/widgets/neo_box.dart';
+import '../../../../l10n/l10n.dart';
 import '../../application/practice_config.dart';
 import '../../domain/entities/game_mode.dart';
 import '../widgets/option_row.dart';
@@ -72,7 +73,7 @@ class _PracticeConfigScreenState extends ConsumerState<PracticeConfigScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Configurar práctica'),
+        title: Text(context.l10n.practiceConfigTitle),
       ),
       body:  SafeArea(
           top: false,
@@ -84,17 +85,19 @@ class _PracticeConfigScreenState extends ConsumerState<PracticeConfigScreen> {
                 const SizedBox(height: 8),
                 NeoModeHeader(
                   isDuel: _isDuel,
-                  title: _isDuel ? 'Duelo traducción' : 'Sprint',
+                  title: _isDuel
+                      ? context.l10n.practiceConfigModeDuelTitle
+                      : context.l10n.practiceConfigModeSprintTitle,
                   description: _isDuel
-                      ? 'Practica solo traducciones sin rival.'
-                      : 'Practica solo palabras sin rival.',
+                      ? context.l10n.practiceConfigModeDuelDescription
+                      : context.l10n.practiceConfigModeSprintDescription,
                 ),
                 const SizedBox(height: 20),
                 SettingBox(
                   accent: _accent,
                   accentForeground: _accentForeground,
                   icon: Icons.timer_outlined,
-                  title: 'Tiempo de partida',
+                  title: context.l10n.practiceConfigTimerTitle,
                   child: OptionRow<int>(
                     accent: _accent,
                     accentForeground: _accentForeground,
@@ -112,18 +115,18 @@ class _PracticeConfigScreenState extends ConsumerState<PracticeConfigScreen> {
                     accent: _accent,
                     accentForeground: _accentForeground,
                     icon: Icons.translate,
-                    title: 'Dirección de traducción',
+                    title: context.l10n.practiceConfigDirectionTitle,
                     child: OptionRow<TranslationDirection>(
                       accent: _accent,
                       accentForeground: _accentForeground,
-                      options: const [
+                      options: [
                         OptionData(
                           value: TranslationDirection.esToEn,
-                          label: 'ES → EN',
+                          label: context.l10n.practiceConfigDirectionEsToEn,
                         ),
                         OptionData(
                           value: TranslationDirection.enToEs,
-                          label: 'EN → ES',
+                          label: context.l10n.practiceConfigDirectionEnToEs,
                         ),
                       ],
                       selected: _direction,
@@ -138,11 +141,11 @@ class _PracticeConfigScreenState extends ConsumerState<PracticeConfigScreen> {
                     accent: _accent,
                     accentForeground: _accentForeground,
                     icon: Icons.category_outlined,
-                    title: 'Categoría',
+                    title: context.l10n.practiceConfigCategoryTitle,
                     child: _categories.isEmpty
-                        ? const Text(
-                            'CARGANDO CATEGORÍAS…',
-                            style: TextStyle(
+                        ? Text(
+                            context.l10n.practiceConfigLoadingCategories,
+                            style: const TextStyle(
                               fontFamily: 'JetBrains Mono',
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
@@ -154,7 +157,10 @@ class _PracticeConfigScreenState extends ConsumerState<PracticeConfigScreen> {
                             accent: _accent,
                             accentForeground: _accentForeground,
                             options: [
-                              const OptionData(value: '', label: 'Todas'),
+                              OptionData(
+                                value: '',
+                                label: context.l10n.practiceConfigCategoryAll,
+                              ),
                               for (final c in _categories)
                                 OptionData(
                                   value: c,
@@ -169,7 +175,7 @@ class _PracticeConfigScreenState extends ConsumerState<PracticeConfigScreen> {
                 ],
                 const SizedBox(height: 24),
                 NeoButton(
-                  label: 'Comenzar práctica',
+                  label: context.l10n.practiceConfigStart,
                   icon: Icons.play_arrow,
                   expand: true,
                   backgroundColor: _accent,

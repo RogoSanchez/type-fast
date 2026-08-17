@@ -4,6 +4,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/avatar_icon.dart';
 import '../../../../core/widgets/neo_badge.dart';
 import '../../../../core/widgets/neo_box.dart';
+import '../../../../l10n/l10n.dart';
 import '../../domain/entities/room_player.dart';
 
 /// Tarjeta de un jugador en el lobby (avatar, nombre, badges y estado).
@@ -63,15 +64,15 @@ class PlayerTile extends StatelessWidget {
                     if (player.isHost) ...[
                       const SizedBox(width: 8),
                       NeoBadge(
-                        label: 'ANFITRIÓN',
+                        label: context.l10n.lobbyHostBadge,
                         color: AppColors.primaryContainer,
                         foreground: AppColors.onPrimaryContainer,
                       ),
                     ],
                     if (isMe) ...[
                       const SizedBox(width: 8),
-                      const NeoBadge(
-                        label: 'TÚ',
+                      NeoBadge(
+                        label: context.l10n.lobbyYouBadge,
                         color: AppColors.tertiary,
                         foreground: AppColors.onTertiary,
                       ),
@@ -80,7 +81,9 @@ class PlayerTile extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  ready ? 'LISTO' : 'ESPERANDO…',
+                  ready
+                      ? context.l10n.lobbyReadyStatus
+                      : context.l10n.lobbyWaitingStatus,
                   style: TextStyle(
                     fontFamily: 'JetBrains Mono',
                     fontSize: 12,

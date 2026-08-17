@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:type_fast/l10n/l10n.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/neo_box.dart';
@@ -122,9 +123,9 @@ class ResultPodiumRow extends StatelessWidget {
                       : AppColors.tertiary,
                 ),
               ),
-              const Text(
-                'PTS',
-                style: TextStyle(
+              Text(
+                context.l10n.resultPodiumRowPoints,
+                style: const TextStyle(
                   fontFamily: 'JetBrains Mono',
                   fontSize: 10,
                   fontWeight: FontWeight.w700,

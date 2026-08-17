@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/neo_box.dart';
 import '../../../../core/widgets/neo_button.dart';
+import '../../../../l10n/l10n.dart';
 import '../../domain/entities/game_mode.dart';
 
 /// Pantalla intermedia del flujo de salas: elegir entre crear una sala
@@ -23,11 +24,13 @@ class RoomEntryScreen extends StatelessWidget {
 
   Color get _accent => _isDuel ? AppColors.secondary : AppColors.primaryContainer;
 
-  String get _modeTitle => _isDuel ? 'Duelo' : 'Sprint';
+  String _modeTitle(BuildContext context) => _isDuel
+      ? context.l10n.roomEntryModeDuelTitle
+      : context.l10n.roomEntryModeSprintTitle;
 
-  String get _modeDescription => _isDuel
-      ? 'Duelo de traducción: ve la palabra y escríbela en el otro idioma.'
-      : 'Completa el máximo de palabras en 1 minuto.';
+  String _modeDescription(BuildContext context) => _isDuel
+      ? context.l10n.roomEntryModeDuelDescription
+      : context.l10n.roomEntryModeSprintDescription;
 
   @override
   Widget build(BuildContext context) {
@@ -70,7 +73,7 @@ class RoomEntryScreen extends StatelessWidget {
                           ),
                           const SizedBox(height: 20),
                           Text(
-                            _modeTitle.toUpperCase(),
+                            _modeTitle(context).toUpperCase(),
                             style: TextStyle(
                               fontFamily: 'JetBrains Mono',
                               fontSize: 24,
@@ -80,7 +83,7 @@ class RoomEntryScreen extends StatelessWidget {
                           ),
                           const SizedBox(height: 8),
                           Text(
-                            _modeDescription,
+                            _modeDescription(context),
                             textAlign: TextAlign.center,
                             style: const TextStyle(
                               fontFamily: 'JetBrains Mono',
@@ -94,7 +97,7 @@ class RoomEntryScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 28),
                     NeoButton(
-                      label: 'Crear Sala',
+                      label: context.l10n.roomEntryCreateRoom,
                       icon: Icons.add,
                       expand: true,
                       backgroundColor:_isDuel ? AppColors.onSecondary : AppColors.primaryContainer ,
@@ -103,7 +106,7 @@ class RoomEntryScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 16),
                     NeoButton(
-                      label: 'Unirme a Sala',
+                      label: context.l10n.roomEntryJoinRoom,
                       icon: Icons.login,
                       expand: true,
                       backgroundColor: AppColors.surface,
@@ -127,7 +130,7 @@ class RoomEntryScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 12),
                     NeoButton(
-                      label: 'Practicar (un jugador)',
+                      label: context.l10n.roomEntryPracticeSinglePlayer,
                       icon: Icons.person,
                       expand: true,
                       backgroundColor: AppColors.surface,

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:type_fast/l10n/l10n.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../application/history_controller.dart';
@@ -25,7 +26,7 @@ class HistoryScreen extends ConsumerWidget {
         ),
         error: (e, _) => Center(
           child: Text(
-            'Error: $e',
+            context.l10n.historyError(e),
             style: const TextStyle(
               fontFamily: 'JetBrains Mono',
               color: AppColors.error,
@@ -40,8 +41,8 @@ class HistoryScreen extends ConsumerWidget {
               padding: const EdgeInsets.all(16),
               children: [
                 const SizedBox(height: 8),
-                const Text(
-                  'HISTORIAL',
+                Text(
+                  context.l10n.historyTitle,
                   textAlign: TextAlign.left,
                   style: TextStyle(
                     fontFamily: 'JetBrains Mono',

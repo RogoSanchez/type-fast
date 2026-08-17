@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/neo_box.dart';
+import '../../../../l10n/l10n.dart';
 
 /// Caja de saludo: borde negro, sombra 6px, título cian uppercase.
 class GreetingBox extends StatelessWidget {
@@ -19,7 +20,7 @@ class GreetingBox extends StatelessWidget {
       child: Column(
         children: [
           Text(
-            '¡HOLA, ${name.toUpperCase()}!',
+            context.l10n.matchmakingHomeGreetingHello(name.toUpperCase()),
             textAlign: TextAlign.center,
             // style: const TextStyle(
             //   fontFamily: 'JetBrains Mono',
@@ -30,8 +31,8 @@ class GreetingBox extends StatelessWidget {
             // ),
           ),
           const SizedBox(height: 8),
-          const Text(
-            'SELECCIONA UN MODO',
+          Text(
+            context.l10n.matchmakingHomeSelectMode,
             textAlign: TextAlign.center,
             // style: TextStyle(
             //   fontFamily: 'JetBrains Mono',

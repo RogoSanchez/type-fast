@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:type_fast/l10n/l10n.dart';
 
 import '../../../../core/providers.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -133,7 +134,9 @@ class _ResultScreenState extends ConsumerState<ResultScreen> {
     final myWpm = (game as dynamic).wpm;
     final myAccuracy = (game as dynamic).accuracy;
 
-    final scoreLabel = isDuel ? 'ACIERTOS' : 'PALABRAS';
+    final scoreLabel = isDuel
+        ? context.l10n.sprintResultHitsLabel
+        : context.l10n.sprintResultWordsLabel;
 
     return Scaffold(
       body: Stack(
@@ -162,7 +165,7 @@ class _ResultScreenState extends ConsumerState<ResultScreen> {
                       ),
                       const SizedBox(height: 28),
                       NeoButton(
-                        label: 'Volver al menú',
+                        label: context.l10n.sprintResultBackToMenu,
                         icon: Icons.home,
                         expand: true,
                         backgroundColor: AppColors.secondary,
@@ -189,7 +192,9 @@ class _ResultScreenState extends ConsumerState<ResultScreen> {
   Widget _buildTitle(bool won) {
     final width = MediaQuery.sizeOf(context).width;
     return NeoHeroText(
-      won ? '¡VICTORIA!' : 'DERROTA',
+      won
+          ? context.l10n.sprintResultVictoryTitle
+          : context.l10n.sprintResultDefeatTitle,
       fontSize: width < 380 ? 40 : 52,
       color: won ? AppColors.primary : AppColors.error,
       shadow: 6,
@@ -197,7 +202,9 @@ class _ResultScreenState extends ConsumerState<ResultScreen> {
   }
 
   Widget _buildSummary(String winner, bool won) {
-    final hero = won ? 'HAS DESTROZADO EL TECLADO' : 'HOY NO FUE TU DÍA';
+    final hero = won
+        ? context.l10n.sprintResultWonSummary
+        : context.l10n.sprintResultLostSummary;
     // final tail = won ? '. ESTÁS ON FIRE.' : '. EL RIVAL MANDA.';
     return NeoBox(
       color: AppColors.surfaceContainer,
@@ -264,13 +271,13 @@ class _ResultScreenState extends ConsumerState<ResultScreen> {
                 width: narrow ? (width - 100) / 1 : 95,
               ),
               StatTile(
-                label: 'WPM',
+                label: context.l10n.sprintResultWpmLabel,
                 value: myWpm,
                 color: AppColors.tertiary,
                 width: narrow ? (width - 100) / 1 : 95,
               ),
               StatTile(
-                label: 'PRECISIÓN',
+                label: context.l10n.sprintResultPrecisionLabel,
                 value: accuracy,
                 color: AppColors.onSurface,
                 width: narrow ? (width - 100) / 1 : 95,

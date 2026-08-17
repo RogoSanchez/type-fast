@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:type_fast/l10n/l10n.dart';
 
 import '../../../../core/theme/app_colors.dart';
 
@@ -14,21 +15,22 @@ class DangerZoneLine extends StatelessWidget {
         Container(
           height: 8,
           decoration: const BoxDecoration(
-            border: Border(
-              top: BorderSide(color: AppColors.error, width: 6),
-            ),
+            border: Border(top: BorderSide(color: AppColors.error, width: 6)),
           ),
         ),
         const SizedBox(height: 4),
-        const Row(
+        Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.warning_amber_rounded,
-                size: 14, color: AppColors.error),
-            SizedBox(width: 6),
+            const Icon(
+              Icons.warning_amber_rounded,
+              size: 14,
+              color: AppColors.error,
+            ),
+            const SizedBox(width: 6),
             Text(
-              'DANGER ZONE',
-              style: TextStyle(
+              context.l10n.dangerZoneLabel,
+              style: const TextStyle(
                 fontFamily: 'JetBrains Mono',
                 fontSize: 12,
                 fontWeight: FontWeight.w800,
@@ -36,9 +38,12 @@ class DangerZoneLine extends StatelessWidget {
                 color: AppColors.error,
               ),
             ),
-            SizedBox(width: 6),
-            Icon(Icons.warning_amber_rounded,
-                size: 14, color: AppColors.error),
+            const SizedBox(width: 6),
+            const Icon(
+              Icons.warning_amber_rounded,
+              size: 14,
+              color: AppColors.error,
+            ),
           ],
         ),
       ],

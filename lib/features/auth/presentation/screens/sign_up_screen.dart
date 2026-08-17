@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:type_fast/l10n/l10n.dart';
 
 import '../../../../core/providers.dart';
 import '../../../../core/widgets/app_error_dialog.dart';
@@ -76,32 +77,32 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
     if (name.isEmpty) {
       await showAppErrorDialog(
         context,
-        message: 'Escribe un nombre de usuario.',
-        title: 'Faltan datos',
+        message: context.l10n.authSignUpMissingNameMessage,
+        title: context.l10n.authSignUpMissingDataTitle,
       );
       return;
     }
     if (email.isEmpty) {
       await showAppErrorDialog(
         context,
-        message: 'Escribe tu correo.',
-        title: 'Faltan datos',
+        message: context.l10n.authSignUpMissingEmailMessage,
+        title: context.l10n.authSignUpMissingDataTitle,
       );
       return;
     }
     if (password.length < 6) {
       await showAppErrorDialog(
         context,
-        message: 'La contraseña debe tener al menos 6 caracteres.',
-        title: 'Contraseña débil',
+        message: context.l10n.authSignUpWeakPasswordMessage,
+        title: context.l10n.authSignUpWeakPasswordTitle,
       );
       return;
     }
     if (confirm.isEmpty) {
       await showAppErrorDialog(
         context,
-        message: 'Repite la contraseña para confirmarla.',
-        title: 'Faltan datos',
+        message: context.l10n.authSignUpEmptyConfirmMessage,
+        title: context.l10n.authSignUpMissingDataTitle,
       );
       return;
     }
@@ -109,8 +110,8 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
       setState(() => _confirmMismatch = true);
       await showAppErrorDialog(
         context,
-        message: 'Las contraseñas no coinciden. Revísalas e inténtalo de nuevo.',
-        title: 'Contraseñas distintas',
+        message: context.l10n.authSignUpMismatchMessage,
+        title: context.l10n.authSignUpMismatchTitle,
       );
       return;
     }
@@ -120,9 +121,14 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
         .signUpWithEmail(email, password, name);
   }
 
-  void _showAuthError(String message) {
+  void _showAuthError(String code) {
     if (!mounted) return;
-    showAppErrorDialog(context, message: message, title: 'Error');
+    final l10n = context.l10n;
+    showAppErrorDialog(
+      context,
+      message: authErrorMessage(l10n, code),
+      title: l10n.authSignUpErrorTitle,
+    );
   }
 
   @override
@@ -145,13 +151,13 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
                   //     size: 72, color: Color(0xFF00E5FF)),
                   const SizedBox(height: 16),
                   Text(
-                    'CREAR CUENTA',
+                    context.l10n.authSignUpTitle,
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.displayLarge,
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Elige un nombre de usuario y empieza a competir.',
+                    context.l10n.authSignUpSubtitle,
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                           color: Colors.white54,
@@ -159,7 +165,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
                   ),
                   const SizedBox(height: 40),
                   Text(
-                    'Nombre de usuario',
+                    context.l10n.authSignUpNameLabel,
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                   const SizedBox(height: 8),
@@ -167,14 +173,14 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
                     controller: _nameCtrl,
                     textCapitalization: TextCapitalization.words,
                     textInputAction: TextInputAction.next,
-                    decoration: const InputDecoration(
-                      hintText: 'Nombre o apodo favorito',
-                      prefixIcon: Icon(Icons.badge_outlined),
+                    decoration: InputDecoration(
+                      hintText: context.l10n.authSignUpNameHint,
+                      prefixIcon: const Icon(Icons.badge_outlined),
                     ),
                   ),
                   const SizedBox(height: 16),
                   Text(
-                    'Correo',
+                    context.l10n.authSignUpEmailLabel,
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                   const SizedBox(height: 8),
@@ -182,14 +188,14 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
                     controller: _emailCtrl,
                     keyboardType: TextInputType.emailAddress,
                     textInputAction: TextInputAction.next,
-                    decoration: const InputDecoration(
-                      hintText: 'usuario@correo.com',
-                      prefixIcon: Icon(Icons.mail_outline),
+                    decoration: InputDecoration(
+                      hintText: context.l10n.authSignUpEmailHint,
+                      prefixIcon: const Icon(Icons.mail_outline),
                     ),
                   ),
                   const SizedBox(height: 16),
                   Text(
-                    'Contraseña',
+                    context.l10n.authSignUpPasswordLabel,
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                   const SizedBox(height: 8),
@@ -198,7 +204,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
                     obscureText: _obscure,
                     textInputAction: TextInputAction.done,
                     decoration: InputDecoration(
-                      hintText: 'mínimo 6 caracteres',
+                      hintText: context.l10n.authSignUpPasswordHint,
                       prefixIcon: const Icon(Icons.lock_outline),
                       suffixIcon: IconButton(
                         icon: Icon(
@@ -216,7 +222,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
                   ),
                   const SizedBox(height: 16),
                   Text(
-                    'Repetir contraseña',
+                    context.l10n.authSignUpConfirmLabel,
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                   const SizedBox(height: 8),
@@ -225,10 +231,10 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
                     obscureText: _obscure,
                     textInputAction: TextInputAction.done,
                     decoration: InputDecoration(
-                      hintText: 'repite tu contraseña',
+                      hintText: context.l10n.authSignUpConfirmHint,
                       prefixIcon: const Icon(Icons.lock_reset_outlined),
                       errorText: _confirmMismatch
-                          ? 'Las contraseñas no coinciden'
+                          ? context.l10n.authSignUpMismatchInlineError
                           : null,
                       errorStyle: const TextStyle(color: Color(0xFFFF5E5B)),
                       suffixIcon: IconButton(
@@ -250,7 +256,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
                   FilledButton.icon(
                     onPressed: loading ? null : _submit,
                     icon: const Icon(Icons.person_add_alt),
-                    label: const Text('Crear cuenta'),
+                    label: Text(context.l10n.authSignUpSubmitButton),
                   ),
                   const SizedBox(height: 8),
                   TextButton(
@@ -259,7 +265,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
                         : () {
                             context.go('/login');
                           },
-                    child: const Text('¿Ya tienes cuenta? Entra'),
+                    child: Text(context.l10n.authSignUpLoginLink),
                   ),
                 ],
               ),

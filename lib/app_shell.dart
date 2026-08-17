@@ -3,11 +3,12 @@ import 'package:go_router/go_router.dart';
 
 import 'core/theme/app_colors.dart';
 import 'core/widgets/neo_app_bar.dart';
+import 'l10n/l10n.dart';
 
 /// Shell principal de la app (T5): el `Scaffold` exterior que envuelve a las
 /// 3 ramas del bottom nav, rediseñado con el sistema **Overdrive Mono**.
 ///
-/// - **Top bar**: `TYPE_FÁST` + iconos, borde negro inferior de 4px.
+/// - **Top bar**: `TYPE_FAST` + iconos, borde negro inferior de 4px.
 /// - **Fondo**: dot-grid comic (`NeoBackground`).
 /// - **Bottom nav**: brutalista, el tab activo es una "chapa" cian con borde
 ///   negro y sombra dura que parece despegarse del resto.
@@ -33,43 +34,46 @@ class AppShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: Column(
-        children: [
-          NeoAppBar(),
-          Expanded(child: navigationShell),
-        ],
-      ),
-      bottomNavigationBar: Container(
-        decoration: const BoxDecoration(
-          color: AppColors.surface,
-          border: Border(top: BorderSide(color: AppColors.stroke, width: 4)),
+    return SafeArea(
+      bottom: false,
+      child: Scaffold(
+        body: Column(
+          children: [
+            NeoAppBar(),
+            Expanded(child: navigationShell),
+          ],
         ),
-        child: SafeArea(
-          top: false,
-          child: SizedBox(
-            height: 72,
-            child: Row(
-              children: [
-                _ShellTab(
-                  icon: Icons.bolt,
-                  label: 'BATALLA',
-                  active: navigationShell.currentIndex == 0,
-                  onTap: () => _onTap(0),
-                ),
-                _ShellTab(
-                  icon: Icons.history,
-                  label: 'HISTORIAL',
-                  active: navigationShell.currentIndex == 1,
-                  onTap: () => _onTap(1),
-                ),
-                _ShellTab(
-                  icon: Icons.person,
-                  label: 'PERFIL',
-                  active: navigationShell.currentIndex == 2,
-                  onTap: () => _onTap(2),
-                ),
-              ],
+        bottomNavigationBar: Container(
+          decoration: const BoxDecoration(
+            color: AppColors.surface,
+            border: Border(top: BorderSide(color: AppColors.stroke, width: 4)),
+          ),
+          child: SafeArea(
+            top: false,
+            child: SizedBox(
+              height: 72,
+              child: Row(
+                children: [
+                  _ShellTab(
+                    icon: Icons.bolt,
+                    label: context.l10n.shellTabHome,
+                    active: navigationShell.currentIndex == 0,
+                    onTap: () => _onTap(0),
+                  ),
+                  _ShellTab(
+                    icon: Icons.history,
+                    label: context.l10n.shellTabHistory,
+                    active: navigationShell.currentIndex == 1,
+                    onTap: () => _onTap(1),
+                  ),
+                  _ShellTab(
+                    icon: Icons.person,
+                    label: context.l10n.shellTabProfile,
+                    active: navigationShell.currentIndex == 2,
+                    onTap: () => _onTap(2),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

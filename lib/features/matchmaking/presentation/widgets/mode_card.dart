@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/neo_box.dart';
+import '../../../../l10n/l10n.dart';
 import '../../domain/entities/game_mode.dart';
 
 /// Tarjeta de modo (Sprint cian / Duelo coral) con hover "lift" brutalista.
@@ -30,11 +31,13 @@ class _ModeCardState extends State<ModeCard> {
   Color get _boxText =>
       _isDuel ? AppColors.onErrorContainer : AppColors.onPrimaryContainer;
 
-  String get _title => _isDuel ? 'Traducción' : 'Contrarreloj';
+  String _title(BuildContext context) => _isDuel
+      ? context.l10n.matchmakingHomeModeDuelTitle
+      : context.l10n.matchmakingHomeModeSprintTitle;
 
-  String get _description => _isDuel
-      ? 'Duelo de traducción 1v1. Ve la palabra y escríbela en el otro idioma. Más aciertos = victoria.'
-      : 'Escribe tantas palabras como puedas en 60 segundos. Precisión = Vida.';
+  String _description(BuildContext context) => _isDuel
+      ? context.l10n.matchmakingHomeModeDuelDescription
+      : context.l10n.matchmakingHomeModeSprintDescription;
 
   @override
   Widget build(BuildContext context) {
@@ -80,7 +83,7 @@ class _ModeCardState extends State<ModeCard> {
             ),
             const SizedBox(height: 24),
             Text(
-              _title.toUpperCase(),
+              _title(context).toUpperCase(),
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontFamily: 'JetBrains Mono',
@@ -98,7 +101,7 @@ class _ModeCardState extends State<ModeCard> {
                 ),
               ),
               child: Text(
-                _description,
+                _description(context),
                 textAlign: TextAlign.center,
                 style: const TextStyle(
                   fontFamily: 'JetBrains Mono',

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:type_fast/l10n/l10n.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../domain/entities/feedback_draft.dart';
@@ -24,6 +25,7 @@ class FeedbackCategoryPicker extends StatelessWidget {
             const SizedBox(width: 10),
           Expanded(
             child: _chip(
+              context,
               category,
               icon: switch (category) {
                 FeedbackCategory.bug => Icons.bug_report_outlined,
@@ -37,7 +39,11 @@ class FeedbackCategoryPicker extends StatelessWidget {
     );
   }
 
-  Widget _chip(FeedbackCategory category, {required IconData icon}) {
+  Widget _chip(
+    BuildContext context,
+    FeedbackCategory category, {
+    required IconData icon,
+  }) {
     final isSelected = category == selected;
     return GestureDetector(
       onTap: () => onSelected(category),
@@ -76,9 +82,9 @@ class FeedbackCategoryPicker extends StatelessWidget {
             const SizedBox(height: 6),
             Text(
               switch (category) {
-                FeedbackCategory.bug => 'Bug',
-                FeedbackCategory.idea => 'Idea',
-                FeedbackCategory.other => 'Otro',
+                FeedbackCategory.bug => context.l10n.feedbackCategoryBug,
+                FeedbackCategory.idea => context.l10n.feedbackCategoryIdea,
+                FeedbackCategory.other => context.l10n.feedbackCategoryOther,
               }.toUpperCase(),
               style: TextStyle(
                 fontFamily: 'JetBrains Mono',

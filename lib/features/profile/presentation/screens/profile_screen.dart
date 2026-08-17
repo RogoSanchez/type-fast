@@ -6,6 +6,7 @@ import '../../../../core/providers.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/avatar_icon.dart';
 import '../../../../core/widgets/neo_box.dart';
+import '../../../../l10n/l10n.dart';
 import '../../../auth/domain/entities/user_profile.dart';
 import '../widgets/profile_card.dart';
 
@@ -28,7 +29,7 @@ class ProfileScreen extends ConsumerWidget {
         ),
         error: (e, _) => Center(
           child: Text(
-            'Error: $e',
+            context.l10n.profileError(e),
             style: const TextStyle(
               fontFamily: 'JetBrains Mono',
               color: AppColors.error,
@@ -41,7 +42,7 @@ class ProfileScreen extends ConsumerWidget {
               ? (user.displayName.trim().isNotEmpty
                     ? user.displayName
                     : prefs.displayName)
-              : _resolveLocalName(prefs.displayName, user);
+              : _resolveLocalName(context, prefs.displayName, user);
           final avatarId = isConnected ? user.avatarId : prefs.avatarId;
 
           return SafeArea(
@@ -78,8 +79,8 @@ class ProfileScreen extends ConsumerWidget {
                       const SizedBox(height: 4),
                       Text(
                         user == null || user.isGuest
-                            ? 'CUENTA INVITADA'
-                            : 'CUENTA CONECTADA',
+                            ? context.l10n.profileGuestAccount
+                            : context.l10n.profileConnectedAccount,
                         style: const TextStyle(
                           fontFamily: 'JetBrains Mono',
                           fontSize: 12,
@@ -93,31 +94,33 @@ class ProfileScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: 36),
                 ProfileCard(
-                  title: 'Ajustes generales',
-                  subtitle: 'Nombre, sonido y sesión',
+                  title: context.l10n.settingsTitle,
+                  subtitle: context.l10n.profileSettingsSubtitle,
                   icon: Icons.settings,
                   accent: AppColors.primaryContainer,
                   onTap: () => context.push('/profile/settings'),
                 ),
                 const SizedBox(height: 16),
                 ProfileCard(
-                  title: 'Cambiar ícono',
-                  subtitle: 'Elige tu avatar',
+                  title: context.l10n.profileChangeIcon,
+                  subtitle: context.l10n.profileChooseAvatar,
                   icon: Icons.face_retouching_natural,
                   accent: AppColors.secondary,
                   onTap: () => context.push('/profile/avatar'),
                 ),
                 const SizedBox(height: 16),
                 ProfileCard(
-                  title: 'Estadísticas globales',
-                  subtitle: 'WPM, precisión y victorias',
+                  title: context.l10n.globalStatsTitle,
+                  subtitle: context.l10n.profileGlobalStatsSubtitle,
                   icon: Icons.bar_chart,
                   accent: AppColors.tertiary,
                   onTap: () => context.push('/profile/stats'),
                 ),
+                const SizedBox(height: 16),
+
                 ProfileCard(
-                  title: 'Feedback',
-                  subtitle: 'Envíanos tu opinión',
+                  title: context.l10n.profileFeedback,
+                  subtitle: context.l10n.profileFeedbackSubtitle,
                   icon: Icons.feedback,
                   accent: AppColors.secondaryContainer,
                   onTap: () => context.push('/profile/feedback'),
@@ -133,11 +136,15 @@ class ProfileScreen extends ConsumerWidget {
 
   /// Nombre para invitados (sin nube): prioriza el local de Hive; si está
   /// vacío usa el de la cuenta anónima; último recurso: 'Jugador'.
-  String _resolveLocalName(String prefsName, UserProfile? user) {
+  String _resolveLocalName(
+    BuildContext context,
+    String prefsName,
+    UserProfile? user,
+  ) {
     if (prefsName.trim().isNotEmpty) return prefsName;
     if (user != null && user.displayName.trim().isNotEmpty) {
       return user.displayName;
     }
-    return 'Jugador';
+    return context.l10n.profileDefaultName;
   }
 }

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/translation_dictionary.dart';
 import '../../../../core/widgets/neo_button.dart';
+import '../../../../l10n/l10n.dart';
 import '../../application/room_controller.dart';
 import '../../domain/entities/game_mode.dart';
 import '../../domain/entities/room.dart';
@@ -160,7 +161,11 @@ class _CreateRoomScreenState extends ConsumerState<CreateRoomScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(_isEditing ? 'Editar sala' : 'Crear sala'),
+        title: Text(
+          _isEditing
+              ? context.l10n.createRoomEditTitle
+              : context.l10n.createRoomCreateTitle,
+        ),
       ),
       body: SafeArea(
         top: false,
@@ -180,7 +185,7 @@ class _CreateRoomScreenState extends ConsumerState<CreateRoomScreen> {
                 accent: _accent,
                 accentForeground: _accentForeground,
                 icon: Icons.group_outlined,
-                title: 'Jugadores',
+                title: context.l10n.createRoomPlayersTitle,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -198,10 +203,10 @@ class _CreateRoomScreenState extends ConsumerState<CreateRoomScreen> {
                       onSelected: (v) => setState(() => _maxPlayers = v),
                     ),
                     const SizedBox(height: 10),
-                    const Text(
-                      'SALAS DE 2 A 8 JUGADORES EN LA MISMA PARTIDA',
+                    Text(
+                      context.l10n.createRoomPlayersRangeHint,
                       textAlign: TextAlign.center,
-                      style: TextStyle(
+                      style: const TextStyle(
                         fontFamily: 'JetBrains Mono',
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
@@ -217,7 +222,7 @@ class _CreateRoomScreenState extends ConsumerState<CreateRoomScreen> {
                 accent: _accent,
                 accentForeground: _accentForeground,
                 icon: Icons.timer_outlined,
-                title: 'Tiempo de partida',
+                title: context.l10n.createRoomTimerTitle,
                 child: OptionRow<int>(
                   accent: _accent,
                   accentForeground: _accentForeground,
@@ -235,18 +240,18 @@ class _CreateRoomScreenState extends ConsumerState<CreateRoomScreen> {
                   accent: _accent,
                   accentForeground: _accentForeground,
                   icon: Icons.translate,
-                  title: 'Dirección de traducción',
+                  title: context.l10n.createRoomDirectionTitle,
                   child: OptionRow<TranslationDirection>(
                     accent: _accent,
                     accentForeground: _accentForeground,
-                    options: const [
+                    options: [
                       OptionData(
                         value: TranslationDirection.esToEn,
-                        label: 'ES → EN',
+                        label: context.l10n.createRoomDirectionEsToEn,
                       ),
                       OptionData(
                         value: TranslationDirection.enToEs,
-                        label: 'EN → ES',
+                        label: context.l10n.createRoomDirectionEnToEs,
                       ),
                     ],
                     selected: _direction,
@@ -261,11 +266,11 @@ class _CreateRoomScreenState extends ConsumerState<CreateRoomScreen> {
                   accent: _accent,
                   accentForeground: _accentForeground,
                   icon: Icons.category_outlined,
-                  title: 'Categoría',
+                  title: context.l10n.createRoomCategoryTitle,
                   child: _categories.isEmpty
-                      ? const Text(
-                          'CARGANDO CATEGORÍAS…',
-                          style: TextStyle(
+                      ? Text(
+                          context.l10n.createRoomLoadingCategories,
+                          style: const TextStyle(
                             fontFamily: 'JetBrains Mono',
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
@@ -277,7 +282,10 @@ class _CreateRoomScreenState extends ConsumerState<CreateRoomScreen> {
                           accent: _accent,
                           accentForeground: _accentForeground,
                           options: [
-                            const OptionData(value: '', label: 'Todas'),
+                            OptionData(
+                              value: '',
+                              label: context.l10n.createRoomCategoryAll,
+                            ),
                             for (final c in _categories)
                               OptionData(
                                 value: c,
@@ -296,23 +304,23 @@ class _CreateRoomScreenState extends ConsumerState<CreateRoomScreen> {
                 accent: _accent,
                 accentForeground: _accentForeground,
                 icon: Icons.visibility_outlined,
-                title: 'Visibilidad',
+                title: context.l10n.createRoomVisibilityTitle,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     OptionRow<RoomVisibility>(
                       accent: _accent,
                       accentForeground: _accentForeground,
-                      options: const [
+                      options: [
                         OptionData(
                           value: RoomVisibility.private,
                           icon: Icons.lock_outline,
-                          label: 'Privada',
+                          label: context.l10n.createRoomVisibilityPrivate,
                         ),
                         OptionData(
                           value: RoomVisibility.public,
                           icon: Icons.public,
-                          label: 'Pública',
+                          label: context.l10n.createRoomVisibilityPublic,
                         ),
                       ],
                       selected: _visibility,
@@ -320,9 +328,9 @@ class _CreateRoomScreenState extends ConsumerState<CreateRoomScreen> {
                           setState(() => _visibility = v),
                     ),
                     const SizedBox(height: 10),
-                    const Text(
-                      'LAS SALAS PRIVADAS SOLO SE ABREN CON EL CÓDIGO DE 4 CARACTERES',
-                      style: TextStyle(
+                    Text(
+                      context.l10n.createRoomVisibilityPrivateHint,
+                      style: const TextStyle(
                         fontFamily: 'JetBrains Mono',
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
@@ -336,8 +344,12 @@ class _CreateRoomScreenState extends ConsumerState<CreateRoomScreen> {
               const SizedBox(height: 24),
               NeoButton(
                 label: busy
-                    ? (_isEditing ? 'Guardando…' : 'Creando sala…')
-                    : (_isEditing ? 'Guardar cambios' : 'Crear sala'),
+                    ? (_isEditing
+                        ? context.l10n.createRoomSaving
+                        : context.l10n.createRoomCreating)
+                    : (_isEditing
+                        ? context.l10n.createRoomSaveChanges
+                        : context.l10n.createRoomCreateTitle),
                 icon: _isEditing ? Icons.check : Icons.add,
                 expand: true,
                 backgroundColor: _accent,

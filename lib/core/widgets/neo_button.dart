@@ -38,6 +38,10 @@ class NeoButton extends StatefulWidget {
   final double fontSize;
   final bool danger;
 
+  /// Muestra un spinner en lugar del ícono y deshabilita el botón (útil para
+  /// operaciones asíncronas como login). Requiere `onPressed != null` para
+  /// conservar el color del estado activo; si es null, igualmente se marca
+  /// deshabilitado.
   @override
   State<NeoButton> createState() => _NeoButtonState();
 }
@@ -96,7 +100,9 @@ class _NeoButtonState extends State<NeoButton> {
           mainAxisSize: widget.expand ? MainAxisSize.max : MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            if (widget.leading != null) ...[
+           
+              const SizedBox(width: 10),
+             if (widget.leading != null) ...[
               widget.leading!,
               const SizedBox(width: 10),
             ] else if (widget.icon != null) ...[

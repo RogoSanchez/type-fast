@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:type_fast/l10n/l10n.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/neo_badge.dart';
@@ -33,7 +34,9 @@ class MatchCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               NeoBadge(
-                label: _isSprint ? 'Sprint 60s' : 'Duelo',
+                label: _isSprint
+                    ? context.l10n.matchCardSprintMode
+                    : context.l10n.matchCardDuelMode,
                 color: badgeColor,
                 foreground: badgeText,
               ),
@@ -42,7 +45,13 @@ class MatchCard extends StatelessWidget {
                 child: Padding(
                   padding: const EdgeInsets.only(top: 4),
                   child: Text(
-                    '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year} · ${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}',
+                    context.l10n.matchCardDate(
+                      date.day.toString().padLeft(2, '0'),
+                      date.hour.toString().padLeft(2, '0'),
+                      date.minute.toString().padLeft(2, '0'),
+                      date.month.toString().padLeft(2, '0'),
+                      date.year,
+                    ),
                     style: const TextStyle(
                       fontFamily: 'JetBrains Mono',
                       fontSize: 13,
@@ -55,7 +64,7 @@ class MatchCard extends StatelessWidget {
               Icon(
                 won ? Icons.emoji_events : Icons.sentiment_dissatisfied,
                 size: 36,
-                color: won ? AppColors.primary : AppColors.outline,
+                color: won ? AppColors.idle : AppColors.onSecondary,
               ),
             ],
           ),
@@ -66,16 +75,16 @@ class MatchCard extends StatelessWidget {
           ),
           Row(
             children: [
-              _miniStat('WORDS', '${record.score}'),
+              _miniStat(context.l10n.matchCardStatWords, '${record.score}'),
               const SizedBox(width: 12),
               _miniStat(
-                'WPM',
+                context.l10n.matchCardStatWpm,
                 record.wpm.toStringAsFixed(1),
                 color: AppColors.primary,
               ),
               const SizedBox(width: 12),
               _miniStat(
-                'ACC',
+                context.l10n.matchCardStatAcc,
                 '${(record.accuracy * 100).round()}%',
                 color: won ? AppColors.onSurface : AppColors.error,
               ),

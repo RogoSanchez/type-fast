@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/providers.dart';
+import '../../../../core/l10n/locale_controller.dart';
+import '../../../../l10n/l10n.dart';
 import '../../../auth/application/auth_controller.dart';
 
 /// Ajustes generales del perfil: nombre visible, sonido y sesión.
@@ -45,7 +47,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Nombre actualizado')),
+      SnackBar(content: Text(context.l10n.settingsNameUpdated)),
     );
   }
 
@@ -81,6 +83,37 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     if (mounted) context.go('/login');
   }
 
+  /// Fila del selector de idioma: bandera, nombre y marca de selección.
+  Widget _languageTile(
+    BuildContext context,
+    String code, {
+    required String flagAsset,
+    required String label,
+    required String activeCode,
+  }) {
+    final selected = activeCode == code;
+    return ListTile(
+      onTap: () =>
+          ref.read(localeControllerProvider.notifier).setLanguage(code),
+      leading: ClipRRect(
+        borderRadius: BorderRadius.circular(4),
+        child: Image.asset(
+          flagAsset,
+          width: 30,
+          height: 21,
+          fit: BoxFit.cover,
+        ),
+      ),
+      title: Text(
+        label,
+        style: TextStyle(color: selected ? const Color(0xFF4ADE80) : null),
+      ),
+      selected: selected,
+      trailing:
+          selected ? const Icon(Icons.check, color: Color(0xFF4ADE80)) : null,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final prefsAsync = ref.watch(userPrefsProvider);
@@ -98,18 +131,21 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     // garantiza ejecutar; `_initialized` evita re-sembrar tras editar.
     _seedName();
 
+    // Idioma efectivamente activo (resuelto por la app: dispositivo o elección).
+    final activeCode = Localizations.localeOf(context).languageCode;
+
     return Scaffold(
-      appBar: AppBar(title: const Text('Ajustes generales')),
+      appBar: AppBar(title: Text(context.l10n.settingsTitle)),
       body: prefsAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('Error: $e')),
+        error: (e, _) => Center(child: Text(context.l10n.settingsError(e))),
         data: (prefs) {
           final canSave = _nameCtrl.text.trim().isNotEmpty;
           return ListView(
             padding: const EdgeInsets.all(24),
             children: [
               Text(
-                'Nombre visible',
+                context.l10n.settingsDisplayName,
                 style: Theme.of(context).textTheme.titleMedium,
               ),
               const SizedBox(height: 8),
@@ -129,11 +165,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               FilledButton.icon(
                 onPressed: canSave ? _saveName : null,
                 icon: const Icon(Icons.save_outlined),
-                label: const Text('Guardar nombre'),
+                label: Text(context.l10n.settingsSaveName),
               ),
               const SizedBox(height: 32),
               Text(
-                'Sonido',
+                context.l10n.settingsSound,
                 style: Theme.of(context).textTheme.titleMedium,
               ),
               const SizedBox(height: 8),
@@ -145,23 +181,53 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   value: prefs.soundEnabled,
                   onChanged: _setSoundEnabled,
                   secondary: const Icon(Icons.volume_up_outlined),
-                  title: const Text('Efectos de sonido'),
-                  subtitle: const Text(
-                    'Activa o desactiva los sonidos de la app.',
-                    style: TextStyle(color: Colors.white54),
+                  title: Text(context.l10n.settingsSoundEffects),
+                  subtitle: Text(
+                    context.l10n.settingsSoundEffectsSubtitle,
+                    style: const TextStyle(color: Colors.white54),
                   ),
                 ),
               ),
               const SizedBox(height: 32),
               Text(
-                'Sesión',
+                context.l10n.settingsLanguage,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: 8),
+              Card(
+                color: const Color(0xFF151A24),
+                shape: RoundedRectangleBorder(
+                ),
+                child: Column(
+                  children: [
+                    _languageTile(
+                      context,
+                      'en',
+                      flagAsset: 'assets/flags/USA.jpg',
+                      label: context.l10n.settingsLanguageEnglish,
+                      activeCode: activeCode,
+                    ),
+                    const Divider(height: 1, color: Colors.white12),
+                    _languageTile(
+                      context,
+                      'es',
+                      flagAsset: 'assets/flags/SPAIN.jpg',
+                      label: context.l10n.settingsLanguageSpanish,
+                      activeCode: activeCode,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 32),
+              Text(
+                context.l10n.settingsSession,
                 style: Theme.of(context).textTheme.titleMedium,
               ),
               const SizedBox(height: 8),
               OutlinedButton.icon(
                 onPressed: _signOut,
                 icon: const Icon(Icons.logout),
-                label: const Text('Cerrar sesión'),
+                label: Text(context.l10n.settingsSignOut),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: const Color(0xFFFF5E5B),
                   side: const BorderSide(color: Color(0xFFFF5E5B)),
@@ -169,15 +235,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ),
               const SizedBox(height: 32),
               Text(
-                'Ayuda',
+                context.l10n.settingsHelp,
                 style: Theme.of(context).textTheme.titleMedium,
               ),
               const SizedBox(height: 8),
             
               const SizedBox(height: 16),
               Text(
-                'Los datos del perfil se guardan localmente en este '
-                'dispositivo.',
+                context.l10n.settingsLocalDataNotice,
                 textAlign: TextAlign.center,
                 style: Theme.of(context)
                     .textTheme

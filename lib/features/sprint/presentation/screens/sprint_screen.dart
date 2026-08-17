@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:type_fast/l10n/l10n.dart';
 
 import '../../../../core/providers.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -60,7 +61,8 @@ class _SprintScreenState extends ConsumerState<SprintScreen> {
     notifier.reset();
 
     if (widget.practice) {
-      final cfg = widget.practiceConfig ?? PracticeConfig.forMode(GameMode.sprint);
+      final cfg =
+          widget.practiceConfig ?? PracticeConfig.forMode(GameMode.sprint);
       final words = await buildSprintWords(ref.read(wordBankProvider), cfg);
       if (!mounted) return;
       _started = true;
@@ -183,9 +185,9 @@ class _SprintScreenState extends ConsumerState<SprintScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                'CLASIFICACIÓN',
-                style: TextStyle(
+              Text(
+                context.l10n.sprintScreenClassification,
+                style: const TextStyle(
                   fontFamily: 'JetBrains Mono',
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
@@ -194,7 +196,7 @@ class _SprintScreenState extends ConsumerState<SprintScreen> {
                 ),
               ),
               Text(
-                '$timeLeft s Left',
+                context.l10n.sprintScreenTimeLeft(timeLeft),
                 style: const TextStyle(
                   fontFamily: 'JetBrains Mono',
                   fontSize: 13,
@@ -206,10 +208,7 @@ class _SprintScreenState extends ConsumerState<SprintScreen> {
           ),
           const SizedBox(height: 8),
           for (final opp in opponents) ...[
-            LiveOpponentRow(
-              player: opp.value,
-              name: opp.value.displayName,
-            ),
+            LiveOpponentRow(player: opp.value, name: opp.value.displayName),
             const SizedBox(height: 6),
           ],
           if (opponents.isEmpty)
@@ -219,7 +218,9 @@ class _SprintScreenState extends ConsumerState<SprintScreen> {
                 progress: game.rivalProgress,
                 fillColor: AppColors.secondary,
                 height: 24,
-                fillLabel: '${(game.rivalProgress * 100).round()}%',
+                fillLabel: context.l10n.sprintScreenRivalProgress(
+                  (game.rivalProgress * 100).round(),
+                ),
                 fillForeground: AppColors.onSecondary,
               ),
             ),
@@ -229,14 +230,9 @@ class _SprintScreenState extends ConsumerState<SprintScreen> {
   }
 
   /// Los rivales con mayor progreso (Top 3), para alimentar la clasificación.
-  List<MapEntry<String, PlayerState>> _opponents(
-    Match? match,
-    String? myUid,
-  ) {
+  List<MapEntry<String, PlayerState>> _opponents(Match? match, String? myUid) {
     if (match == null) return const [];
-    final list = match.players.entries
-        .where((e) => e.key != myUid)
-        .toList()
+    final list = match.players.entries.where((e) => e.key != myUid).toList()
       ..sort((a, b) => b.value.progress.compareTo(a.value.progress));
     return list.take(3).toList();
   }
@@ -271,12 +267,7 @@ class _SprintScreenState extends ConsumerState<SprintScreen> {
                 child: FallingWordText(word: word, active: word.active),
               ),
             // Línea de peligro inferior.
-            Positioned(
-              bottom: 4,
-              left: 0,
-              right: 0,
-              child: DangerZoneLine(),
-            ),
+            Positioned(bottom: 4, left: 0, right: 0, child: DangerZoneLine()),
           ],
         );
       },
@@ -303,9 +294,9 @@ class _SprintScreenState extends ConsumerState<SprintScreen> {
 
   /// Carga útil de la práctica para pasar al resultado (re-play / volver).
   PracticeRouteArgs _practiceArgs() => PracticeRouteArgs(
-        mode: GameMode.sprint,
-        config: widget.practiceConfig ?? PracticeConfig.forMode(GameMode.sprint),
-      );
+    mode: GameMode.sprint,
+    config: widget.practiceConfig ?? PracticeConfig.forMode(GameMode.sprint),
+  );
 
   @override
   void dispose() {

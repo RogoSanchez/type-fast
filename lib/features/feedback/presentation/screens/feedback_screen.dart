@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:type_fast/l10n/l10n.dart';
 
 import '../../../../core/providers.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -41,6 +42,7 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
     await ref.read(feedbackControllerProvider.notifier).submit(
       category: _category,
       message: _messageCtrl.text,
+      fallbackName: context.l10n.feedbackFallbackName,
     );
   }
 
@@ -57,26 +59,25 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
         _navigated = true;
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
-          ..showSnackBar(
-            const SnackBar(content: Text('Feedback enviado. ¡Gracias!')),
-          );
+          ..showSnackBar(SnackBar(content: Text(context.l10n.feedbackSent)));
         context.pop();
       } else if (next.status == FeedbackStatus.error &&
-          prev?.status != FeedbackStatus.error &&
-          next.error != null) {
+          prev?.status != FeedbackStatus.error) {
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(content: Text(next.error!)));
+          ..showSnackBar(
+            SnackBar(content: Text(context.l10n.feedbackErrorSubmit)),
+          );
       }
     });
 
     final userName = user?.displayName.isNotEmpty == true
         ? user!.displayName
-        : 'Jugador';
+        : context.l10n.feedbackFallbackName;
     final sending = state.status == FeedbackStatus.submitting;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Enviar feedback')),
+      appBar: AppBar(title: Text(context.l10n.feedbackTitle)),
       body: SafeArea(
         top: false,
         child: SingleChildScrollView(
@@ -112,13 +113,13 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
                           ),
                         ),
                         const SizedBox(width: 14),
-                        const Expanded(
+                        Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'REPORTA UN PROBLEMA',
-                                style: TextStyle(
+                                context.l10n.feedbackHeaderTitle,
+                                style: const TextStyle(
                                   fontFamily: 'JetBrains Mono',
                                   fontSize: 15,
                                   fontWeight: FontWeight.w800,
@@ -126,10 +127,10 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
                                   color: AppColors.onPrimaryContainer,
                                 ),
                               ),
-                              SizedBox(height: 4),
+                              const SizedBox(height: 4),
                               Text(
-                                'CUÉNTANOS QUÉ PASÓ Y LO REVISAMOS',
-                                style: TextStyle(
+                                context.l10n.feedbackHeaderSubtitle,
+                                style: const TextStyle(
                                   fontFamily: 'JetBrains Mono',
                                   fontSize: 11,
                                   fontWeight: FontWeight.w600,
@@ -144,11 +145,11 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
                     ),
                   ),
                   const SizedBox(height: 20),
-      
+
                   // ── Categoría ───────────────────────────────────────
-                  const Text(
-                    'TIPO',
-                    style: TextStyle(
+                  Text(
+                    context.l10n.feedbackTypeLabel,
+                    style: const TextStyle(
                       fontFamily: 'JetBrains Mono',
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
@@ -162,11 +163,11 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
                     onSelected: (c) => setState(() => _category = c),
                   ),
                   const SizedBox(height: 20),
-      
+
                   // ── Mensaje ─────────────────────────────────────────
-                  const Text(
-                    'EL PROBLEMA',
-                    style: TextStyle(
+                  Text(
+                    context.l10n.feedbackProblemLabel,
+                    style: const TextStyle(
                       fontFamily: 'JetBrains Mono',
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
@@ -191,15 +192,15 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
                         fontSize: 14,
                         color: AppColors.onSurface,
                       ),
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                         border: InputBorder.none,
-                        hintText: 'Describe el problema…',
-                        hintStyle: TextStyle(
+                        hintText: context.l10n.feedbackMessageHint,
+                        hintStyle: const TextStyle(
                           fontFamily: 'JetBrains Mono',
                           fontSize: 14,
                           color: AppColors.onSurfaceVariant,
                         ),
-                        counterStyle: TextStyle(
+                        counterStyle: const TextStyle(
                           fontFamily: 'JetBrains Mono',
                           fontSize: 11,
                           color: AppColors.onSurfaceVariant,
@@ -208,7 +209,7 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
                     ),
                   ),
                   const SizedBox(height: 20),
-      
+
                   // ── Quién reporta ───────────────────────────────────
                   Row(
                     children: [
@@ -216,7 +217,7 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          'Reportado por: $userName',
+                          context.l10n.feedbackReportedBy(userName),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
@@ -230,10 +231,12 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
                     ],
                   ),
                   const SizedBox(height: 20),
-      
+
                   // ── Enviar ──────────────────────────────────────────
                   NeoButton(
-                    label: sending ? 'Enviando…' : 'Enviar feedback',
+                    label: sending
+                        ? context.l10n.feedbackTitleSending
+                        : context.l10n.feedbackTitle,
                     icon: sending ? null : Icons.send,
                     expand: true,
                     backgroundColor: AppColors.primaryContainer,

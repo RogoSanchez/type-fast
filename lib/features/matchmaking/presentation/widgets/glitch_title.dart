@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../l10n/l10n.dart';
 
 /// Título con efecto glitch: bloque decorativo tras un texto con
 /// desplazamiento horizontal animado y sombras de colores.
@@ -8,10 +9,11 @@ import '../../../../core/theme/app_colors.dart';
 /// Se usa en el lobby ("ESPERANDO RIVALES…") y en el duelo mientras se
 /// espera a que el resto de jugadores terminen la partida.
 class GlitchTitle extends StatefulWidget {
-  const GlitchTitle({super.key, this.label = 'ESPERANDO RIVALES…'});
+  const GlitchTitle({super.key, this.label});
 
-  /// Texto mostrado con el efecto glitch.
-  final String label;
+  /// Texto mostrado con el efecto glitch. Si es `null`, se usa el texto
+  /// localizado de "esperando rivales".
+  final String? label;
 
   @override
   State<GlitchTitle> createState() => _GlitchTitleState();
@@ -66,7 +68,7 @@ class _GlitchTitleState extends State<GlitchTitle>
             return Transform.translate(
               offset: Offset(dx, 0),
               child: Text(
-                widget.label,
+                widget.label ?? context.l10n.lobbyWaitingRivals,
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontFamily: 'JetBrains Mono',

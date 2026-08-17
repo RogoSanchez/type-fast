@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/neo_box.dart';
+import '../../../../l10n/l10n.dart';
 
 /// Caja del código: chapa brutalista con input centrado y mono espaciado.
 class CodeBox extends StatelessWidget {
@@ -40,9 +41,9 @@ class CodeBox extends StatelessWidget {
           letterSpacing: 14,
           color: AppColors.onSurface,
         ),
-        decoration: const InputDecoration(
+        decoration: InputDecoration(
           counterText: '',
-          hintText: 'XXXX',
+          hintText: context.l10n.joinRoomCodeInputHint,
           hintStyle: TextStyle(
             fontFamily: 'JetBrains Mono',
             fontSize: 28,

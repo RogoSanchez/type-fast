@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/providers.dart';
+import '../../../../l10n/l10n.dart';
 import '../../domain/entities/game_mode.dart';
 import '../widgets/greeting_box.dart';
 import '../widgets/mode_card.dart';
@@ -31,7 +32,7 @@ class HomeScreen extends ConsumerWidget {
                 constraints: const BoxConstraints(maxWidth: 840),
                 child: Column(
                   children: [
-                    GreetingBox(name: user?.displayName ?? 'FAST TYPER'),
+                    GreetingBox(name: user?.displayName ?? context.l10n.matchmakingHomeGreeting),
                     const SizedBox(height: 24),
                     if (wide)
                       const Row(

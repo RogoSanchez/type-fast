@@ -12,7 +12,7 @@ class HiveHistoryRepository implements HistoryRepository {
 
   static const _key = 'records';
 
-  @override
+  @override 
   Future<List<MatchRecord>> getRecent({int limit = 50}) async {
     final raw = _box.get(_key) ?? const [];
     final list = raw.cast<Map>().map((e) {

@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 import 'package:type_fast/features/matchmaking/domain/entities/game_mode.dart';
 import 'package:type_fast/features/matchmaking/presentation/screens/room_entry_screen.dart';
 
+import 'helpers/l10n_test_utils.dart';
+
 void main() {
   testWidgets('muestra el botón "Practicar (un jugador)" y navega a '
       '/practice/config con el modo elegido', (tester) async {
@@ -30,7 +32,12 @@ void main() {
     );
 
     await tester.pumpWidget(
-      MaterialApp.router(routerConfig: router),
+      MaterialApp.router(
+        routerConfig: router,
+        localizationsDelegates: kTestLocalizationsDelegates(),
+        supportedLocales: kTestSupportedLocales,
+        locale: kTestLocale,
+      ),
     );
     await tester.pumpAndSettle();
 
@@ -68,6 +75,9 @@ void main() {
     await tester.pumpWidget(
       MaterialApp.router(
         routerConfig: router,
+        localizationsDelegates: kTestLocalizationsDelegates(),
+        supportedLocales: kTestSupportedLocales,
+        locale: kTestLocale,
       ),
     );
     await tester.pumpAndSettle();

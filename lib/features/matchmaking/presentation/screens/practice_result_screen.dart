@@ -6,6 +6,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/neo_box.dart';
 import '../../../../core/widgets/neo_button.dart';
 import '../../../../core/widgets/neo_hero_text.dart';
+import '../../../../l10n/l10n.dart';
 import '../../../duel/application/duel_controller.dart';
 import '../../../sprint/application/sprint_controller.dart';
 import '../../../sprint/presentation/widgets/stat_tile.dart';
@@ -43,7 +44,9 @@ class PracticeResultScreen extends ConsumerWidget {
       accuracy = game.accuracy;
     }
 
-    final scoreLabel = isDuel ? 'ACIERTOS' : 'PALABRAS';
+    final scoreLabel = isDuel
+      ? context.l10n.practiceResultScoreHitsLabel
+      : context.l10n.practiceResultScoreWordsLabel;
     final accent = isDuel ? AppColors.secondary : AppColors.primaryContainer;
     final accentForeground =
         isDuel ? AppColors.onSecondary : AppColors.onPrimaryContainer;
@@ -63,8 +66,8 @@ class PracticeResultScreen extends ConsumerWidget {
                   child: Column(
                     children: [
                       const SizedBox(height: 8),
-                      const NeoHeroText(
-                        '¡BUENA PRÁCTICA!',
+                      NeoHeroText(
+                        context.l10n.practiceResultGoodPractice,
                         fontSize: 42,
                         color: AppColors.primary,
                         shadow: 6,
@@ -85,13 +88,13 @@ class PracticeResultScreen extends ConsumerWidget {
                               width: narrow ? width - 96 : 100,
                             ),
                             StatTile(
-                              label: 'WPM',
+                              label: context.l10n.practiceResultWpmLabel,
                               value: wpm.toStringAsFixed(1),
                               color: AppColors.tertiary,
                               width: narrow ? width - 96 : 100,
                             ),
                             StatTile(
-                              label: 'PRECISIÓN',
+                              label: context.l10n.practiceResultAccuracyLabel,
                               value: '${(accuracy * 100).round()}%',
                               color: AppColors.onSurface,
                               width: narrow ? width - 96 : 100,
@@ -101,7 +104,7 @@ class PracticeResultScreen extends ConsumerWidget {
                       ),
                       const SizedBox(height: 28),
                       NeoButton(
-                        label: 'Jugar de nuevo',
+                        label: context.l10n.practiceResultPlayAgain,
                         icon: Icons.replay,
                         expand: true,
                         backgroundColor: accent,
@@ -111,7 +114,7 @@ class PracticeResultScreen extends ConsumerWidget {
                       ),
                       const SizedBox(height: 16),
                       NeoButton(
-                        label: 'Volver al menú',
+                        label: context.l10n.practiceResultBackToMenu,
                         icon: Icons.home,
                         expand: true,
                         backgroundColor: AppColors.surface,

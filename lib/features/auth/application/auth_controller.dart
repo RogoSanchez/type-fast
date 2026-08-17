@@ -1,7 +1,9 @@
 import 'package:firebase_auth/firebase_auth.dart' as fa;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 
 import '../../../core/providers.dart';
+import '../../../../l10n/app_localizations.dart';
 
 enum AuthStatus { idle, loading, error }
 
@@ -87,26 +89,53 @@ class AuthController extends StateNotifier<AuthState> {
     }
   }
 
-  /// Traduce errores de Firebase Auth a mensajes legibles para el usuario.
-  static String _friendlyError(Object e) {
+  /// Traduce errores de Firebase Auth a un código canónico de error.
+  /// La capa de UI (que tiene BuildContext) convierte ese código en un
+  /// mensaje localizado vía [authErrorMessage]. Devuelve `null` cuando no
+  /// hay que mostrar nada (p. ej. el usuario canceló el flujo de Google).
+  static String? _friendlyError(Object e) {
     if (e is fa.FirebaseAuthException) {
       return switch (e.code) {
-        'invalid-email' => 'El email no es válido.',
-        'user-disabled' => 'La cuenta fue deshabilitada.',
-        'user-not-found' || 'invalid-credential' =>
-          'Credenciales incorrectas.',
-        'wrong-password' => 'Contraseña incorrecta.',
-        'email-already-in-use' => 'Ya existe una cuenta con ese email.',
-        'weak-password' => 'La contraseña es demasiado débil.',
-        'too-many-requests' => 'Demasiados intentos. Inténtalo más tarde.',
-        'network-request-failed' => 'Sin conexión a internet.',
-        'cancelled-popup-request' => 'Inicio de sesión cancelado.',
-        'operation-not-allowed' => 'Esta operación no está permitida.',
-        _ => 'No se pudo iniciar sesión. Inténtalo de nuevo.',
+        'user-not-found' || 'invalid-credential' => 'invalid-credential',
+        'cancelled-popup-request' => null,
+        _ => e.code,
       };
     }
-    return 'No se pudo iniciar sesión. Inténtalo de nuevo.';
+    if (e is GoogleSignInException) {
+      return switch (e.code) {
+        // El usuario cerró/vendió el flujo: no es un error, no molestar.
+        GoogleSignInExceptionCode.canceled ||
+        GoogleSignInExceptionCode.interrupted ||
+        GoogleSignInExceptionCode.uiUnavailable =>
+          null,
+        GoogleSignInExceptionCode.clientConfigurationError ||
+        GoogleSignInExceptionCode.providerConfigurationError =>
+          'google-not-configured',
+        _ => 'sign-in-failed-google',
+      };
+    }
+    return 'sign-in-failed';
   }
+}
+
+/// Resuelve el mensaje de error localizado a partir del código emitido por
+/// [AuthController]. Se invoca desde la capa de UI, que es la que tiene
+/// acceso a `AppLocalizations` (p. ej. `authErrorMessage(context.l10n, code)`).
+String authErrorMessage(AppLocalizations l10n, String code) {
+  return switch (code) {
+    'invalid-email' => l10n.authErrorInvalidEmail,
+    'user-disabled' => l10n.authErrorUserDisabled,
+    'invalid-credential' => l10n.authErrorInvalidCredentials,
+    'wrong-password' => l10n.authErrorWrongPassword,
+    'email-already-in-use' => l10n.authErrorEmailInUse,
+    'weak-password' => l10n.authErrorWeakPassword,
+    'too-many-requests' => l10n.authErrorTooManyRequests,
+    'network-request-failed' => l10n.authErrorNoConnection,
+    'operation-not-allowed' => l10n.authErrorOperationNotAllowed,
+    'google-not-configured' => l10n.authErrorGoogleNotConfigured,
+    'sign-in-failed-google' => l10n.authErrorSignInFailedGoogle,
+    _ => l10n.authErrorSignInFailed,
+  };
 }
 
 final authControllerProvider =

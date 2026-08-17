@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:type_fast/l10n/l10n.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/neo_box.dart';
@@ -21,9 +22,9 @@ class EmptyHistory extends StatelessWidget {
             padding: const EdgeInsets.all(16),
             child: Column(
               children: [
-                const Text(
-                  'AÚN NO HAY PARTIDAS',
-                  style: TextStyle(
+                Text(
+                  context.l10n.emptyHistoryTitle,
+                  style: const TextStyle(
                     fontFamily: 'JetBrains Mono',
                     fontSize: 16,
                     fontWeight: FontWeight.w800,
@@ -31,8 +32,8 @@ class EmptyHistory extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 6),
-                const Text(
-                  'TUS PARTIDAS APARECERÁN AQUÍ CUANDO TERMINES UNA.',
+                Text(
+                  context.l10n.emptyHistorySubtitle,
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontFamily: 'JetBrains Mono',

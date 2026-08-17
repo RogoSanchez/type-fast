@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../l10n/l10n.dart';
 import '../../domain/entities/game_mode.dart';
 import '../../domain/entities/room.dart';
 
@@ -78,7 +79,12 @@ class PublicRoomTile extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        '${room.timerSeconds}S · ${room.mode == GameMode.duel ? 'DUELO' : 'SPRINT'}',
+                        context.l10n.joinRoomRoomMetaLine(
+                          room.mode == GameMode.duel
+                              ? context.l10n.joinRoomModeDuelTag
+                              : context.l10n.joinRoomModeSprintTag,
+                          room.timerSeconds,
+                        ),
                         style: const TextStyle(
                           fontFamily: 'JetBrains Mono',
                           fontSize: 12,

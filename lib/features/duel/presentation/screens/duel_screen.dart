@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:type_fast/l10n/l10n.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/providers.dart';
@@ -135,7 +136,7 @@ class _DuelScreenState extends ConsumerState<DuelScreen> {
           child: Center(
             child: Padding(
               padding: const EdgeInsets.all(24),
-              child: GlitchTitle(label: 'ESPERANDO QUE TERMINEN JUGADORES'),
+              child: GlitchTitle(label: context.l10n.duelWaitingPlayers),
             ),
           ),
         ),
@@ -197,9 +198,9 @@ class _DuelScreenState extends ConsumerState<DuelScreen> {
         children: [
           const Icon(Icons.translate, size: 26, color: AppColors.primary),
           const SizedBox(width: 10),
-          const Text(
-            'DUELO',
-            style: TextStyle(
+          Text(
+            context.l10n.duelTitle,
+            style: const TextStyle(
               fontFamily: 'JetBrains Mono',
               fontSize: 20,
               fontWeight: FontWeight.w800,
@@ -220,7 +221,7 @@ class _DuelScreenState extends ConsumerState<DuelScreen> {
                 const Icon(Icons.timer, size: 20, color: AppColors.error),
                 const SizedBox(width: 8),
                 Text(
-                  '00:${timeLeft.toString().padLeft(2, '0')}',
+                  context.l10n.duelTimer(timeLeft.toString().padLeft(2, '0')),
                   style: TextStyle(
                     fontFamily: 'JetBrains Mono',
                     fontSize: 20,
@@ -270,7 +271,7 @@ class _DuelScreenState extends ConsumerState<DuelScreen> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    'RONDA $current/$total',
+                    context.l10n.duelRound(current, total),
                     style: const TextStyle(
                       fontFamily: 'JetBrains Mono',
                       fontSize: 13,
@@ -295,9 +296,9 @@ class _DuelScreenState extends ConsumerState<DuelScreen> {
                   const SizedBox(height: 24),
                   // La palabra a traducir.
                   round == null
-                      ? const Text(
-                          'SIN PALABRAS',
-                          style: TextStyle(
+                      ? Text(
+                          context.l10n.duelNoWords,
+                          style: const TextStyle(
                             fontFamily: 'JetBrains Mono',
                             fontSize: 20,
                             fontWeight: FontWeight.w800,
@@ -395,7 +396,7 @@ class _DuelScreenState extends ConsumerState<DuelScreen> {
                 color: AppColors.onSurface,
               ),
               decoration: InputDecoration(
-                hintText: 'Escribe la traducción…',
+                hintText: context.l10n.duelInputHint,
                 hintStyle: const TextStyle(
                   fontFamily: 'JetBrains Mono',
                   fontSize: 18,
@@ -414,7 +415,9 @@ class _DuelScreenState extends ConsumerState<DuelScreen> {
             width: double.infinity,
             height: 60,
             child: NeoButton(
-              label: skips > 0 ? 'Cambiar palabra ($skips)' : 'No la sé · cambiar',
+              label: skips > 0
+                  ? context.l10n.duelSkipCount(skips)
+                  : context.l10n.duelDontKnow,
               icon: Icons.swap_horiz,
               expand: true,
               fontSize: 12,

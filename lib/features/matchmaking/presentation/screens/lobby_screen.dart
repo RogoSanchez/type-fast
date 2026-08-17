@@ -9,6 +9,7 @@ import '../../../../core/widgets/neo_app_bar.dart';
 import '../../../../core/widgets/neo_background.dart';
 import '../../../../core/widgets/neo_box.dart';
 import '../../../../core/widgets/neo_button.dart';
+import '../../../../l10n/l10n.dart';
 import '../../application/room_controller.dart';
 import '../../domain/entities/game_mode.dart';
 import '../../domain/entities/room.dart';
@@ -78,8 +79,8 @@ class _LobbyScreenState extends ConsumerState<LobbyScreen> {
       return _buildMessage(
         context,
         icon: Icons.meeting_room_outlined,
-        title: 'Sala no especificada',
-        message: 'Abre esta pantalla desde una sala válida.',
+        title: context.l10n.lobbyRoomNotSpecified,
+        message: context.l10n.lobbyOpenFromValidRoom,
       );
     }
 
@@ -109,8 +110,8 @@ class _LobbyScreenState extends ConsumerState<LobbyScreen> {
       return _buildMessage(
         context,
         icon: Icons.cloud_off_outlined,
-        title: 'No se pudo cargar la sala',
-        message: 'Revisa tu conexión e inténtalo de nuevo.',
+        title: context.l10n.lobbyRoomLoadError,
+        message: context.l10n.lobbyCheckConnectionRetry,
       );
     }
     if (room == null) return _buildClosed(context);
@@ -157,9 +158,9 @@ class _LobbyScreenState extends ConsumerState<LobbyScreen> {
           children: [
             const ScanningSpinner(),
             const SizedBox(height: 24),
-            const Text(
-              'CARGANDO SALA…',
-              style: TextStyle(
+            Text(
+              context.l10n.lobbyLoadingRoom,
+              style: const TextStyle(
                 fontFamily: 'JetBrains Mono',
                 fontSize: 14,
                 fontWeight: FontWeight.w700,
@@ -177,8 +178,8 @@ class _LobbyScreenState extends ConsumerState<LobbyScreen> {
     return _buildMessage(
       context,
       icon: Icons.lock_outline,
-      title: 'La sala se cerró',
-      message: 'El anfitrión la cerró o ya no existe.',
+      title: context.l10n.lobbyRoomClosed,
+      message: context.l10n.lobbyRoomClosedMessage,
     );
   }
 
@@ -190,9 +191,9 @@ class _LobbyScreenState extends ConsumerState<LobbyScreen> {
           children: [
             const ScanningSpinner(),
             const SizedBox(height: 24),
-            const Text(
-              'PREPARANDO PARTIDA…',
-              style: TextStyle(
+            Text(
+              context.l10n.lobbyStartingMatch,
+              style: const TextStyle(
                 fontFamily: 'JetBrains Mono',
                 fontSize: 14,
                 fontWeight: FontWeight.w700,
@@ -244,7 +245,7 @@ class _LobbyScreenState extends ConsumerState<LobbyScreen> {
               ),
               const SizedBox(height: 24),
               NeoButton(
-                label: 'Volver al inicio',
+                label: context.l10n.lobbyBackToHome,
                 expand: true,
                 onPressed: () => context.go('/home'),
               ),
@@ -288,7 +289,10 @@ class _LobbyScreenState extends ConsumerState<LobbyScreen> {
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 child: Text(
-                  'JUGADORES  ${players.length}/${room.maxPlayers}',
+                  context.l10n.lobbyPlayersCount(
+                    room.maxPlayers,
+                    players.length,
+                  ),
                   style: const TextStyle(
                     fontFamily: 'JetBrains Mono',
                     fontSize: 13,
@@ -321,7 +325,7 @@ class _LobbyScreenState extends ConsumerState<LobbyScreen> {
 
   Widget _buildLeaveButton() {
     return NeoButton(
-      label: 'Salir de la sala',
+      label: context.l10n.lobbyLeaveRoom,
       icon: Icons.logout,
       expand: true,
       danger: true,
@@ -334,9 +338,9 @@ class _LobbyScreenState extends ConsumerState<LobbyScreen> {
     final canStart = room.allReady && room.players.length >= 2;
     final String? hint;
     if (room.players.length < 2) {
-      hint = 'ESPERANDO JUGADORES… (MÍNIMO 2)';
+      hint = context.l10n.lobbyHostWaitingPlayers;
     } else if (!room.allReady) {
-      hint = 'TODOS DEBEN MARCARSE COMO LISTOS PARA EMPEZAR';
+      hint = context.l10n.lobbyAllMustBeReady;
     } else {
       hint = null;
     }
@@ -361,38 +365,38 @@ class _LobbyScreenState extends ConsumerState<LobbyScreen> {
           const SizedBox(height: 8),
           SettingsRow(
             icon: Icons.timer_outlined,
-            label: 'Temporizador',
+            label: context.l10n.lobbySettingTimer,
             value: '${room.timerSeconds} s',
           ),
           SettingsRow(
             icon: Icons.visibility_outlined,
-            label: 'Visibilidad',
+            label: context.l10n.lobbySettingVisibility,
             value: room.visibility == RoomVisibility.public
-                ? 'Pública'
-                : 'Privada',
+                ? context.l10n.lobbyVisibilityPublic
+                : context.l10n.lobbyVisibilityPrivate,
           ),
           if (room.mode == GameMode.duel) ...[
             SettingsRow(
               icon: Icons.translate,
-              label: 'Traducción',
+              label: context.l10n.lobbySettingTranslation,
               value: room.direction.label,
             ),
             SettingsRow(
               icon: Icons.category_outlined,
-              label: 'Categoría',
+              label: context.l10n.lobbySettingCategory,
               value: room.category.isEmpty
-                  ? 'Todas'
+                  ? context.l10n.lobbyCategoryAll
                   : TranslationDictionary.categoryLabel(room.category),
             ),
           ],
           SettingsRow(
             icon: Icons.groups_outlined,
-            label: 'Jugadores',
+            label: context.l10n.lobbySettingPlayers,
             value: '${room.players.length}/${room.maxPlayers}',
           ),
           const SizedBox(height: 16),
           NeoButton(
-            label: 'Editar ajustes',
+            label: context.l10n.lobbyEditSettings,
             icon: Icons.tune,
             expand: true,
             backgroundColor: AppColors.surface,
@@ -405,7 +409,7 @@ class _LobbyScreenState extends ConsumerState<LobbyScreen> {
           ),
           const SizedBox(height: 8),
           NeoButton(
-            label: 'Iniciar partida',
+            label: context.l10n.lobbyStartMatch,
             icon: Icons.play_arrow,
             expand: true,
             onPressed: canStart ? _startGame : null,
@@ -443,7 +447,9 @@ class _LobbyScreenState extends ConsumerState<LobbyScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           NeoButton(
-            label: ready ? '¡Listo!' : 'Estoy listo',
+            label: ready
+                ? context.l10n.lobbyReadyLabel
+                : context.l10n.lobbyNotReadyLabel,
             icon: ready ? Icons.check : Icons.check_box_outline_blank,
             expand: true,
             backgroundColor: ready
@@ -457,8 +463,8 @@ class _LobbyScreenState extends ConsumerState<LobbyScreen> {
           const SizedBox(height: 8),
           Text(
             ready
-                ? 'ESPERANDO A QUE EL HOST INICIE LA PARTIDA'
-                : 'MARCA LISTO CUANDO ESTÉS PREPARADO',
+                ? context.l10n.lobbyWaitingForHost
+                : context.l10n.lobbyMarkReadyPrompt,
             textAlign: TextAlign.center,
             style: const TextStyle(
               fontFamily: 'JetBrains Mono',

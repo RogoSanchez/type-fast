@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/providers.dart';
+import '../../../../l10n/l10n.dart';
 import '../../../auth/application/auth_controller.dart';
 import '../../domain/avatar_options.dart';
 import '../widgets/avatar_tile.dart';
@@ -24,10 +25,10 @@ class AvatarPickerScreen extends ConsumerWidget {
     final accent = const Color(0xFF00E5FF);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Cambiar ícono')),
+      appBar: AppBar(title: Text(context.l10n.profileChangeIcon)),
       body: prefsAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('Error: $e')),
+        error: (e, _) => Center(child: Text(context.l10n.avatarPickerError(e))),
         data: (prefs) {
           // La selección actual viene de la nube si hay cuenta conectada.
           final currentAvatarId =
@@ -63,7 +64,7 @@ class AvatarPickerScreen extends ConsumerWidget {
                   }
                   if (!context.mounted) return;
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Ícono actualizado')),
+                    SnackBar(content: Text(context.l10n.avatarPickerUpdated)),
                   );
                   context.pop();
                 },

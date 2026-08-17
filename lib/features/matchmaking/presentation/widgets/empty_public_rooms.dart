@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/neo_box.dart';
+import '../../../../l10n/l10n.dart';
 
 /// Estado vacío del listado de salas públicas.
 class EmptyPublicRooms extends StatelessWidget {
@@ -26,8 +27,8 @@ class EmptyPublicRooms extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 16),
-          const Text(
-            'NO HAY SALAS PÚBLICAS AHORA',
+          Text(
+            context.l10n.joinRoomEmptyPublicRooms,
             style: TextStyle(
               fontFamily: 'JetBrains Mono',
               fontSize: 16,
@@ -37,8 +38,8 @@ class EmptyPublicRooms extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 6),
-          const Text(
-            'CREA UNA SALA O COMPARTE TU CÓDIGO CON UN RIVAL.',
+          Text(
+            context.l10n.joinRoomEmptyPublicRoomsHint,
             textAlign: TextAlign.center,
             style: TextStyle(
               fontFamily: 'JetBrains Mono',

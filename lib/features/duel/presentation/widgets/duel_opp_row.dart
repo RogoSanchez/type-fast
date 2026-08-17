@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:type_fast/l10n/l10n.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/avatar_icon.dart';
@@ -45,7 +46,7 @@ class DuelOppRow extends StatelessWidget {
             ),
           ),
           Text(
-            '${player.score} PT',
+            context.l10n.duelOppRowPoints(player.score),
             style: const TextStyle(
               fontFamily: 'JetBrains Mono',
               fontSize: 12,

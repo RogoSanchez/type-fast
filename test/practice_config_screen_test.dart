@@ -6,13 +6,18 @@ import 'package:type_fast/features/matchmaking/application/practice_config.dart'
 import 'package:type_fast/features/matchmaking/domain/entities/game_mode.dart';
 import 'package:type_fast/features/matchmaking/presentation/screens/practice_config_screen.dart';
 
+import 'helpers/l10n_test_utils.dart';
+
 void main() {
   testWidgets('sprint: muestra solo el tiempo de partida (sin dirección ni '
       'categoría)', (tester) async {
     await tester.pumpWidget(
-      const ProviderScope(
+      ProviderScope(
         child: MaterialApp(
           home: PracticeConfigScreen(mode: GameMode.sprint),
+          localizationsDelegates: kTestLocalizationsDelegates(),
+          supportedLocales: kTestSupportedLocales,
+          locale: kTestLocale,
         ),
       ),
     );
@@ -28,9 +33,12 @@ void main() {
 
   testWidgets('duelo: muestra tiempo, dirección y categorías', (tester) async {
     await tester.pumpWidget(
-      const ProviderScope(
+      ProviderScope(
         child: MaterialApp(
           home: PracticeConfigScreen(mode: GameMode.duel),
+          localizationsDelegates: kTestLocalizationsDelegates(),
+          supportedLocales: kTestSupportedLocales,
+          locale: kTestLocale,
         ),
       ),
     );
@@ -70,6 +78,9 @@ void main() {
       ProviderScope(
         child: MaterialApp.router(
           routerConfig: router,
+          localizationsDelegates: kTestLocalizationsDelegates(),
+          supportedLocales: kTestSupportedLocales,
+          locale: kTestLocale,
         ),
       ),
     );

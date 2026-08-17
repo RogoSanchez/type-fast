@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/neo_box.dart';
+import '../../../../l10n/l10n.dart';
 
 /// Bloque amarillo con el código de la sala (rotado ligeramente).
 class RoomCodeBlock extends StatelessWidget {
@@ -19,7 +20,7 @@ class RoomCodeBlock extends StatelessWidget {
           offset: 8,
           padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 20),
           child: Text(
-            'SALA: ${code.toUpperCase()}',
+            context.l10n.lobbyRoomCode(code.toUpperCase()),
             style: const TextStyle(
               fontFamily: 'JetBrains Mono',
               fontSize: 26,

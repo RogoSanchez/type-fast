@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/neo_box.dart';
 import '../../../../core/widgets/neo_button.dart';
+import '../../../../l10n/l10n.dart';
 import '../../application/room_controller.dart';
 import '../../domain/entities/game_mode.dart';
 import '../widgets/code_box.dart';
@@ -68,7 +69,7 @@ class _JoinRoomScreenState extends ConsumerState<JoinRoomScreen> {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
-          const SnackBar(content: Text('Introduce el código de 4 caracteres')),
+          SnackBar(content: Text(context.l10n.joinRoomNeedCode)),
         );
       return;
     }
@@ -83,7 +84,7 @@ class _JoinRoomScreenState extends ConsumerState<JoinRoomScreen> {
     final publicRooms = ref.watch(publicRoomsProvider(_mode));
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Unirme a sala')),
+      appBar: AppBar(title: Text(context.l10n.joinRoomTitle)),
       body: SafeArea(
         top: false,
         child: Padding(
@@ -93,10 +94,12 @@ class _JoinRoomScreenState extends ConsumerState<JoinRoomScreen> {
             children: [
               NeoModeHeader(
                 isDuel: _isDuel,
-                title: _isDuel ? 'Duelo traducción' : 'Sprint',
+                title: _isDuel
+                    ? context.l10n.joinRoomModeDuelTitle
+                    : context.l10n.joinRoomModeSprintTitle,
                 description: _isDuel
-                    ? 'Mira la palabra y escribe su traducción al idioma contrario.'
-                    : 'Completa el máximo de palabras en un minuto.',
+                    ? context.l10n.joinRoomModeDuelDescription
+                    : context.l10n.joinRoomModeSprintDescription,
               ),
               const SizedBox(height: 20),
               CodeBox(
@@ -106,7 +109,9 @@ class _JoinRoomScreenState extends ConsumerState<JoinRoomScreen> {
               ),
               const SizedBox(height: 12),
               NeoButton(
-                label: joining ? 'Uniendo…' : 'Unirme',
+                label: joining
+                    ? context.l10n.joinRoomJoining
+                    : context.l10n.joinRoomJoin,
                 icon: Icons.login,
                 expand: true,
                 backgroundColor: _accent,
@@ -114,10 +119,10 @@ class _JoinRoomScreenState extends ConsumerState<JoinRoomScreen> {
                 onPressed: joining ? null : _joinByCode,
               ),
               const SizedBox(height: 8),
-              const Text(
-                'PIDE EL CÓDIGO DE 4 CARACTERES A TU RIVAL O ÚNETE A UNA SALA PÚBLICA.',
+              Text(
+                context.l10n.joinRoomCodeHint,
                 textAlign: TextAlign.center,
-                style: TextStyle(
+                style: const TextStyle(
                   fontFamily: 'JetBrains Mono',
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
@@ -128,9 +133,9 @@ class _JoinRoomScreenState extends ConsumerState<JoinRoomScreen> {
               const SizedBox(height: 24),
               Row(
                 children: [
-                  const Text(
-                    'SALAS PÚBLICAS',
-                    style: TextStyle(
+                  Text(
+                    context.l10n.joinRoomPublicRoomsTitle,
+                    style: const TextStyle(
                       fontFamily: 'JetBrains Mono',
                       fontSize: 16,
                       fontWeight: FontWeight.w800,
@@ -140,7 +145,9 @@ class _JoinRoomScreenState extends ConsumerState<JoinRoomScreen> {
                   ),
                   const Spacer(),
                   Text(
-                    _isDuel ? 'DUELO' : 'SPRINT',
+                    _isDuel
+                        ? context.l10n.joinRoomModeDuelTag
+                        : context.l10n.joinRoomModeSprintTag,
                     style: TextStyle(
                       fontFamily: 'JetBrains Mono',
                       fontSize: 13,
@@ -177,7 +184,7 @@ class _JoinRoomScreenState extends ConsumerState<JoinRoomScreen> {
                   ),
                   error: (error, _) => Center(
                     child: Text(
-                      'NO SE PUDIERON CARGAR LAS SALAS PÚBLICAS',
+                      context.l10n.joinRoomPublicRoomsError,
                       textAlign: TextAlign.center,
                       style: const TextStyle(
                         fontFamily: 'JetBrains Mono',

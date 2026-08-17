@@ -37,18 +37,17 @@ class FeedbackController extends StateNotifier<FeedbackState> {
   final FeedbackRepository _repo;
   final Ref _ref;
 
-  static const _genericError = 'No se pudo enviar el feedback. Inténtalo de nuevo.';
-
   UserProfile? get _user => _ref.read(currentUserProvider).value;
 
   Future<void> submit({
     required FeedbackCategory category,
     required String message,
+    required String fallbackName,
   }) async {
     final user = _user;
     final userName = user?.displayName.isNotEmpty == true
         ? user!.displayName
-        : 'Jugador';
+        : fallbackName;
 
     state = state.copyWith(status: FeedbackStatus.submitting);
     try {
@@ -63,7 +62,7 @@ class FeedbackController extends StateNotifier<FeedbackState> {
       );
       state = state.copyWith(status: FeedbackStatus.success);
     } catch (_) {
-      state = state.copyWith(status: FeedbackStatus.error, error: _genericError);
+      state = state.copyWith(status: FeedbackStatus.error);
     }
   }
 }

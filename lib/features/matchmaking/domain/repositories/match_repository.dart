@@ -44,6 +44,10 @@ abstract interface class MatchRepository {
   ///
   /// [players] es el mapa `uid → displayName` de TODOS los participantes
   /// (2 para el flujo legacy 1v1; N para las salas de varios jugadores).
+  ///
+  /// Los parámetros de basta ([letter], [answers], [vetoes], [rounds] y
+  /// [categories]) son opcionales: solo se persisten en el modo basta y el
+  /// resto de modos (duel/sprint) no los usa.
   Future<String> createMatch({
     required String hostId,
     required Map<String, String> players,
@@ -54,6 +58,12 @@ abstract interface class MatchRepository {
     TranslationDirection? direction,
     String? category,
     int? roundCount,
+    // Sólo para el modo basta (opcionales).
+    String? letter,
+    Map<String, Map<String, String>>? answers,
+    Map<String, Map<String, Map<String, bool>>>? vetoes,
+    int? rounds,
+    List<String>? categories,
   });
 
   /// Guarda el `matchId` dentro de la sala (para que el invitado lo lea).
@@ -64,6 +74,29 @@ abstract interface class MatchRepository {
 
   /// Pone la partida en estado 'playing' con countdown inicial.
   Future<void> startMatch(String matchId, int durationSeconds);
+
+  /// Registra la respuesta de un jugador en basta:
+  /// `answers/{userId}/{category} = word`.
+  Future<void> submitAnswer(
+    String matchId, {
+    required String userId,
+    required String category,
+    required String word,
+  });
+
+  /// Fija la letra de la ronda actual de basta (la ruleta la decide):
+  /// `letter` en el nodo de la partida. La letra llega en mayúscula.
+  Future<void> setBastaLetter(String matchId, String letter);
+
+  /// Registra un veto sobre la palabra de [ownerId]: la escribe [targetUserId]
+  /// como votante en `vetoes/{ownerId}/{category}/{word}/{targetUserId} = true`.
+  Future<void> vetoWord(
+    String matchId, {
+    required String ownerId,
+    required String category,
+    required String word,
+    required String targetUserId,
+  });
 
   /// Actualiza el progreso de un jugador en la partida.
   Future<void> updatePlayerState(

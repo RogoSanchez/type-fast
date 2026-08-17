@@ -1,0 +1,1628 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations_en.dart';
+import 'app_localizations_es.dart';
+
+// ignore_for_file: type=lint
+
+/// Callers can lookup localized strings with an instance of AppLocalizations
+/// returned by `AppLocalizations.of(context)`.
+///
+/// Applications need to include `AppLocalizations.delegate()` in their app's
+/// `localizationDelegates` list, and the locales they support in the app's
+/// `supportedLocales` list. For example:
+///
+/// ```dart
+/// import 'l10n/app_localizations.dart';
+///
+/// return MaterialApp(
+///   localizationsDelegates: AppLocalizations.localizationsDelegates,
+///   supportedLocales: AppLocalizations.supportedLocales,
+///   home: MyApplicationHome(),
+/// );
+/// ```
+///
+/// ## Update pubspec.yaml
+///
+/// Please make sure to update your pubspec.yaml to include the following
+/// packages:
+///
+/// ```yaml
+/// dependencies:
+///   # Internationalization support.
+///   flutter_localizations:
+///     sdk: flutter
+///   intl: any # Use the pinned version from flutter_localizations
+///
+///   # Rest of dependencies
+/// ```
+///
+/// ## iOS Applications
+///
+/// iOS applications define key application metadata, including supported
+/// locales, in an Info.plist file that is built into the application bundle.
+/// To configure the locales supported by your app, you’ll need to edit this
+/// file.
+///
+/// First, open your project’s ios/Runner.xcworkspace Xcode workspace file.
+/// Then, in the Project Navigator, open the Info.plist file under the Runner
+/// project’s Runner folder.
+///
+/// Next, select the Information Property List item, select Add Item from the
+/// Editor menu, then select Localizations from the pop-up menu.
+///
+/// Select and expand the newly-created Localizations item then, for each
+/// locale your application supports, add a new item and select the locale
+/// you wish to add from the pop-up menu in the Value field. This list should
+/// be consistent with the languages listed in the AppLocalizations.supportedLocales
+/// property.
+abstract class AppLocalizations {
+  AppLocalizations(String locale)
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+
+  final String localeName;
+
+  static AppLocalizations of(BuildContext context) {
+    return Localizations.of<AppLocalizations>(context, AppLocalizations)!;
+  }
+
+  static const LocalizationsDelegate<AppLocalizations> delegate =
+      _AppLocalizationsDelegate();
+
+  /// A list of this localizations delegate along with the default localizations
+  /// delegates.
+  ///
+  /// Returns a list of localizations delegates containing this delegate along with
+  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
+  /// and GlobalWidgetsLocalizations.delegate.
+  ///
+  /// Additional delegates can be added by appending to this list in
+  /// MaterialApp. This list does not have to be used at all if a custom list
+  /// of delegates is preferred or required.
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
+      <LocalizationsDelegate<dynamic>>[
+        delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+      ];
+
+  /// A list of this localizations delegate's supported locales.
+  static const List<Locale> supportedLocales = <Locale>[
+    Locale('en'),
+    Locale('es'),
+  ];
+
+  /// No description provided for @appTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Type Fast'**
+  String get appTitle;
+
+  /// No description provided for @dialogOk.
+  ///
+  /// In en, this message translates to:
+  /// **'OK'**
+  String get dialogOk;
+
+  /// No description provided for @dialogCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get dialogCancel;
+
+  /// No description provided for @dialogRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get dialogRetry;
+
+  /// No description provided for @dialogClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get dialogClose;
+
+  /// No description provided for @dialogConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm'**
+  String get dialogConfirm;
+
+  /// No description provided for @errorGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong'**
+  String get errorGeneric;
+
+  /// No description provided for @errorNoConnection.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection. Check your internet.'**
+  String get errorNoConnection;
+
+  /// No description provided for @authLoginErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t sign in'**
+  String get authLoginErrorTitle;
+
+  /// No description provided for @authLoginMissingDataTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Missing information'**
+  String get authLoginMissingDataTitle;
+
+  /// No description provided for @authLoginEmptyEmailMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Type your email to sign in.'**
+  String get authLoginEmptyEmailMessage;
+
+  /// No description provided for @authLoginInvalidEmailTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid email'**
+  String get authLoginInvalidEmailTitle;
+
+  /// No description provided for @authLoginInvalidEmailMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'That email isn\'t in a valid format. Check it.'**
+  String get authLoginInvalidEmailMessage;
+
+  /// No description provided for @authLoginEmptyPasswordMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Type your password.'**
+  String get authLoginEmptyPasswordMessage;
+
+  /// No description provided for @authLoginAuthenticating.
+  ///
+  /// In en, this message translates to:
+  /// **'Authenticating...'**
+  String get authLoginAuthenticating;
+
+  /// No description provided for @authLoginEmailLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get authLoginEmailLabel;
+
+  /// No description provided for @authLoginEmailHint.
+  ///
+  /// In en, this message translates to:
+  /// **'player@domain.com'**
+  String get authLoginEmailHint;
+
+  /// No description provided for @authLoginPasswordLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get authLoginPasswordLabel;
+
+  /// No description provided for @authLoginPasswordHint.
+  ///
+  /// In en, this message translates to:
+  /// **'••••••••'**
+  String get authLoginPasswordHint;
+
+  /// No description provided for @authLoginButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get authLoginButton;
+
+  /// No description provided for @authLoginGoogleButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with Google'**
+  String get authLoginGoogleButton;
+
+  /// No description provided for @authLoginGuestLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Play as guest'**
+  String get authLoginGuestLink;
+
+  /// No description provided for @authLoginCreateAccountLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Create account'**
+  String get authLoginCreateAccountLink;
+
+  /// No description provided for @authLoginBrandTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'TYPE FAST'**
+  String get authLoginBrandTitle;
+
+  /// No description provided for @authSignUpMissingNameMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Type a username.'**
+  String get authSignUpMissingNameMessage;
+
+  /// No description provided for @authSignUpMissingDataTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Missing information'**
+  String get authSignUpMissingDataTitle;
+
+  /// No description provided for @authSignUpMissingEmailMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Type your email.'**
+  String get authSignUpMissingEmailMessage;
+
+  /// No description provided for @authSignUpWeakPasswordTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Weak password'**
+  String get authSignUpWeakPasswordTitle;
+
+  /// No description provided for @authSignUpWeakPasswordMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The password must be at least 6 characters long.'**
+  String get authSignUpWeakPasswordMessage;
+
+  /// No description provided for @authSignUpEmptyConfirmMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat the password to confirm it.'**
+  String get authSignUpEmptyConfirmMessage;
+
+  /// No description provided for @authSignUpMismatchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Passwords don\'t match'**
+  String get authSignUpMismatchTitle;
+
+  /// No description provided for @authSignUpMismatchMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The passwords don\'t match. Check them and try again.'**
+  String get authSignUpMismatchMessage;
+
+  /// No description provided for @authSignUpErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Error'**
+  String get authSignUpErrorTitle;
+
+  /// No description provided for @authSignUpTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'CREATE ACCOUNT'**
+  String get authSignUpTitle;
+
+  /// No description provided for @authSignUpSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a username and start competing.'**
+  String get authSignUpSubtitle;
+
+  /// No description provided for @authSignUpNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Username'**
+  String get authSignUpNameLabel;
+
+  /// No description provided for @authSignUpNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Favorite name or nickname'**
+  String get authSignUpNameHint;
+
+  /// No description provided for @authSignUpEmailLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get authSignUpEmailLabel;
+
+  /// No description provided for @authSignUpEmailHint.
+  ///
+  /// In en, this message translates to:
+  /// **'user@email.com'**
+  String get authSignUpEmailHint;
+
+  /// No description provided for @authSignUpPasswordLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get authSignUpPasswordLabel;
+
+  /// No description provided for @authSignUpPasswordHint.
+  ///
+  /// In en, this message translates to:
+  /// **'at least 6 characters'**
+  String get authSignUpPasswordHint;
+
+  /// No description provided for @authSignUpConfirmLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat password'**
+  String get authSignUpConfirmLabel;
+
+  /// No description provided for @authSignUpConfirmHint.
+  ///
+  /// In en, this message translates to:
+  /// **'repeat your password'**
+  String get authSignUpConfirmHint;
+
+  /// No description provided for @authSignUpMismatchInlineError.
+  ///
+  /// In en, this message translates to:
+  /// **'Passwords don\'t match'**
+  String get authSignUpMismatchInlineError;
+
+  /// No description provided for @authSignUpSubmitButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Create account'**
+  String get authSignUpSubmitButton;
+
+  /// No description provided for @authSignUpLoginLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Already have an account? Sign in'**
+  String get authSignUpLoginLink;
+
+  /// No description provided for @authErrorInvalidEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'The email is not valid.'**
+  String get authErrorInvalidEmail;
+
+  /// No description provided for @authErrorUserDisabled.
+  ///
+  /// In en, this message translates to:
+  /// **'The account has been disabled.'**
+  String get authErrorUserDisabled;
+
+  /// No description provided for @authErrorInvalidCredentials.
+  ///
+  /// In en, this message translates to:
+  /// **'Incorrect credentials.'**
+  String get authErrorInvalidCredentials;
+
+  /// No description provided for @authErrorWrongPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Incorrect password.'**
+  String get authErrorWrongPassword;
+
+  /// No description provided for @authErrorEmailInUse.
+  ///
+  /// In en, this message translates to:
+  /// **'An account with that email already exists.'**
+  String get authErrorEmailInUse;
+
+  /// No description provided for @authErrorWeakPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'The password is too weak.'**
+  String get authErrorWeakPassword;
+
+  /// No description provided for @authErrorTooManyRequests.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many attempts. Try again later.'**
+  String get authErrorTooManyRequests;
+
+  /// No description provided for @authErrorNoConnection.
+  ///
+  /// In en, this message translates to:
+  /// **'No internet connection.'**
+  String get authErrorNoConnection;
+
+  /// No description provided for @authErrorOperationNotAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'This operation is not allowed.'**
+  String get authErrorOperationNotAllowed;
+
+  /// No description provided for @authErrorSignInFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t sign in. Try again.'**
+  String get authErrorSignInFailed;
+
+  /// No description provided for @authErrorGoogleNotConfigured.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t sign in with Google: Google sign-in isn\'t configured in the Firebase console.'**
+  String get authErrorGoogleNotConfigured;
+
+  /// No description provided for @authErrorSignInFailedGoogle.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t sign in with Google. Try again.'**
+  String get authErrorSignInFailedGoogle;
+
+  /// No description provided for @matchmakingHomeGreeting.
+  ///
+  /// In en, this message translates to:
+  /// **'FAST TYPER'**
+  String get matchmakingHomeGreeting;
+
+  /// No description provided for @matchmakingHomeGreetingHello.
+  ///
+  /// In en, this message translates to:
+  /// **'HELLO, {name}!'**
+  String matchmakingHomeGreetingHello(Object name);
+
+  /// No description provided for @matchmakingHomeSelectMode.
+  ///
+  /// In en, this message translates to:
+  /// **'SELECT A MODE'**
+  String get matchmakingHomeSelectMode;
+
+  /// No description provided for @matchmakingHomeModeSprintTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Countdown'**
+  String get matchmakingHomeModeSprintTitle;
+
+  /// No description provided for @matchmakingHomeModeDuelTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Translation'**
+  String get matchmakingHomeModeDuelTitle;
+
+  /// No description provided for @matchmakingHomeModeSprintDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Type as many words as you can in 60 seconds. Accuracy = Life.'**
+  String get matchmakingHomeModeSprintDescription;
+
+  /// No description provided for @matchmakingHomeModeDuelDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'1v1 translation duel. See the word and type it in the other language. More hits = victory.'**
+  String get matchmakingHomeModeDuelDescription;
+
+  /// No description provided for @roomEntryModeSprintTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sprint'**
+  String get roomEntryModeSprintTitle;
+
+  /// No description provided for @roomEntryModeDuelTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Duel'**
+  String get roomEntryModeDuelTitle;
+
+  /// No description provided for @roomEntryModeSprintDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete as many words as possible in 1 minute.'**
+  String get roomEntryModeSprintDescription;
+
+  /// No description provided for @roomEntryModeDuelDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Translation duel: see the word and type it in the other language.'**
+  String get roomEntryModeDuelDescription;
+
+  /// No description provided for @roomEntryCreateRoom.
+  ///
+  /// In en, this message translates to:
+  /// **'Create Room'**
+  String get roomEntryCreateRoom;
+
+  /// No description provided for @roomEntryJoinRoom.
+  ///
+  /// In en, this message translates to:
+  /// **'Join Room'**
+  String get roomEntryJoinRoom;
+
+  /// No description provided for @roomEntryPracticeSinglePlayer.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice (single player)'**
+  String get roomEntryPracticeSinglePlayer;
+
+  /// No description provided for @lobbyRoomNotSpecified.
+  ///
+  /// In en, this message translates to:
+  /// **'Room not specified'**
+  String get lobbyRoomNotSpecified;
+
+  /// No description provided for @lobbyOpenFromValidRoom.
+  ///
+  /// In en, this message translates to:
+  /// **'Open this screen from a valid room.'**
+  String get lobbyOpenFromValidRoom;
+
+  /// No description provided for @lobbyRoomLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the room'**
+  String get lobbyRoomLoadError;
+
+  /// No description provided for @lobbyCheckConnectionRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your connection and try again.'**
+  String get lobbyCheckConnectionRetry;
+
+  /// No description provided for @lobbyLoadingRoom.
+  ///
+  /// In en, this message translates to:
+  /// **'LOADING ROOM…'**
+  String get lobbyLoadingRoom;
+
+  /// No description provided for @lobbyRoomClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'The room was closed'**
+  String get lobbyRoomClosed;
+
+  /// No description provided for @lobbyRoomClosedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The host closed it or it no longer exists.'**
+  String get lobbyRoomClosedMessage;
+
+  /// No description provided for @lobbyStartingMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'PREPARING MATCH…'**
+  String get lobbyStartingMatch;
+
+  /// No description provided for @lobbyBackToHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to home'**
+  String get lobbyBackToHome;
+
+  /// No description provided for @lobbyWaitingRivals.
+  ///
+  /// In en, this message translates to:
+  /// **'WAITING FOR RIVALS…'**
+  String get lobbyWaitingRivals;
+
+  /// No description provided for @lobbyPlayersCount.
+  ///
+  /// In en, this message translates to:
+  /// **'PLAYERS  {players}/{maxPlayers}'**
+  String lobbyPlayersCount(Object maxPlayers, Object players);
+
+  /// No description provided for @lobbyLeaveRoom.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave room'**
+  String get lobbyLeaveRoom;
+
+  /// No description provided for @lobbyHostWaitingPlayers.
+  ///
+  /// In en, this message translates to:
+  /// **'WAITING FOR PLAYERS… (MINIMUM 2)'**
+  String get lobbyHostWaitingPlayers;
+
+  /// No description provided for @lobbyAllMustBeReady.
+  ///
+  /// In en, this message translates to:
+  /// **'EVERYONE MUST MARK THEMSELVES READY TO START'**
+  String get lobbyAllMustBeReady;
+
+  /// No description provided for @lobbyRoomSettingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'ROOM SETTINGS'**
+  String get lobbyRoomSettingsTitle;
+
+  /// No description provided for @lobbySettingTimer.
+  ///
+  /// In en, this message translates to:
+  /// **'Timer'**
+  String get lobbySettingTimer;
+
+  /// No description provided for @lobbySettingVisibility.
+  ///
+  /// In en, this message translates to:
+  /// **'Visibility'**
+  String get lobbySettingVisibility;
+
+  /// No description provided for @lobbyVisibilityPublic.
+  ///
+  /// In en, this message translates to:
+  /// **'Public'**
+  String get lobbyVisibilityPublic;
+
+  /// No description provided for @lobbyVisibilityPrivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Private'**
+  String get lobbyVisibilityPrivate;
+
+  /// No description provided for @lobbySettingTranslation.
+  ///
+  /// In en, this message translates to:
+  /// **'Translation'**
+  String get lobbySettingTranslation;
+
+  /// No description provided for @lobbySettingCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Category'**
+  String get lobbySettingCategory;
+
+  /// No description provided for @lobbyCategoryAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get lobbyCategoryAll;
+
+  /// No description provided for @lobbySettingPlayers.
+  ///
+  /// In en, this message translates to:
+  /// **'Players'**
+  String get lobbySettingPlayers;
+
+  /// No description provided for @lobbyEditSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit settings'**
+  String get lobbyEditSettings;
+
+  /// No description provided for @lobbyStartMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Start match'**
+  String get lobbyStartMatch;
+
+  /// No description provided for @lobbyReadyLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready!'**
+  String get lobbyReadyLabel;
+
+  /// No description provided for @lobbyNotReadyLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'I\'m ready'**
+  String get lobbyNotReadyLabel;
+
+  /// No description provided for @lobbyWaitingForHost.
+  ///
+  /// In en, this message translates to:
+  /// **'WAITING FOR THE HOST TO START THE MATCH'**
+  String get lobbyWaitingForHost;
+
+  /// No description provided for @lobbyMarkReadyPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'MARK READY WHEN YOU ARE PREPARED'**
+  String get lobbyMarkReadyPrompt;
+
+  /// No description provided for @lobbyHostBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'HOST'**
+  String get lobbyHostBadge;
+
+  /// No description provided for @lobbyYouBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'YOU'**
+  String get lobbyYouBadge;
+
+  /// No description provided for @lobbyReadyStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'READY'**
+  String get lobbyReadyStatus;
+
+  /// No description provided for @lobbyWaitingStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'WAITING…'**
+  String get lobbyWaitingStatus;
+
+  /// No description provided for @lobbyRoomCode.
+  ///
+  /// In en, this message translates to:
+  /// **'ROOM: {code}'**
+  String lobbyRoomCode(Object code);
+
+  /// No description provided for @createRoomEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit room'**
+  String get createRoomEditTitle;
+
+  /// No description provided for @createRoomCreateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Create room'**
+  String get createRoomCreateTitle;
+
+  /// No description provided for @createRoomPlayersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Players'**
+  String get createRoomPlayersTitle;
+
+  /// No description provided for @createRoomPlayersRangeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'ROOMS OF 2 TO 8 PLAYERS IN THE SAME MATCH'**
+  String get createRoomPlayersRangeHint;
+
+  /// No description provided for @createRoomTimerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Match time'**
+  String get createRoomTimerTitle;
+
+  /// No description provided for @createRoomDirectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Translation direction'**
+  String get createRoomDirectionTitle;
+
+  /// No description provided for @createRoomDirectionEsToEn.
+  ///
+  /// In en, this message translates to:
+  /// **'ES → EN'**
+  String get createRoomDirectionEsToEn;
+
+  /// No description provided for @createRoomDirectionEnToEs.
+  ///
+  /// In en, this message translates to:
+  /// **'EN → ES'**
+  String get createRoomDirectionEnToEs;
+
+  /// No description provided for @createRoomCategoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Category'**
+  String get createRoomCategoryTitle;
+
+  /// No description provided for @createRoomLoadingCategories.
+  ///
+  /// In en, this message translates to:
+  /// **'LOADING CATEGORIES…'**
+  String get createRoomLoadingCategories;
+
+  /// No description provided for @createRoomCategoryAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get createRoomCategoryAll;
+
+  /// No description provided for @createRoomVisibilityTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Visibility'**
+  String get createRoomVisibilityTitle;
+
+  /// No description provided for @createRoomVisibilityPrivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Private'**
+  String get createRoomVisibilityPrivate;
+
+  /// No description provided for @createRoomVisibilityPublic.
+  ///
+  /// In en, this message translates to:
+  /// **'Public'**
+  String get createRoomVisibilityPublic;
+
+  /// No description provided for @createRoomVisibilityPrivateHint.
+  ///
+  /// In en, this message translates to:
+  /// **'PRIVATE ROOMS CAN ONLY BE OPENED WITH THE 4-CHARACTER CODE'**
+  String get createRoomVisibilityPrivateHint;
+
+  /// No description provided for @createRoomSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving…'**
+  String get createRoomSaving;
+
+  /// No description provided for @createRoomCreating.
+  ///
+  /// In en, this message translates to:
+  /// **'Creating room…'**
+  String get createRoomCreating;
+
+  /// No description provided for @createRoomSaveChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Save changes'**
+  String get createRoomSaveChanges;
+
+  /// No description provided for @joinRoomTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Join a room'**
+  String get joinRoomTitle;
+
+  /// No description provided for @joinRoomModeSprintTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sprint'**
+  String get joinRoomModeSprintTitle;
+
+  /// No description provided for @joinRoomModeDuelTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Translation duel'**
+  String get joinRoomModeDuelTitle;
+
+  /// No description provided for @joinRoomModeSprintDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete as many words as possible in a minute.'**
+  String get joinRoomModeSprintDescription;
+
+  /// No description provided for @joinRoomModeDuelDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Look at the word and type its translation into the opposite language.'**
+  String get joinRoomModeDuelDescription;
+
+  /// No description provided for @joinRoomCodeInputHint.
+  ///
+  /// In en, this message translates to:
+  /// **'XXXX'**
+  String get joinRoomCodeInputHint;
+
+  /// No description provided for @joinRoomJoining.
+  ///
+  /// In en, this message translates to:
+  /// **'Joining…'**
+  String get joinRoomJoining;
+
+  /// No description provided for @joinRoomJoin.
+  ///
+  /// In en, this message translates to:
+  /// **'Join'**
+  String get joinRoomJoin;
+
+  /// No description provided for @joinRoomCodeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'ASK YOUR RIVAL FOR THE 4-CHARACTER CODE OR JOIN A PUBLIC ROOM.'**
+  String get joinRoomCodeHint;
+
+  /// No description provided for @joinRoomNeedCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the 4-character code'**
+  String get joinRoomNeedCode;
+
+  /// No description provided for @joinRoomPublicRoomsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'PUBLIC ROOMS'**
+  String get joinRoomPublicRoomsTitle;
+
+  /// No description provided for @joinRoomModeDuelTag.
+  ///
+  /// In en, this message translates to:
+  /// **'DUEL'**
+  String get joinRoomModeDuelTag;
+
+  /// No description provided for @joinRoomModeSprintTag.
+  ///
+  /// In en, this message translates to:
+  /// **'SPRINT'**
+  String get joinRoomModeSprintTag;
+
+  /// No description provided for @joinRoomPublicRoomsError.
+  ///
+  /// In en, this message translates to:
+  /// **'COULD NOT LOAD THE PUBLIC ROOMS'**
+  String get joinRoomPublicRoomsError;
+
+  /// No description provided for @joinRoomRoomMetaLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds}S · {mode}'**
+  String joinRoomRoomMetaLine(Object mode, Object seconds);
+
+  /// No description provided for @joinRoomEmptyPublicRooms.
+  ///
+  /// In en, this message translates to:
+  /// **'NO PUBLIC ROOMS RIGHT NOW'**
+  String get joinRoomEmptyPublicRooms;
+
+  /// No description provided for @joinRoomEmptyPublicRoomsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'CREATE A ROOM OR SHARE YOUR CODE WITH A RIVAL.'**
+  String get joinRoomEmptyPublicRoomsHint;
+
+  /// No description provided for @practiceConfigTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice setup'**
+  String get practiceConfigTitle;
+
+  /// No description provided for @practiceConfigModeSprintTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sprint'**
+  String get practiceConfigModeSprintTitle;
+
+  /// No description provided for @practiceConfigModeDuelTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Translation duel'**
+  String get practiceConfigModeDuelTitle;
+
+  /// No description provided for @practiceConfigModeSprintDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice words only, no rival.'**
+  String get practiceConfigModeSprintDescription;
+
+  /// No description provided for @practiceConfigModeDuelDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice translations only, no rival.'**
+  String get practiceConfigModeDuelDescription;
+
+  /// No description provided for @practiceConfigTimerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Match time'**
+  String get practiceConfigTimerTitle;
+
+  /// No description provided for @practiceConfigDirectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Translation direction'**
+  String get practiceConfigDirectionTitle;
+
+  /// No description provided for @practiceConfigDirectionEsToEn.
+  ///
+  /// In en, this message translates to:
+  /// **'ES → EN'**
+  String get practiceConfigDirectionEsToEn;
+
+  /// No description provided for @practiceConfigDirectionEnToEs.
+  ///
+  /// In en, this message translates to:
+  /// **'EN → ES'**
+  String get practiceConfigDirectionEnToEs;
+
+  /// No description provided for @practiceConfigCategoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Category'**
+  String get practiceConfigCategoryTitle;
+
+  /// No description provided for @practiceConfigLoadingCategories.
+  ///
+  /// In en, this message translates to:
+  /// **'LOADING CATEGORIES…'**
+  String get practiceConfigLoadingCategories;
+
+  /// No description provided for @practiceConfigCategoryAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get practiceConfigCategoryAll;
+
+  /// No description provided for @practiceConfigStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start practice'**
+  String get practiceConfigStart;
+
+  /// No description provided for @practiceResultScoreHitsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'HITS'**
+  String get practiceResultScoreHitsLabel;
+
+  /// No description provided for @practiceResultScoreWordsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'WORDS'**
+  String get practiceResultScoreWordsLabel;
+
+  /// No description provided for @practiceResultGoodPractice.
+  ///
+  /// In en, this message translates to:
+  /// **'GREAT PRACTICE!'**
+  String get practiceResultGoodPractice;
+
+  /// No description provided for @practiceResultWpmLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'WPM'**
+  String get practiceResultWpmLabel;
+
+  /// No description provided for @practiceResultAccuracyLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'ACCURACY'**
+  String get practiceResultAccuracyLabel;
+
+  /// No description provided for @practiceResultPlayAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Play again'**
+  String get practiceResultPlayAgain;
+
+  /// No description provided for @practiceResultBackToMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to menu'**
+  String get practiceResultBackToMenu;
+
+  /// No description provided for @sprintScreenClassification.
+  ///
+  /// In en, this message translates to:
+  /// **'Rankings'**
+  String get sprintScreenClassification;
+
+  /// No description provided for @sprintScreenTimeLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds}s Left'**
+  String sprintScreenTimeLeft(Object seconds);
+
+  /// No description provided for @sprintScreenRivalProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}%'**
+  String sprintScreenRivalProgress(Object percent);
+
+  /// No description provided for @liveOpponentRowPercent.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}%'**
+  String liveOpponentRowPercent(Object percent);
+
+  /// No description provided for @dangerZoneLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'DANGER ZONE'**
+  String get dangerZoneLabel;
+
+  /// No description provided for @sprintResultWordsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Words'**
+  String get sprintResultWordsLabel;
+
+  /// No description provided for @sprintResultHitsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Hits'**
+  String get sprintResultHitsLabel;
+
+  /// No description provided for @sprintResultWpmLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'WPM'**
+  String get sprintResultWpmLabel;
+
+  /// No description provided for @sprintResultPrecisionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Accuracy'**
+  String get sprintResultPrecisionLabel;
+
+  /// No description provided for @sprintResultVictoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'VICTORY!'**
+  String get sprintResultVictoryTitle;
+
+  /// No description provided for @sprintResultDefeatTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'DEFEAT'**
+  String get sprintResultDefeatTitle;
+
+  /// No description provided for @sprintResultWonSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'You destroyed the keyboard'**
+  String get sprintResultWonSummary;
+
+  /// No description provided for @sprintResultLostSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Not your day'**
+  String get sprintResultLostSummary;
+
+  /// No description provided for @sprintResultBackToMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to menu'**
+  String get sprintResultBackToMenu;
+
+  /// No description provided for @resultPodiumRowPoints.
+  ///
+  /// In en, this message translates to:
+  /// **'PTS'**
+  String get resultPodiumRowPoints;
+
+  /// No description provided for @duelWaitingPlayers.
+  ///
+  /// In en, this message translates to:
+  /// **'WAITING FOR PLAYERS TO FINISH'**
+  String get duelWaitingPlayers;
+
+  /// No description provided for @duelTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'DUEL'**
+  String get duelTitle;
+
+  /// No description provided for @duelTimer.
+  ///
+  /// In en, this message translates to:
+  /// **'00:{timeLeft}'**
+  String duelTimer(Object timeLeft);
+
+  /// No description provided for @duelRound.
+  ///
+  /// In en, this message translates to:
+  /// **'ROUND {current}/{total}'**
+  String duelRound(Object current, Object total);
+
+  /// No description provided for @duelNoWords.
+  ///
+  /// In en, this message translates to:
+  /// **'NO WORDS'**
+  String get duelNoWords;
+
+  /// No description provided for @duelInputHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Type the translation…'**
+  String get duelInputHint;
+
+  /// No description provided for @duelSkipCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Change word ({skips})'**
+  String duelSkipCount(Object skips);
+
+  /// No description provided for @duelDontKnow.
+  ///
+  /// In en, this message translates to:
+  /// **'I don\'t know it · change'**
+  String get duelDontKnow;
+
+  /// No description provided for @duelOppRowPoints.
+  ///
+  /// In en, this message translates to:
+  /// **'{score} pts'**
+  String duelOppRowPoints(Object score);
+
+  /// No description provided for @settingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'General settings'**
+  String get settingsTitle;
+
+  /// No description provided for @settingsNameUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Name updated'**
+  String get settingsNameUpdated;
+
+  /// No description provided for @settingsError.
+  ///
+  /// In en, this message translates to:
+  /// **'Error: {error}'**
+  String settingsError(Object error);
+
+  /// No description provided for @settingsDisplayName.
+  ///
+  /// In en, this message translates to:
+  /// **'Display name'**
+  String get settingsDisplayName;
+
+  /// No description provided for @settingsSaveName.
+  ///
+  /// In en, this message translates to:
+  /// **'Save name'**
+  String get settingsSaveName;
+
+  /// No description provided for @settingsSound.
+  ///
+  /// In en, this message translates to:
+  /// **'Sound'**
+  String get settingsSound;
+
+  /// No description provided for @settingsSoundEffects.
+  ///
+  /// In en, this message translates to:
+  /// **'Sound effects'**
+  String get settingsSoundEffects;
+
+  /// No description provided for @settingsSoundEffectsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable or disable the app\'s sounds.'**
+  String get settingsSoundEffectsSubtitle;
+
+  /// No description provided for @settingsSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Session'**
+  String get settingsSession;
+
+  /// No description provided for @settingsSignOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get settingsSignOut;
+
+  /// No description provided for @settingsHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Help'**
+  String get settingsHelp;
+
+  /// No description provided for @settingsLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get settingsLanguage;
+
+  /// No description provided for @settingsLanguageEnglish.
+  ///
+  /// In en, this message translates to:
+  /// **'English'**
+  String get settingsLanguageEnglish;
+
+  /// No description provided for @settingsLanguageSpanish.
+  ///
+  /// In en, this message translates to:
+  /// **'Spanish'**
+  String get settingsLanguageSpanish;
+
+  /// No description provided for @settingsLocalDataNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile data is stored locally on this device.'**
+  String get settingsLocalDataNotice;
+
+  /// No description provided for @profileError.
+  ///
+  /// In en, this message translates to:
+  /// **'Error: {error}'**
+  String profileError(Object error);
+
+  /// No description provided for @profileGuestAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'GUEST ACCOUNT'**
+  String get profileGuestAccount;
+
+  /// No description provided for @profileConnectedAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'CONNECTED ACCOUNT'**
+  String get profileConnectedAccount;
+
+  /// No description provided for @profileSettingsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Name, sound and session'**
+  String get profileSettingsSubtitle;
+
+  /// No description provided for @profileChangeIcon.
+  ///
+  /// In en, this message translates to:
+  /// **'Change icon'**
+  String get profileChangeIcon;
+
+  /// No description provided for @profileChooseAvatar.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose your avatar'**
+  String get profileChooseAvatar;
+
+  /// No description provided for @profileGlobalStatsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'WPM, accuracy and wins'**
+  String get profileGlobalStatsSubtitle;
+
+  /// No description provided for @profileFeedback.
+  ///
+  /// In en, this message translates to:
+  /// **'Feedback'**
+  String get profileFeedback;
+
+  /// No description provided for @profileFeedbackSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Send us your opinion'**
+  String get profileFeedbackSubtitle;
+
+  /// No description provided for @profileDefaultName.
+  ///
+  /// In en, this message translates to:
+  /// **'Player'**
+  String get profileDefaultName;
+
+  /// No description provided for @avatarPickerError.
+  ///
+  /// In en, this message translates to:
+  /// **'Error: {error}'**
+  String avatarPickerError(Object error);
+
+  /// No description provided for @avatarPickerUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Icon updated'**
+  String get avatarPickerUpdated;
+
+  /// No description provided for @globalStatsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Global statistics'**
+  String get globalStatsTitle;
+
+  /// No description provided for @globalStatsError.
+  ///
+  /// In en, this message translates to:
+  /// **'Error: {error}'**
+  String globalStatsError(Object error);
+
+  /// No description provided for @globalStatsTotalGames.
+  ///
+  /// In en, this message translates to:
+  /// **'Total games'**
+  String get globalStatsTotalGames;
+
+  /// No description provided for @globalStatsWins.
+  ///
+  /// In en, this message translates to:
+  /// **'Wins'**
+  String get globalStatsWins;
+
+  /// No description provided for @globalStatsAverageWpm.
+  ///
+  /// In en, this message translates to:
+  /// **'Average WPM'**
+  String get globalStatsAverageWpm;
+
+  /// No description provided for @globalStatsBestWpm.
+  ///
+  /// In en, this message translates to:
+  /// **'Best WPM'**
+  String get globalStatsBestWpm;
+
+  /// No description provided for @globalStatsAverageAccuracy.
+  ///
+  /// In en, this message translates to:
+  /// **'Average accuracy'**
+  String get globalStatsAverageAccuracy;
+
+  /// No description provided for @historyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'HISTORY'**
+  String get historyTitle;
+
+  /// No description provided for @historyError.
+  ///
+  /// In en, this message translates to:
+  /// **'Error: {error}'**
+  String historyError(Object error);
+
+  /// No description provided for @matchCardSprintMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Sprint 60s'**
+  String get matchCardSprintMode;
+
+  /// No description provided for @matchCardDuelMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Duel'**
+  String get matchCardDuelMode;
+
+  /// No description provided for @matchCardDate.
+  ///
+  /// In en, this message translates to:
+  /// **'{day}/{month}/{year} · {hour}:{minute}'**
+  String matchCardDate(
+    Object day,
+    Object hour,
+    Object minute,
+    Object month,
+    Object year,
+  );
+
+  /// No description provided for @matchCardStatWords.
+  ///
+  /// In en, this message translates to:
+  /// **'WORDS'**
+  String get matchCardStatWords;
+
+  /// No description provided for @matchCardStatWpm.
+  ///
+  /// In en, this message translates to:
+  /// **'WPM'**
+  String get matchCardStatWpm;
+
+  /// No description provided for @matchCardStatAcc.
+  ///
+  /// In en, this message translates to:
+  /// **'ACC'**
+  String get matchCardStatAcc;
+
+  /// No description provided for @emptyHistoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'NO MATCHES YET'**
+  String get emptyHistoryTitle;
+
+  /// No description provided for @emptyHistorySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'YOUR MATCHES WILL SHOW UP HERE WHEN YOU FINISH ONE.'**
+  String get emptyHistorySubtitle;
+
+  /// No description provided for @feedbackTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Send feedback'**
+  String get feedbackTitle;
+
+  /// No description provided for @feedbackTitleSending.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending…'**
+  String get feedbackTitleSending;
+
+  /// No description provided for @feedbackHeaderTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'REPORT A PROBLEM'**
+  String get feedbackHeaderTitle;
+
+  /// No description provided for @feedbackHeaderSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'TELL US WHAT HAPPENED AND WE\'LL REVIEW IT'**
+  String get feedbackHeaderSubtitle;
+
+  /// No description provided for @feedbackTypeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'TYPE'**
+  String get feedbackTypeLabel;
+
+  /// No description provided for @feedbackProblemLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'THE PROBLEM'**
+  String get feedbackProblemLabel;
+
+  /// No description provided for @feedbackMessageHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Describe the problem…'**
+  String get feedbackMessageHint;
+
+  /// No description provided for @feedbackReportedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Reported by: {userName}'**
+  String feedbackReportedBy(Object userName);
+
+  /// No description provided for @feedbackFallbackName.
+  ///
+  /// In en, this message translates to:
+  /// **'Player'**
+  String get feedbackFallbackName;
+
+  /// No description provided for @feedbackSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Feedback sent. Thanks!'**
+  String get feedbackSent;
+
+  /// No description provided for @feedbackErrorSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t send feedback. Please try again.'**
+  String get feedbackErrorSubmit;
+
+  /// No description provided for @feedbackCategoryBug.
+  ///
+  /// In en, this message translates to:
+  /// **'Bug'**
+  String get feedbackCategoryBug;
+
+  /// No description provided for @feedbackCategoryIdea.
+  ///
+  /// In en, this message translates to:
+  /// **'Idea'**
+  String get feedbackCategoryIdea;
+
+  /// No description provided for @feedbackCategoryOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get feedbackCategoryOther;
+
+  /// No description provided for @splashTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'TYPE FAST'**
+  String get splashTitle;
+
+  /// No description provided for @splashTagline.
+  ///
+  /// In en, this message translates to:
+  /// **'TYPE. COMPETE. WIN.'**
+  String get splashTagline;
+
+  /// No description provided for @shellTabHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Battle'**
+  String get shellTabHome;
+
+  /// No description provided for @shellTabHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get shellTabHistory;
+
+  /// No description provided for @shellTabProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile'**
+  String get shellTabProfile;
+}
+
+class _AppLocalizationsDelegate
+    extends LocalizationsDelegate<AppLocalizations> {
+  const _AppLocalizationsDelegate();
+
+  @override
+  Future<AppLocalizations> load(Locale locale) {
+    return SynchronousFuture<AppLocalizations>(lookupAppLocalizations(locale));
+  }
+
+  @override
+  bool isSupported(Locale locale) =>
+      <String>['en', 'es'].contains(locale.languageCode);
+
+  @override
+  bool shouldReload(_AppLocalizationsDelegate old) => false;
+}
+
+AppLocalizations lookupAppLocalizations(Locale locale) {
+  // Lookup logic when only language code is specified.
+  switch (locale.languageCode) {
+    case 'en':
+      return AppLocalizationsEn();
+    case 'es':
+      return AppLocalizationsEs();
+  }
+
+  throw FlutterError(
+    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+    'an issue with the localizations generation tool. Please file an issue '
+    'on GitHub with a reproducible sample app and the gen-l10n configuration '
+    'that was used.',
+  );
+}
