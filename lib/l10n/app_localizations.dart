@@ -479,13 +479,13 @@ abstract class AppLocalizations {
   /// No description provided for @matchmakingHomeModeSprintDescription.
   ///
   /// In en, this message translates to:
-  /// **'Type as many words as you can in 60 seconds. Accuracy = Life.'**
+  /// **'Type as many words as you can in 60 seconds.'**
   String get matchmakingHomeModeSprintDescription;
 
   /// No description provided for @matchmakingHomeModeDuelDescription.
   ///
   /// In en, this message translates to:
-  /// **'1v1 translation duel. See the word and type it in the other language. More hits = victory.'**
+  /// **'Translation duel. See the word and type it in the other language.'**
   String get matchmakingHomeModeDuelDescription;
 
   /// No description provided for @roomEntryModeSprintTitle.
@@ -1591,6 +1591,246 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Profile'**
   String get shellTabProfile;
+
+  /// No description provided for @matchmakingHomeModeBastaTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Basta'**
+  String get matchmakingHomeModeBastaTitle;
+
+  /// No description provided for @matchmakingHomeModeBastaDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete each category before time runs out.'**
+  String get matchmakingHomeModeBastaDescription;
+
+  /// No description provided for @roomEntryModeBastaTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Basta'**
+  String get roomEntryModeBastaTitle;
+
+  /// No description provided for @roomEntryModeBastaDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete each category before the clock runs out.'**
+  String get roomEntryModeBastaDescription;
+
+  /// No description provided for @practiceConfigModeBastaTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Basta'**
+  String get practiceConfigModeBastaTitle;
+
+  /// No description provided for @practiceConfigModeBastaDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice writing words for each category, no rival.'**
+  String get practiceConfigModeBastaDescription;
+
+  /// No description provided for @createRoomRoundsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Rounds'**
+  String get createRoomRoundsTitle;
+
+  /// No description provided for @createRoomCategoriesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Categories'**
+  String get createRoomCategoriesTitle;
+
+  /// No description provided for @createRoomCategoryHint.
+  ///
+  /// In en, this message translates to:
+  /// **'New category'**
+  String get createRoomCategoryHint;
+
+  /// No description provided for @createRoomEmptyCategoriesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Add at least one category'**
+  String get createRoomEmptyCategoriesHint;
+
+  /// No description provided for @lobbySettingRounds.
+  ///
+  /// In en, this message translates to:
+  /// **'Rounds'**
+  String get lobbySettingRounds;
+
+  /// No description provided for @lobbySettingCategories.
+  ///
+  /// In en, this message translates to:
+  /// **'Categories'**
+  String get lobbySettingCategories;
+
+  /// No description provided for @bastaLetterTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Round letter'**
+  String get bastaLetterTitle;
+
+  /// No description provided for @bastaLetterLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Letter'**
+  String get bastaLetterLabel;
+
+  /// No description provided for @bastaLetterSpinPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Spin the wheel to pick the letter for everyone'**
+  String get bastaLetterSpinPrompt;
+
+  /// No description provided for @bastaLetterSpin.
+  ///
+  /// In en, this message translates to:
+  /// **'Spin'**
+  String get bastaLetterSpin;
+
+  /// No description provided for @bastaLetterWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the spin…'**
+  String get bastaLetterWaiting;
+
+  /// No description provided for @bastaRoundLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Round {current}/{total}'**
+  String bastaRoundLabel(int current, int total);
+
+  /// No description provided for @bastaGameStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get bastaGameStop;
+
+  /// No description provided for @bastaGameStopHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Ends the round for everyone'**
+  String get bastaGameStopHint;
+
+  /// No description provided for @bastaGameStopIncompleteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete every category to stop'**
+  String get bastaGameStopIncompleteHint;
+
+  /// No description provided for @bastaGameTimer.
+  ///
+  /// In en, this message translates to:
+  /// **'Time'**
+  String get bastaGameTimer;
+
+  /// No description provided for @bastaGameFilledCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{filled}/{total} answered'**
+  String bastaGameFilledCount(Object filled, Object total);
+
+  /// No description provided for @bastaGameNoCategories.
+  ///
+  /// In en, this message translates to:
+  /// **'No categories this round'**
+  String get bastaGameNoCategories;
+
+  /// No description provided for @bastaGameInputHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Type…'**
+  String get bastaGameInputHint;
+
+  /// No description provided for @bastaCorrectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Correction'**
+  String get bastaCorrectionTitle;
+
+  /// No description provided for @bastaCorrectionSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Veto invalid words'**
+  String get bastaCorrectionSubtitle;
+
+  /// No description provided for @bastaCorrectionRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Rejected'**
+  String get bastaCorrectionRejected;
+
+  /// No description provided for @bastaCorrectionFinish.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish correction'**
+  String get bastaCorrectionFinish;
+
+  /// No description provided for @bastaYouLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'You'**
+  String get bastaYouLabel;
+
+  /// No description provided for @bastaResultTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Results'**
+  String get bastaResultTitle;
+
+  /// No description provided for @bastaResultNextRound.
+  ///
+  /// In en, this message translates to:
+  /// **'Next round'**
+  String get bastaResultNextRound;
+
+  /// No description provided for @bastaResultMarkReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark ready'**
+  String get bastaResultMarkReady;
+
+  /// No description provided for @bastaResultReadyDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready!'**
+  String get bastaResultReadyDone;
+
+  /// No description provided for @bastaResultWaitingOthers.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the other players ({done}/{total})'**
+  String bastaResultWaitingOthers(int done, int total);
+
+  /// No description provided for @bastaResultWaitingHost.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the host…'**
+  String get bastaResultWaitingHost;
+
+  /// No description provided for @bastaResultBackHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to menu'**
+  String get bastaResultBackHome;
+
+  /// No description provided for @bastaScorePoints.
+  ///
+  /// In en, this message translates to:
+  /// **'{points} pts'**
+  String bastaScorePoints(Object points);
+
+  /// No description provided for @bastaScoreTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total'**
+  String get bastaScoreTotal;
+
+  /// No description provided for @bastaScoreRound.
+  ///
+  /// In en, this message translates to:
+  /// **'Round'**
+  String get bastaScoreRound;
 }
 
 class _AppLocalizationsDelegate

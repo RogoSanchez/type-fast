@@ -69,8 +69,8 @@
   "matchmakingHomeSelectMode": "SELECT A MODE",
   "matchmakingHomeModeSprintTitle": "Countdown",
   "matchmakingHomeModeDuelTitle": "Translation",
-  "matchmakingHomeModeSprintDescription": "Type as many words as you can in 60 seconds. Accuracy = Life.",
-  "matchmakingHomeModeDuelDescription": "1v1 translation duel. See the word and type it in the other language. More hits = victory.",
+  "matchmakingHomeModeSprintDescription": "Type as many words as you can in 60 seconds.",
+  "matchmakingHomeModeDuelDescription": "Translation duel. See the word and type it in the other language.",
   "roomEntryModeSprintTitle": "Sprint",
   "roomEntryModeDuelTitle": "Duel",
   "roomEntryModeSprintDescription": "Complete as many words as possible in 1 minute.",
@@ -259,5 +259,64 @@
   "splashTagline": "TYPE. COMPETE. WIN.",
   "shellTabHome": "Battle",
   "shellTabHistory": "History",
-  "shellTabProfile": "Profile"
+  "shellTabProfile": "Profile",
+
+  "matchmakingHomeModeBastaTitle": "Basta",
+  "matchmakingHomeModeBastaDescription": "Complete each category before time runs out.",
+  "roomEntryModeBastaTitle": "Basta",
+  "roomEntryModeBastaDescription": "Complete each category before the clock runs out.",
+  "practiceConfigModeBastaTitle": "Basta",
+  "practiceConfigModeBastaDescription": "Practice writing words for each category, no rival.",
+
+  "createRoomRoundsTitle": "Rounds",
+  "createRoomCategoriesTitle": "Categories",
+  "createRoomCategoryHint": "New category",
+  "createRoomEmptyCategoriesHint": "Add at least one category",
+  "lobbySettingRounds": "Rounds",
+  "lobbySettingCategories": "Categories",
+
+"bastaLetterTitle": "Round letter",
+  "bastaLetterLabel": "Letter",
+  "bastaLetterSpinPrompt": "Spin the wheel to pick the letter for everyone",
+  "bastaLetterSpin": "Spin",
+  "bastaLetterWaiting": "Waiting for the spin…",
+
+  "bastaRoundLabel": "Round {current}/{total}",
+  "@bastaRoundLabel": {
+    "placeholders": {
+      "current": {"type": "int"},
+      "total": {"type": "int"}
+    }
+  },
+
+  "bastaGameStop": "Stop",
+  "bastaGameStopHint": "Ends the round for everyone",
+  "bastaGameStopIncompleteHint": "Complete every category to stop",
+  "bastaGameTimer": "Time",
+  "bastaGameFilledCount": "{filled}/{total} answered",
+  "bastaGameNoCategories": "No categories this round",
+  "bastaGameInputHint": "Type…",
+
+  "bastaCorrectionTitle": "Correction",
+  "bastaCorrectionSubtitle": "Veto invalid words",
+  "bastaCorrectionRejected": "Rejected",
+  "bastaCorrectionFinish": "Finish correction",
+  "bastaYouLabel": "You",
+
+  "bastaResultTitle": "Results",
+  "bastaResultNextRound": "Next round",
+  "bastaResultMarkReady": "Mark ready",
+  "bastaResultReadyDone": "Ready!",
+  "bastaResultWaitingOthers": "Waiting for the other players ({done}/{total})",
+  "@bastaResultWaitingOthers": {
+    "placeholders": {
+      "done": {"type": "int"},
+      "total": {"type": "int"}
+    }
+  },
+  "bastaResultWaitingHost": "Waiting for the host…",
+  "bastaResultBackHome": "Back to menu",
+  "bastaScorePoints": "{points} pts",
+  "bastaScoreTotal": "Total",
+  "bastaScoreRound": "Round"
 }

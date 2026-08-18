@@ -208,11 +208,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get matchmakingHomeModeSprintDescription =>
-      'Type as many words as you can in 60 seconds. Accuracy = Life.';
+      'Type as many words as you can in 60 seconds.';
 
   @override
   String get matchmakingHomeModeDuelDescription =>
-      '1v1 translation duel. See the word and type it in the other language. More hits = victory.';
+      'Translation duel. See the word and type it in the other language.';
 
   @override
   String get roomEntryModeSprintTitle => 'Sprint';
@@ -820,4 +820,136 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get shellTabProfile => 'Profile';
+
+  @override
+  String get matchmakingHomeModeBastaTitle => 'Basta';
+
+  @override
+  String get matchmakingHomeModeBastaDescription =>
+      'Complete each category before time runs out.';
+
+  @override
+  String get roomEntryModeBastaTitle => 'Basta';
+
+  @override
+  String get roomEntryModeBastaDescription =>
+      'Complete each category before the clock runs out.';
+
+  @override
+  String get practiceConfigModeBastaTitle => 'Basta';
+
+  @override
+  String get practiceConfigModeBastaDescription =>
+      'Practice writing words for each category, no rival.';
+
+  @override
+  String get createRoomRoundsTitle => 'Rounds';
+
+  @override
+  String get createRoomCategoriesTitle => 'Categories';
+
+  @override
+  String get createRoomCategoryHint => 'New category';
+
+  @override
+  String get createRoomEmptyCategoriesHint => 'Add at least one category';
+
+  @override
+  String get lobbySettingRounds => 'Rounds';
+
+  @override
+  String get lobbySettingCategories => 'Categories';
+
+  @override
+  String get bastaLetterTitle => 'Round letter';
+
+  @override
+  String get bastaLetterLabel => 'Letter';
+
+  @override
+  String get bastaLetterSpinPrompt =>
+      'Spin the wheel to pick the letter for everyone';
+
+  @override
+  String get bastaLetterSpin => 'Spin';
+
+  @override
+  String get bastaLetterWaiting => 'Waiting for the spin…';
+
+  @override
+  String bastaRoundLabel(int current, int total) {
+    return 'Round $current/$total';
+  }
+
+  @override
+  String get bastaGameStop => 'Stop';
+
+  @override
+  String get bastaGameStopHint => 'Ends the round for everyone';
+
+  @override
+  String get bastaGameStopIncompleteHint => 'Complete every category to stop';
+
+  @override
+  String get bastaGameTimer => 'Time';
+
+  @override
+  String bastaGameFilledCount(Object filled, Object total) {
+    return '$filled/$total answered';
+  }
+
+  @override
+  String get bastaGameNoCategories => 'No categories this round';
+
+  @override
+  String get bastaGameInputHint => 'Type…';
+
+  @override
+  String get bastaCorrectionTitle => 'Correction';
+
+  @override
+  String get bastaCorrectionSubtitle => 'Veto invalid words';
+
+  @override
+  String get bastaCorrectionRejected => 'Rejected';
+
+  @override
+  String get bastaCorrectionFinish => 'Finish correction';
+
+  @override
+  String get bastaYouLabel => 'You';
+
+  @override
+  String get bastaResultTitle => 'Results';
+
+  @override
+  String get bastaResultNextRound => 'Next round';
+
+  @override
+  String get bastaResultMarkReady => 'Mark ready';
+
+  @override
+  String get bastaResultReadyDone => 'Ready!';
+
+  @override
+  String bastaResultWaitingOthers(int done, int total) {
+    return 'Waiting for the other players ($done/$total)';
+  }
+
+  @override
+  String get bastaResultWaitingHost => 'Waiting for the host…';
+
+  @override
+  String get bastaResultBackHome => 'Back to menu';
+
+  @override
+  String bastaScorePoints(Object points) {
+    return '$points pts';
+  }
+
+  @override
+  String get bastaScoreTotal => 'Total';
+
+  @override
+  String get bastaScoreRound => 'Round';
 }
