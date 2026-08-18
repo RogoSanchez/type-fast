@@ -22,22 +22,31 @@ class _ModeCardState extends State<ModeCard> {
   GameMode get mode => widget.mode;
 
   bool get _isDuel => mode == GameMode.duel;
+  bool get _isBasta => mode == GameMode.basta;
 
-  Color get _accent => _isDuel ? AppColors.error : AppColors.primary;
+  Color get _accent => _isDuel
+      ? AppColors.error
+      : (_isBasta ? AppColors.tertiary : AppColors.primary);
 
-  Color get _boxColor =>
-      _isDuel ? AppColors.errorContainer : AppColors.primaryContainer;
+  Color get _boxColor => _isDuel
+      ? AppColors.errorContainer
+      : (_isBasta ? AppColors.tertiaryContainer : AppColors.primaryContainer);
 
-  Color get _boxText =>
-      _isDuel ? AppColors.onErrorContainer : AppColors.onPrimaryContainer;
+  Color get _boxText => _isDuel
+      ? AppColors.onErrorContainer
+      : (_isBasta ? AppColors.onTertiaryContainer : AppColors.onPrimaryContainer);
 
-  String _title(BuildContext context) => _isDuel
-      ? context.l10n.matchmakingHomeModeDuelTitle
-      : context.l10n.matchmakingHomeModeSprintTitle;
+  String _title(BuildContext context) => switch (mode) {
+        GameMode.duel => context.l10n.matchmakingHomeModeDuelTitle,
+        GameMode.basta => context.l10n.matchmakingHomeModeBastaTitle,
+        GameMode.sprint => context.l10n.matchmakingHomeModeSprintTitle,
+      };
 
-  String _description(BuildContext context) => _isDuel
-      ? context.l10n.matchmakingHomeModeDuelDescription
-      : context.l10n.matchmakingHomeModeSprintDescription;
+  String _description(BuildContext context) => switch (mode) {
+        GameMode.duel => context.l10n.matchmakingHomeModeDuelDescription,
+        GameMode.basta => context.l10n.matchmakingHomeModeBastaDescription,
+        GameMode.sprint => context.l10n.matchmakingHomeModeSprintDescription,
+      };
 
   @override
   Widget build(BuildContext context) {
@@ -76,7 +85,9 @@ class _ModeCardState extends State<ModeCard> {
               offset: 4,
               alignment: Alignment.center,
               child: Icon(
-                _isDuel ? Icons.sports_kabaddi : Icons.timer,
+                _isDuel
+                    ? Icons.sports_kabaddi
+                    : (_isBasta ? Icons.category_outlined : Icons.timer),
                 size: 40,
                 color: _boxText,
               ),

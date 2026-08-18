@@ -84,9 +84,37 @@ abstract interface class MatchRepository {
     required String word,
   });
 
-  /// Fija la letra de la ronda actual de basta (la ruleta la decide):
-  /// `letter` en el nodo de la partida. La letra llega en mayúscula.
+  /// Fija la letra de la ronda actual de basta (la ruleta la decide) y
+  /// arranca la fase de juego: escribe `letter` y `roundPhase='playing'` en el
+  /// nodo de la partida. La letra llega en mayúscula.
   Future<void> setBastaLetter(String matchId, String letter);
+
+  /// Publica la semilla de la ruleta de basta (`letterSeed`) junto con el
+  /// instante de arranque de la animación en tiempo de SERVIDOR ([startAt],
+  /// ms epoch) para que TODOS los dispositivos reproduzcan la MISMA animación,
+  /// aterricen en la misma letra y arranquen a la vez. NO cambia la fase (el
+  /// nodo sigue en 'letter' hasta que el host fija la letra).
+  Future<void> setBastaLetterSeed(
+    String matchId,
+    int seed, {
+    required int startAt,
+  });
+
+  /// Hora actual en tiempo de SERVIDOR (ms epoch), sin depender del reloj
+  /// local del dispositivo (evita desfases al sincronizar la ruleta entre
+  /// dispositivos).
+  Future<int> serverTimeMillis();
+
+  /// Calcula y cachea el offset servidor-reloj local para que
+  /// [serverTimeMillis] sea instantánea en el momento de la ruleta. No-op si
+  /// ya está calculado.
+  Future<void> prewarmServerTime();
+
+  /// Escribe la fase COMPARTIDA de la ronda en el nodo (`roundPhase`):
+  /// 'correcting' (quien detiene el reloj, fin GLOBAL de ronda) o 'results'
+  /// (el host cierra la corrección). El resto de clientes la detecta por el
+  /// stream y avanza en bloque.
+  Future<void> setBastaPhase(String matchId, String roundPhase);
 
   /// Registra un veto sobre la palabra de [ownerId]: la escribe [targetUserId]
   /// como votante en `vetoes/{ownerId}/{category}/{word}/{targetUserId} = true`.
@@ -96,6 +124,58 @@ abstract interface class MatchRepository {
     required String category,
     required String word,
     required String targetUserId,
+  });
+
+  /// Quita un veto de [targetUserId] sobre la palabra de [ownerId]: elimina el
+  /// nodo `vetoes/{ownerId}/{category}/{word}/{targetUserId}`.
+  Future<void> unvetoWord(
+    String matchId, {
+    required String ownerId,
+    required String category,
+    required String word,
+    required String targetUserId,
+  });
+
+  /// Persiste el mapa COMPLETO de puntos ACUMULADOS por jugador
+  /// (`scores` en el nodo del match). Autoritativo: solo el host lo escribe al
+  /// cerrar cada corrección ([scores] va acumulando rondas).
+  Future<void> commitBastaScores(
+    String matchId, {
+    required Map<String, int> scores,
+  });
+
+  /// El host avanza a la siguiente ronda de basta: escribe `currentRound`,
+  /// `roundPhase='letter'`, `letter=''` y BORRA el round-local de la ronda
+  /// anterior ([answers], [vetoes], [corrected] y [ready] del podio).
+  Future<void> nextBastaRound(
+    String matchId, {
+    required int currentRound,
+  });
+
+  /// Marca que el jugador [userId] TERMINÓ su corrección de la ronda
+  /// (`corrected/{userId} = true`): a partir de ahí pasa a su podio sin
+  /// esperar al host. Lo escribe CUALQUIER jugador al terminar de vetar.
+  Future<void> setBastaCorrected(
+    String matchId, {
+    required String userId,
+  });
+
+  /// Marca "Listo" a [userId] en el podio de la ronda (`ready/{userId} =
+  /// true`): terminó de ver los resultados. Cuando TODOS los demás jugadores
+  /// lo marcan, el host puede avanzar de ronda o cerrar la partida.
+  Future<void> setBastaReady(
+    String matchId, {
+    required String userId,
+  });
+
+  /// Cierra la PARTIDA completa de basta (última ronda): escribe
+  /// `roundPhase='results'`, `scores` (finales), `status='finished'`,
+  /// `winnerId` y `finishedAt`, y elimina la sala asociada si hay [roomId].
+  Future<void> finishBastaMatch(
+    String matchId, {
+    String? roomId,
+    required String winnerId,
+    required Map<String, int> finalScores,
   });
 
   /// Actualiza el progreso de un jugador en la partida.

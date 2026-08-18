@@ -40,6 +40,8 @@ class _PracticeConfigScreenState extends ConsumerState<PracticeConfigScreen> {
 
   bool get _isDuel => _mode == GameMode.duel;
 
+  bool get _isBasta => _mode == GameMode.basta;
+
   Color get _accent =>
       _isDuel ? AppColors.secondary : AppColors.primaryContainer;
 
@@ -85,12 +87,16 @@ class _PracticeConfigScreenState extends ConsumerState<PracticeConfigScreen> {
                 const SizedBox(height: 8),
                 NeoModeHeader(
                   isDuel: _isDuel,
-                  title: _isDuel
-                      ? context.l10n.practiceConfigModeDuelTitle
-                      : context.l10n.practiceConfigModeSprintTitle,
-                  description: _isDuel
-                      ? context.l10n.practiceConfigModeDuelDescription
-                      : context.l10n.practiceConfigModeSprintDescription,
+                  title: _isBasta
+                      ? context.l10n.practiceConfigModeBastaTitle
+                      : (_isDuel
+                          ? context.l10n.practiceConfigModeDuelTitle
+                          : context.l10n.practiceConfigModeSprintTitle),
+                  description: _isBasta
+                      ? context.l10n.practiceConfigModeBastaDescription
+                      : (_isDuel
+                          ? context.l10n.practiceConfigModeDuelDescription
+                          : context.l10n.practiceConfigModeSprintDescription),
                 ),
                 const SizedBox(height: 20),
                 SettingBox(

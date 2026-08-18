@@ -135,6 +135,10 @@ class SprintController extends StateNotifier<SprintState> {
     final userId = _ref.read(currentUserProvider).value?.id;
     if (userId == null) return;
 
+    // Este controlador SOLO maneja la variante sellada de sprint: cualquier
+    // otro modo (duel/basta) no puede arrancar aquí.
+    if (match is! SprintMatch) return;
+
     // Nunca iniciar sobre una partida ya terminada.
     if (match.isFinished) return;
 

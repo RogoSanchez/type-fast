@@ -50,17 +50,34 @@ class _CreateRoomScreenState extends ConsumerState<CreateRoomScreen> {
   String _category = ''; // '' = todas las categorías
   List<String> _categories = const [];
 
+  /// Configuración del modo basta.
+  int _rounds = 5;
+  final TextEditingController _newCategoryCtrl = TextEditingController();
+
+  /// Categorías por defecto del modo basta (el host las puede editar/quitar).
+  /// Son datos de la ronda (igual que las categorías del diccionario), no se
+  /// traducen por pantalla.
+  static const _defaultBastaCategories = [
+    'Animal',
+    'País o ciudad',
+    'Comida',
+    'Nombre',
+  ];
+
   bool _loadingSettings = false;
 
   bool get _isEditing => widget.editingRoomId != null;
 
-  /// En modo edición el modo se conoce al precargar la sala; usamos la room.
-  GameMode get _mode => widget.mode ?? GameMode.sprint;
+  /// En modo edición el modo se conoce al precargar la sala; usamos la room
+  /// recién cargada (la ruta `/lobby/:roomId/edit` no pasa `mode`).
+  GameMode _loadedMode = GameMode.sprint;
+  GameMode get _mode => widget.mode ?? _loadedMode;
 
   bool get _isDuel => _mode == GameMode.duel;
+  bool get _isBasta => _mode == GameMode.basta;
 
   Color get _accent =>
-      _isDuel ? AppColors.secondary : AppColors.primaryContainer;
+      _isDuel ? AppColors.secondary : _isBasta ? AppColors.idle: AppColors.primaryContainer;
 
   Color get _accentForeground =>
       _isDuel ? AppColors.onSecondary : AppColors.onPrimaryContainer;
@@ -75,6 +92,9 @@ class _CreateRoomScreenState extends ConsumerState<CreateRoomScreen> {
     } else if (_isDuel) {
       // Carga las categorías disponibles del diccionario de forma dinámica.
       _loadCategories(_direction);
+    } else if (_isBasta) {
+      // Categorías por defecto editables por el host.
+      _categories = List.of(_defaultBastaCategories);
     }
 
     ref.listenManual<RoomState>(roomControllerProvider, (prev, next) {
@@ -103,13 +123,23 @@ class _CreateRoomScreenState extends ConsumerState<CreateRoomScreen> {
 
       setState(() {
         _loadingSettings = false;
+        _loadedMode = room.mode;
         _timerSeconds = _nearestTimerOption(room.timerSeconds);
         _maxPlayers = room.maxPlayers;
         _visibility = room.visibility;
         _direction = room.direction;
         _category = room.category;
+        if (room.mode == GameMode.basta) {
+          _rounds = room.rounds;
+          _categories = room.categories.isNotEmpty
+              ? List.of(room.categories)
+              : List.of(_defaultBastaCategories);
+        }
       });
-      _loadCategories(room.direction);
+      // Las categorías del diccionario solo aplican al modo duelo.
+      if (room.mode != GameMode.basta) {
+        _loadCategories(room.direction);
+      }
     });
   }
 
@@ -129,6 +159,167 @@ class _CreateRoomScreenState extends ConsumerState<CreateRoomScreen> {
         (a, b) => (a - duration).abs() <= (b - duration).abs() ? a : b,
       );
 
+  /// Añade la categoría escrita al editor de basta (si no es vacía ni duplicada).
+  void _addCategory() {
+    final name = _newCategoryCtrl.text.trim();
+    if (name.isEmpty || _categories.contains(name)) return;
+    setState(() {
+      _categories = [..._categories, name];
+      _newCategoryCtrl.clear();
+    });
+  }
+
+  /// Quita una categoría del editor de basta.
+  void _removeCategory(String category) {
+    setState(() {
+      _categories = _categories.where((c) => c != category).toList();
+    });
+  }
+
+  /// Editor dinámico de categorías del modo basta: cada categoría se muestra
+  /// con un botón "−" para quitarla, y un campo con botón "+" permite añadir
+  /// categorías personalizadas.
+  Widget _buildBastaCategoryEditor() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final category in _categories)
+          Container(
+            margin: const EdgeInsets.only(bottom: 8),
+            padding: const EdgeInsets.only(left: 12, top: 6, bottom: 6, right: 6),
+            decoration: BoxDecoration(
+              color: AppColors.surfaceContainerLow,
+              border: Border.all(color: AppColors.stroke, width: 2),
+            ),
+            child: Row(
+              children: [
+                Icon(Icons.tag, size: 16, color: _accent),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    category.toUpperCase(),
+                    style: const TextStyle(
+                      fontFamily: 'JetBrains Mono',
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.5,
+                      color: AppColors.onSurface,
+                    ),
+                  ),
+                ),
+                GestureDetector(
+                  onTap: () => _removeCategory(category),
+                  child: Container(
+                    width: 26,
+                    height: 26,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: _accent,
+                      border: Border.all(color: AppColors.stroke, width: 2),
+                    ),
+                    child: Icon(Icons.remove, size: 16, color: _accentForeground),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        if (_categories.isEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Text(
+              context.l10n.createRoomEmptyCategoriesHint,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontFamily: 'JetBrains Mono',
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                letterSpacing: 1,
+                color: AppColors.onSurfaceVariant,
+              ),
+            ),
+          ),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Expanded(
+              child: TextField(
+                controller: _newCategoryCtrl,
+                textInputAction: TextInputAction.done,
+                onSubmitted: (_) => _addCategory(),
+                style: const TextStyle(
+                  fontFamily: 'JetBrains Mono',
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.onSurface,
+                ),
+                decoration: InputDecoration(
+                  hintText: context.l10n.createRoomCategoryHint,
+                  hintStyle: const TextStyle(
+                    fontFamily: 'JetBrains Mono',
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.outline,
+                  ),
+                  filled: true,
+                  fillColor: AppColors.surfaceContainerLow,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 14,
+                  ),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.zero,
+                    borderSide: const BorderSide(
+                      color: AppColors.stroke,
+                      width: 2,
+                    ),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.zero,
+                    borderSide: const BorderSide(
+                      color: AppColors.stroke,
+                      width: 2,
+                    ),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.zero,
+                    borderSide: BorderSide(color: _accent, width: 3),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            GestureDetector(
+              onTap: _addCategory,
+              child: Container(
+                width: 48,
+                height: 48,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: _accent,
+                  border: Border.all(color: AppColors.stroke, width: 3),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: AppColors.shadow,
+                      offset: Offset(3, 3),
+                      blurRadius: 0,
+                    ),
+                  ],
+                ),
+                child: Icon(Icons.add, size: 24, color: _accentForeground),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  @override
+  void dispose() {
+    _newCategoryCtrl.dispose();
+    super.dispose();
+  }
+
   Future<void> _createRoom() async {
     await ref.read(roomControllerProvider.notifier).createRoom(
           _mode,
@@ -137,6 +328,9 @@ class _CreateRoomScreenState extends ConsumerState<CreateRoomScreen> {
           visibility: _visibility,
           direction: _isDuel ? _direction : null,
           category: _isDuel ? _category : null,
+          rounds: _isBasta ? _rounds : null,
+          categories:
+              (_isBasta && _categories.isNotEmpty) ? _categories : null,
         );
   }
 
@@ -147,6 +341,9 @@ class _CreateRoomScreenState extends ConsumerState<CreateRoomScreen> {
           visibility: _visibility,
           direction: _isDuel ? _direction : null,
           category: _isDuel ? _category : null,
+          rounds: _isBasta ? _rounds : null,
+          categories:
+              (_isBasta && _categories.isNotEmpty) ? _categories : null,
         );
     if (mounted) context.go('/lobby/${widget.editingRoomId}');
   }
@@ -234,6 +431,34 @@ class _CreateRoomScreenState extends ConsumerState<CreateRoomScreen> {
                   onSelected: (v) => setState(() => _timerSeconds = v),
                 ),
               ),
+              if (_isBasta) ...[
+                const SizedBox(height: 16),
+                SettingBox(
+                  accent: _accent,
+                  accentForeground: _accentForeground,
+                  icon: Icons.repeat,
+                  title: context.l10n.createRoomRoundsTitle,
+                  child: OptionRow<int>(
+                    accent: _accent,
+                    accentForeground: _accentForeground,
+                    options: const [
+                      OptionData(value: 3, label: '3'),
+                      OptionData(value: 5, label: '5'),
+                      OptionData(value: 10, label: '10'),
+                    ],
+                    selected: _rounds,
+                    onSelected: (v) => setState(() => _rounds = v),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                SettingBox(
+                  accent: _accent,
+                  accentForeground: _accentForeground,
+                  icon: Icons.category_outlined,
+                  title: context.l10n.createRoomCategoriesTitle,
+                  child: _buildBastaCategoryEditor(),
+                ),
+              ],
               if (_isDuel) ...[
                 const SizedBox(height: 16),
                 SettingBox(

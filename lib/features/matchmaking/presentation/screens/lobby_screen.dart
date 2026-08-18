@@ -40,22 +40,27 @@ class LobbyScreen extends ConsumerStatefulWidget {
 }
 
 class _LobbyScreenState extends ConsumerState<LobbyScreen> {
+  // '—' es un símbolo, no requiere traducción.
+  static const _kBastaEmptyCategories = '—';
+
   /// Evita navegar a la partida más de una vez: el stream de la sala sigue
   /// emitiendo con el mismo `matchId` mientras la sala existe.
   bool _navigatedToGame = false;
 
-  /// Navega a `/sprint` o `/duel` en cuanto la sala tiene un `matchId`
-  /// (el host pulsó "Iniciar partida" y el repositorio creó el match).
+  /// Navega a `/sprint`, `/duel` o `/basta` en cuanto la sala tiene un
+  /// `matchId` (el host pulsó "Iniciar partida" y el repositorio creó el
+  /// match).
   void _maybeGoToGame(Room? room) {
     final matchId = room?.matchId;
     if (matchId == null || _navigatedToGame || !mounted) return;
     _navigatedToGame = true;
 
     final isDuel = room!.mode == GameMode.duel;
+    final isBasta = room.mode == GameMode.basta;
 
     Future.microtask(() {
       if (!mounted) return;
-      context.go(isDuel ? '/duel' : '/sprint');
+      context.go(isDuel ? '/duel' : isBasta ? '/basta' : '/sprint');
     });
   }
 
@@ -387,6 +392,20 @@ class _LobbyScreenState extends ConsumerState<LobbyScreen> {
               value: room.category.isEmpty
                   ? context.l10n.lobbyCategoryAll
                   : TranslationDictionary.categoryLabel(room.category),
+            ),
+          ],
+          if (room.mode == GameMode.basta) ...[
+            SettingsRow(
+              icon: Icons.repeat,
+              label: context.l10n.lobbySettingRounds,
+              value: '${room.rounds}',
+            ),
+            SettingsRow(
+              icon: Icons.category_outlined,
+              label: context.l10n.lobbySettingCategories,
+              value: room.categories.isEmpty
+                  ? _kBastaEmptyCategories
+                  : '${room.categories.length}',
             ),
           ],
           SettingsRow(

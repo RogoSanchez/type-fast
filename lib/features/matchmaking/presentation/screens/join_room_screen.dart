@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/widgets/neo_box.dart';
 import '../../../../core/widgets/neo_button.dart';
 import '../../../../l10n/l10n.dart';
 import '../../application/room_controller.dart';
@@ -34,8 +33,8 @@ class _JoinRoomScreenState extends ConsumerState<JoinRoomScreen> {
 
   bool get _isDuel => _mode == GameMode.duel;
 
-  Color get _accent =>
-      _isDuel ? AppColors.secondary : AppColors.primaryContainer;
+ Color get _accent =>
+      _isDuel ? AppColors.secondary : _mode == GameMode.basta ? AppColors.idle: AppColors.primaryContainer;
 
   Color get _accentForeground =>
       _isDuel ? AppColors.onSecondary : AppColors.onPrimaryContainer;
@@ -92,15 +91,17 @@ class _JoinRoomScreenState extends ConsumerState<JoinRoomScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              NeoModeHeader(
-                isDuel: _isDuel,
-                title: _isDuel
-                    ? context.l10n.joinRoomModeDuelTitle
-                    : context.l10n.joinRoomModeSprintTitle,
-                description: _isDuel
-                    ? context.l10n.joinRoomModeDuelDescription
-                    : context.l10n.joinRoomModeSprintDescription,
-              ),
+              // NeoModeHeader(
+              //   isDuel: _isDuel,
+              //   title: _isDuel
+              //       ? context.l10n.joinRoomModeDuelTitle :
+              //       _mode == GameMode.basta  ? context.l10n.roomEntryModeBastaTitle 
+              //       : context.l10n.joinRoomModeSprintTitle,
+              //   description: _isDuel
+              //       ? context.l10n.joinRoomModeDuelDescription :
+              //       _mode == GameMode.basta  ? context.l10n.roomEntryModeBastaDescription
+              //       : context.l10n.joinRoomModeSprintDescription,
+              // ),
               const SizedBox(height: 20),
               CodeBox(
                 controller: _codeController,
@@ -146,7 +147,8 @@ class _JoinRoomScreenState extends ConsumerState<JoinRoomScreen> {
                   const Spacer(),
                   Text(
                     _isDuel
-                        ? context.l10n.joinRoomModeDuelTag
+                        ? context.l10n.joinRoomModeDuelTag :
+                        _mode == GameMode.basta  ? context.l10n.roomEntryModeBastaTitle
                         : context.l10n.joinRoomModeSprintTag,
                     style: TextStyle(
                       fontFamily: 'JetBrains Mono',

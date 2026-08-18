@@ -21,16 +21,21 @@ class RoomEntryScreen extends StatelessWidget {
   GameMode get _mode => mode ?? GameMode.sprint;
 
   bool get _isDuel => _mode == GameMode.duel;
+  bool get _isBasta => _mode == GameMode.basta;
 
-  Color get _accent => _isDuel ? AppColors.secondary : AppColors.primaryContainer;
+  Color get _accent => _isDuel ? AppColors.secondary: _isBasta ? AppColors.idle : AppColors.primaryContainer;
 
-  String _modeTitle(BuildContext context) => _isDuel
-      ? context.l10n.roomEntryModeDuelTitle
-      : context.l10n.roomEntryModeSprintTitle;
+  String _modeTitle(BuildContext context) => switch (_mode) {
+        GameMode.duel => context.l10n.roomEntryModeDuelTitle,
+        GameMode.basta => context.l10n.roomEntryModeBastaTitle,
+        GameMode.sprint => context.l10n.roomEntryModeSprintTitle,
+      };
 
-  String _modeDescription(BuildContext context) => _isDuel
-      ? context.l10n.roomEntryModeDuelDescription
-      : context.l10n.roomEntryModeSprintDescription;
+  String _modeDescription(BuildContext context) => switch (_mode) {
+        GameMode.duel => context.l10n.roomEntryModeDuelDescription,
+        GameMode.basta => context.l10n.roomEntryModeBastaDescription,
+        GameMode.sprint => context.l10n.roomEntryModeSprintDescription,
+      };
 
   @override
   Widget build(BuildContext context) {
@@ -66,7 +71,11 @@ class RoomEntryScreen extends StatelessWidget {
                             offset: 4,
                             alignment: Alignment.center,
                             child: Icon(
-                              _isDuel ? Icons.sports_kabaddi : Icons.timer,
+                              _isDuel
+                                  ? Icons.sports_kabaddi
+                                  : (_isBasta
+                                      ? Icons.category_outlined
+                                      : Icons.timer),
                               size: 48,
                               color: _isDuel ? AppColors.onSecondary : AppColors.onPrimaryContainer,
                             ),
@@ -100,7 +109,7 @@ class RoomEntryScreen extends StatelessWidget {
                       label: context.l10n.roomEntryCreateRoom,
                       icon: Icons.add,
                       expand: true,
-                      backgroundColor:_isDuel ? AppColors.onSecondary : AppColors.primaryContainer ,
+                      backgroundColor:_isDuel ? AppColors.onSecondary : _isBasta ? AppColors.idle : AppColors.primaryContainer ,
                       foregroundColor: _isDuel ? AppColors.onSurface : AppColors.bg,
                       onPressed: () => context.push('/room-entry/create', extra: _mode),
                     ),

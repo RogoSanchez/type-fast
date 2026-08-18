@@ -22,6 +22,10 @@ abstract interface class RoomRepository {
     // se ignora en sprint.
     String? dictDirection,
     String? category,
+    // Configuración del modo basta (número de rondas + categorías de la
+    // ronda); se ignora en duel y sprint.
+    int? rounds,
+    List<String>? categories,
   });
 
   /// Busca una sala por su `code` de 4 caracteres y se une a ella de forma
@@ -73,6 +77,10 @@ abstract interface class RoomRepository {
     // se ignora en sprint.
     String? dictDirection,
     String? category,
+    // Configuración del modo basta (número de rondas + categorías de la
+    // ronda); se ignora en duel y sprint.
+    int? rounds,
+    List<String>? categories,
   });
 
   /// El host inicia la partida: valida `host == auth`, todos `ready`, mínimo
