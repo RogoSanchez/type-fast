@@ -46,7 +46,8 @@ void main() {
       expect(match.matchId, 'm1');
       expect(match.mode, GameMode.sprint);
       expect(match.isPlaying, isTrue);
-      expect(match.wordList, isEmpty);
+      // La variante del modo sprint expone `wordList` (default vacío).
+      expect((match as SprintMatch).wordList, isEmpty);
       expect(match.players, isEmpty);
     });
 
@@ -84,12 +85,13 @@ void main() {
         ],
       };
       final cleaned = FirebaseMatchRepository.deepStringMap(raw as Map);
-      final match = Match.fromJson(cleaned)
-          .copyWith(matchId: 'm5');
-      expect(match.rounds, hasLength(1));
-      expect(match.rounds.first.prompt, 'casa');
-      expect(match.rounds.first.answers, ['house', 'home']);
-      expect(match.rounds.first.accepts('HOME'), isTrue);
+      final match = Match.fromJson(cleaned).copyWith(matchId: 'm5');
+      // El discriminador 'duel' reconstruye la variante DuelMatch.
+      final duel = match as DuelMatch;
+      expect(duel.rounds, hasLength(1));
+      expect(duel.rounds.first.prompt, 'casa');
+      expect(duel.rounds.first.answers, ['house', 'home']);
+      expect(duel.rounds.first.accepts('HOME'), isTrue);
     });
 
     test('copyWith mantiene matchId al cambiar status', () {
@@ -100,7 +102,7 @@ void main() {
     });
 
     test('round-trip json con rondas de traducción y dirección', () {
-      final match = Match(
+      final match = Match.duel(
         matchId: 'm4',
         mode: GameMode.duel,
         dictDirection: 'en-es',
@@ -116,14 +118,16 @@ void main() {
       final restored = Match.fromJson(
         jsonDecode(jsonEncode(match.toJson())) as Map<String, dynamic>,
       );
-      expect(restored.mode, GameMode.duel);
-      expect(restored.dictDirection, 'en-es');
-      expect(restored.direction.label, 'EN → ES');
-      expect(restored.rounds.length, 1);
-      expect(restored.rounds.first.prompt, 'run');
-      expect(restored.rounds.first.answers, ['correr', 'correr rápido']);
-      expect(restored.rounds.first.accepts('CORRER'), isTrue);
-      expect(restored.rounds.first.accepts('saltar'), isFalse);
+      // `Match.fromJson` despacha por `mode` y restaura la variante duelo.
+      final duel = restored as DuelMatch;
+      expect(duel.mode, GameMode.duel);
+      expect(duel.dictDirection, 'en-es');
+      expect(duel.direction.label, 'EN → ES');
+      expect(duel.rounds.length, 1);
+      expect(duel.rounds.first.prompt, 'run');
+      expect(duel.rounds.first.answers, ['correr', 'correr rápido']);
+      expect(duel.rounds.first.accepts('CORRER'), isTrue);
+      expect(duel.rounds.first.accepts('saltar'), isFalse);
     });
   });
 

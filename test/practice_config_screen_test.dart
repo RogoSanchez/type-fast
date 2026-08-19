@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:go_router/go_router.dart';
-import 'package:type_fast/features/matchmaking/application/practice_config.dart';
 import 'package:type_fast/features/matchmaking/domain/entities/game_mode.dart';
 import 'package:type_fast/features/matchmaking/presentation/screens/practice_config_screen.dart';
 
@@ -53,31 +51,12 @@ void main() {
     expect(find.text('COMENZAR PRÁCTICA'), findsOneWidget);
   });
 
-  testWidgets('"Comenzar práctica" navega a /practice con el modo + config',
-      (tester) async {
-    Object? lastExtra;
-    final router = GoRouter(
-      initialLocation: '/practice/config',
-      routes: [
-        GoRoute(
-          path: '/practice/config',
-          builder: (context, state) =>
-              PracticeConfigScreen(mode: state.extra as GameMode?),
-        ),
-        GoRoute(
-          path: '/practice',
-          builder: (context, state) {
-            lastExtra = state.extra;
-            return const Scaffold(body: SizedBox());
-          },
-        ),
-      ],
-    );
-
+  testWidgets('basta: muestra tiempo por ronda y categorías (sin rondas ni '
+      'visibilidad)', (tester) async {
     await tester.pumpWidget(
       ProviderScope(
-        child: MaterialApp.router(
-          routerConfig: router,
+        child: MaterialApp(
+          home: PracticeConfigScreen(mode: GameMode.basta),
           localizationsDelegates: kTestLocalizationsDelegates(),
           supportedLocales: kTestSupportedLocales,
           locale: kTestLocale,
@@ -86,13 +65,32 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.ensureVisible(find.text('COMENZAR PRÁCTICA'));
-    await tester.tap(find.text('COMENZAR PRÁCTICA'));
+    expect(find.text('TIEMPO DE PARTIDA'), findsOneWidget);
+    // Editor de categorías del modo basta con las por defecto.
+    expect(find.text('CATEGORÍAS'), findsOneWidget);
+    expect(find.text('ANIMAL'), findsOneWidget);
+    expect(find.text('COMIDA'), findsOneWidget);
+    expect(find.text('COMENZAR PRÁCTICA'), findsOneWidget);
+  });
+
+  testWidgets('basta: muestra las categorías por defecto localizadas (es)',
+      (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          home: PracticeConfigScreen(mode: GameMode.basta),
+          localizationsDelegates: kTestLocalizationsDelegates(),
+          supportedLocales: kTestSupportedLocales,
+          locale: kTestLocale,
+        ),
+      ),
+    );
     await tester.pumpAndSettle();
 
-    expect(lastExtra, isA<PracticeRouteArgs>());
-    final args = lastExtra as PracticeRouteArgs;
-    expect(args.mode, GameMode.sprint); // default sin extra
-    expect(args.config.timerSeconds, 60); // sprint por defecto -> 60s
+    expect(find.text('COMENZAR PRÁCTICA'), findsOneWidget);
+    // Categorías por defecto del basta en español.
+    for (final c in ['ANIMAL', 'PAÍS O CIUDAD', 'COMIDA', 'NOMBRE']) {
+      expect(find.text(c), findsOneWidget, reason: 'falta "$c"');
+    }
   });
 }

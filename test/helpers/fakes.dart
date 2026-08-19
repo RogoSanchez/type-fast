@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:type_fast/core/providers.dart';
+import 'package:type_fast/core/audio/tick_player.dart';
 import 'package:type_fast/core/utils/translation_dictionary.dart';
 import 'package:type_fast/features/auth/domain/entities/user_profile.dart';
 import 'package:type_fast/features/history/domain/entities/match_record.dart';
@@ -14,12 +15,34 @@ import 'package:type_fast/features/matchmaking/domain/entities/translation_round
 import 'package:type_fast/features/matchmaking/domain/repositories/match_repository.dart';
 import 'package:type_fast/features/matchmaking/domain/repositories/room_repository.dart';
 
+/// Tick de ruleta NO-op para tests (sin plataforma de audio en flutter_test).
+class FakeTickPlayer extends TickPlayer {
+  int playCount = 0;
+
+  @override
+  void play() {
+    playCount++;
+  }
+}
+
 /// Repositorio en memoria para tests. Graba las actualizaciones de estado
 /// y las asignaciones de ganador, y deja configurable el comportamiento de
 /// matchmaking.
+/// Repositorio con reloj de SERVIDOR controlable (determinista para tests de
+/// la ruleta): [serverTimeMillis] devuelve el valor fijado en [serverTime],
+/// NO `DateTime.now()`, para que el delay de arranque del giro sea exacto y no
+/// dependa del tiempo real que tarde la máquina en ejecutar el test.
+class FixedClockMatchRepository extends FakeMatchRepository {
+  FixedClockMatchRepository({this.serverTime = 0});
+
+  int serverTime;
+
+  @override
+  Future<int> serverTimeMillis() async => serverTime;
+}
+
 class FakeMatchRepository implements MatchRepository {
   FakeMatchRepository();
-
   final List<MatchSnapshot> updateCalls = [];
   MatchSnapshot? lastUpdate;
   String? lastMatchId;
@@ -88,6 +111,11 @@ class FakeMatchRepository implements MatchRepository {
     TranslationDirection? direction,
     String? category,
     int? roundCount,
+    String? letter,
+    Map<String, Map<String, String>>? answers,
+    Map<String, Map<String, Map<String, bool>>>? vetoes,
+    int? rounds,
+    List<String>? categories,
   }) async =>
       'match-x';
 
@@ -99,6 +127,84 @@ class FakeMatchRepository implements MatchRepository {
 
   @override
   Future<void> startMatch(String matchId, int durationSeconds) async {}
+
+  @override
+  Future<void> submitAnswer(
+    String matchId, {
+    required String userId,
+    required String category,
+    required String word,
+  }) async {}
+
+  @override
+  Future<void> setBastaLetter(String matchId, String letter) async {}
+
+  @override
+  Future<void> setBastaLetterSeed(
+    String matchId,
+    int seed, {
+    required int startAt,
+  }) async {}
+
+  @override
+  Future<int> serverTimeMillis() async =>
+      DateTime.now().millisecondsSinceEpoch;
+
+  @override
+  Future<void> prewarmServerTime() async {}
+
+  @override
+  Future<void> setBastaPhase(String matchId, String roundPhase) async {}
+
+  @override
+  Future<void> vetoWord(
+    String matchId, {
+    required String ownerId,
+    required String category,
+    required String word,
+    required String targetUserId,
+  }) async {}
+
+  @override
+  Future<void> unvetoWord(
+    String matchId, {
+    required String ownerId,
+    required String category,
+    required String word,
+    required String targetUserId,
+  }) async {}
+
+  @override
+  Future<void> commitBastaScores(
+    String matchId, {
+    required Map<String, int> scores,
+  }) async {}
+
+  @override
+  Future<void> nextBastaRound(
+    String matchId, {
+    required int currentRound,
+  }) async {}
+
+  @override
+  Future<void> setBastaCorrected(
+    String matchId, {
+    required String userId,
+  }) async {}
+
+  @override
+  Future<void> setBastaReady(
+    String matchId, {
+    required String userId,
+  }) async {}
+
+  @override
+  Future<void> finishBastaMatch(
+    String matchId, {
+    String? roomId,
+    required String winnerId,
+    required Map<String, int> finalScores,
+  }) async {}
 
   @override
   Future<void> updatePlayerState(
@@ -184,6 +290,8 @@ class FakeRoomRepository implements RoomRepository {
     required RoomVisibility visibility,
     String? dictDirection,
     String? category,
+    int? rounds,
+    List<String>? categories,
   }) async {
     createRoomCalls.add({
       'hostId': hostId,
@@ -195,6 +303,8 @@ class FakeRoomRepository implements RoomRepository {
       'visibility': visibility,
       'dictDirection': dictDirection,
       'category': category,
+      'rounds': rounds,
+      'categories': categories,
     });
     final room = roomToCreate ??
         currentRoom ??
@@ -283,6 +393,8 @@ class FakeRoomRepository implements RoomRepository {
     RoomVisibility? visibility,
     String? dictDirection,
     String? category,
+    int? rounds,
+    List<String>? categories,
   }) async {
     updateSettingsCalls.add({
       'roomId': roomId,
@@ -291,6 +403,8 @@ class FakeRoomRepository implements RoomRepository {
       'visibility': visibility,
       'dictDirection': dictDirection,
       'category': category,
+      'rounds': rounds,
+      'categories': categories,
     });
   }
 
@@ -360,7 +474,8 @@ ProviderContainer makeRoomContainer(
   );
 }
 
-/// Crea una partida de prueba lista para empezar a jugar.
+/// Crea una partida de prueba lista para empezar a jugar, con la variante
+/// sellada correspondiente al modo ([Match.sprint]/[Match.duel]/[Match.basta]).
 Match makeMatch(
   GameMode mode, {
   List<String> wordList = const ['hola', 'mundo', 'tecla'],
@@ -369,18 +484,35 @@ Match makeMatch(
   String dictDirection = 'es-en',
   int duration = 60,
 }) {
-  return Match(
-    matchId: 'match-test',
-    mode: mode,
-    status: 'countdown',
-    durationSeconds: duration,
-    wordList: wordList,
-    text: text,
-    dictDirection: dictDirection,
-    rounds: rounds,
-    players: {
-      'u1': PlayerState(displayName: 'Ana', score: 0),
-      'guest1': PlayerState(displayName: 'Rival', score: 0),
-    },
-  );
+  final players = <String, PlayerState>{
+    'u1': PlayerState(displayName: 'Ana', score: 0),
+    'guest1': PlayerState(displayName: 'Rival', score: 0),
+  };
+  return switch (mode) {
+    GameMode.sprint => Match.sprint(
+        matchId: 'match-test',
+        mode: mode,
+        status: 'countdown',
+        durationSeconds: duration,
+        wordList: wordList,
+        text: text,
+        players: players,
+      ),
+    GameMode.duel => Match.duel(
+        matchId: 'match-test',
+        mode: mode,
+        status: 'countdown',
+        durationSeconds: duration,
+        dictDirection: dictDirection,
+        rounds: rounds,
+        players: players,
+      ),
+    GameMode.basta => Match.basta(
+        matchId: 'match-test',
+        mode: mode,
+        status: 'countdown',
+        durationSeconds: duration,
+        players: players,
+      ),
+  };
 }

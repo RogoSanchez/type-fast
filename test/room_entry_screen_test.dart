@@ -1,10 +1,22 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:type_fast/features/matchmaking/domain/entities/game_mode.dart';
 import 'package:type_fast/features/matchmaking/presentation/screens/room_entry_screen.dart';
 
 import 'helpers/l10n_test_utils.dart';
+
+/// Envuelve el app en un ProviderScope (necesario porque RoomEntryScreen es
+/// un ConsumerStatefulWidget que lee roomControllerProvider).
+Widget _app(GoRouter router) => ProviderScope(
+      child: MaterialApp.router(
+        routerConfig: router,
+        localizationsDelegates: kTestLocalizationsDelegates(),
+        supportedLocales: kTestSupportedLocales,
+        locale: kTestLocale,
+      ),
+    );
 
 void main() {
   testWidgets('muestra el botón "Practicar (un jugador)" y navega a '
@@ -32,12 +44,7 @@ void main() {
     );
 
     await tester.pumpWidget(
-      MaterialApp.router(
-        routerConfig: router,
-        localizationsDelegates: kTestLocalizationsDelegates(),
-        supportedLocales: kTestSupportedLocales,
-        locale: kTestLocale,
-      ),
+      _app(router),
     );
     await tester.pumpAndSettle();
 
@@ -73,12 +80,7 @@ void main() {
     );
 
     await tester.pumpWidget(
-      MaterialApp.router(
-        routerConfig: router,
-        localizationsDelegates: kTestLocalizationsDelegates(),
-        supportedLocales: kTestSupportedLocales,
-        locale: kTestLocale,
-      ),
+      _app(router),
     );
     await tester.pumpAndSettle();
 

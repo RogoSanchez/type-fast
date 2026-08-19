@@ -155,7 +155,7 @@ void main() {
 
       final ctrl = container.read(duelControllerProvider.notifier);
       ctrl.watchRival(
-        Match(
+        Match.duel(
           matchId: 'm',
           mode: GameMode.duel,
           players: const {
