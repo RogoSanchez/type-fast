@@ -102,6 +102,8 @@ class RoomController extends StateNotifier<RoomState> {
   /// Crea una sala nueva con el usuario actual como host.
   ///
   /// [maxPlayers] admite de 2 a N jugadores (por defecto 2, retrocompatible).
+  /// [rounds] y [categories] solo aplican al modo basta (se ignoran en duel y
+  /// sprint).
   Future<void> createRoom(
     GameMode mode, {
     int? maxPlayers,
@@ -109,6 +111,8 @@ class RoomController extends StateNotifier<RoomState> {
     RoomVisibility? visibility,
     TranslationDirection? direction,
     String? category,
+    int? rounds,
+    List<String>? categories,
   }) async {
     final user = _user;
     if (user == null) {
@@ -131,6 +135,8 @@ class RoomController extends StateNotifier<RoomState> {
         visibility: visibility ?? RoomVisibility.public,
         dictDirection: direction?.key,
         category: category,
+        rounds: rounds,
+        categories: categories,
       );
       state = RoomState(status: RoomStatus.inLobby, room: room, isHost: true);
       _syncLiveRoom(room.id);
@@ -254,6 +260,8 @@ class RoomController extends StateNotifier<RoomState> {
     RoomVisibility? visibility,
     TranslationDirection? direction,
     String? category,
+    int? rounds,
+    List<String>? categories,
   }) async {
     final room = state.room;
     if (room == null || !state.isHost) return;
@@ -274,6 +282,8 @@ class RoomController extends StateNotifier<RoomState> {
         visibility: visibility,
         dictDirection: direction?.key,
         category: category,
+        rounds: rounds,
+        categories: categories,
       );
     } catch (_) {
       state = state.copyWith(error: _genericErrorMessage);

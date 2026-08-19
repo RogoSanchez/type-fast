@@ -401,6 +401,7 @@ class _LobbyScreenState extends ConsumerState<LobbyScreen> {
               value: '${room.rounds}',
             ),
             SettingsRow(
+              
               icon: Icons.category_outlined,
               label: context.l10n.lobbySettingCategories,
               value: room.categories.isEmpty
@@ -432,6 +433,8 @@ class _LobbyScreenState extends ConsumerState<LobbyScreen> {
             icon: Icons.play_arrow,
             expand: true,
             onPressed: canStart ? _startGame : null,
+            backgroundColor: AppColors.success,
+            foregroundColor: canStart ? const Color.fromARGB(255, 255, 255, 255) : AppColors.onSurfaceVariant,
           ),
           if (hint != null) ...[
             const SizedBox(height: 8),

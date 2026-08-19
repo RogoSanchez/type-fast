@@ -27,4 +27,8 @@ Map<String, dynamic> _$MatchRecordToJson(_MatchRecord instance) =>
       'playedAt': instance.playedAt,
     };
 
-const _$GameModeEnumMap = {GameMode.duel: 'duel', GameMode.sprint: 'sprint'};
+const _$GameModeEnumMap = {
+  GameMode.duel: 'duel',
+  GameMode.sprint: 'sprint',
+  GameMode.basta: 'basta',
+};

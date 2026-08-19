@@ -40,7 +40,7 @@ class SettingsRow extends StatelessWidget {
               fontFamily: 'JetBrains Mono',
               fontSize: 15,
               fontWeight: FontWeight.w700,
-              color: AppColors.primaryContainer,
+              color: AppColors.ink,
             ),
           ),
         ],
