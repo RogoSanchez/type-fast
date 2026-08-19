@@ -843,6 +843,27 @@ class AppLocalizationsEn extends AppLocalizations {
       'Practice writing words for each category, no rival.';
 
   @override
+  String get practiceConfigCategoriesTitle => 'Categories';
+
+  @override
+  String get practiceConfigCategoryHint => 'New category';
+
+  @override
+  String get practiceConfigEmptyCategoriesHint => 'Add at least one category';
+
+  @override
+  String get bastaDefaultCategoryAnimal => 'Animal';
+
+  @override
+  String get bastaDefaultCategoryCityOrCountry => 'City or country';
+
+  @override
+  String get bastaDefaultCategoryFood => 'Food';
+
+  @override
+  String get bastaDefaultCategoryName => 'Name';
+
+  @override
   String get createRoomRoundsTitle => 'Rounds';
 
   @override

@@ -6,6 +6,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/translation_dictionary.dart';
 import '../../../../core/widgets/neo_button.dart';
 import '../../../../l10n/l10n.dart';
+import '../../../basta/application/basta_defaults.dart';
 import '../../application/room_controller.dart';
 import '../../domain/entities/game_mode.dart';
 import '../../domain/entities/room.dart';
@@ -54,17 +55,8 @@ class _CreateRoomScreenState extends ConsumerState<CreateRoomScreen> {
   int _rounds = 5;
   final TextEditingController _newCategoryCtrl = TextEditingController();
 
-  /// Categorías por defecto del modo basta (el host las puede editar/quitar).
-  /// Son datos de la ronda (igual que las categorías del diccionario), no se
-  /// traducen por pantalla.
-  static const _defaultBastaCategories = [
-    'Animal',
-    'País o ciudad',
-    'Comida',
-    'Nombre',
-  ];
-
   bool _loadingSettings = false;
+  bool _bastaSeeded = false;
 
   bool get _isEditing => widget.editingRoomId != null;
 
@@ -92,9 +84,6 @@ class _CreateRoomScreenState extends ConsumerState<CreateRoomScreen> {
     } else if (_isDuel) {
       // Carga las categorías disponibles del diccionario de forma dinámica.
       _loadCategories(_direction);
-    } else if (_isBasta) {
-      // Categorías por defecto editables por el host.
-      _categories = List.of(_defaultBastaCategories);
     }
 
     ref.listenManual<RoomState>(roomControllerProvider, (prev, next) {
@@ -111,36 +100,57 @@ class _CreateRoomScreenState extends ConsumerState<CreateRoomScreen> {
     });
   }
 
+  /// Aplica los campos de una sala al editor de ajustes.
+  ///
+  /// Se separa de la carga para poder usarla tanto con el valor cacheado
+  /// (`ref.read`) como con cada emisión en vivo (`ref.listenManual`).
+  void _applyRoom(Room room) {
+    if (!mounted || room.id != widget.editingRoomId) return;
+
+    setState(() {
+      _loadingSettings = false;
+      _loadedMode = room.mode;
+      _timerSeconds = _nearestTimerOption(room.timerSeconds);
+      _maxPlayers = room.maxPlayers;
+      _visibility = room.visibility;
+      _direction = room.direction;
+      _category = room.category;
+      if (room.mode == GameMode.basta) {
+        _rounds = room.rounds;
+        _categories = room.categories.isNotEmpty
+            ? List.of(room.categories)
+            : defaultBastaCategories(context.l10n);
+      }
+    });
+    // Las categorías del diccionario solo aplican al modo duelo.
+    if (room.mode != GameMode.basta) {
+      _loadCategories(room.direction);
+    }
+  }
+
   /// Precarga los ajustes actuales de la sala en modo edición.
   void _loadRoomSettings() {
     final roomId = widget.editingRoomId!;
-    setState(() => _loadingSettings = true);
 
-    ref.listen<AsyncValue<Room?>>(roomStreamProvider(roomId), (prev, next) {
-      final room = next.value;
-      if (room == null) return;
-      if (!mounted || room.id != roomId) return;
+    // Si el stream ya tiene la sala cacheada (el lobby la estaba viendo), la
+    // aplicamos de inmediato. `ref.listenManual` NO entrega el valor actual,
+    // solo futuras emisiones: sin este `read` el modo quedaba en `sprint`
+    // para siempre y nunca se mostraban los ajustes del modo basta.
+    final cached = ref.read(roomStreamProvider(roomId)).value;
+    if (cached != null) {
+      _applyRoom(cached);
+    } else {
+      setState(() => _loadingSettings = true);
+    }
 
-      setState(() {
-        _loadingSettings = false;
-        _loadedMode = room.mode;
-        _timerSeconds = _nearestTimerOption(room.timerSeconds);
-        _maxPlayers = room.maxPlayers;
-        _visibility = room.visibility;
-        _direction = room.direction;
-        _category = room.category;
-        if (room.mode == GameMode.basta) {
-          _rounds = room.rounds;
-          _categories = room.categories.isNotEmpty
-              ? List.of(room.categories)
-              : List.of(_defaultBastaCategories);
-        }
-      });
-      // Las categorías del diccionario solo aplican al modo duelo.
-      if (room.mode != GameMode.basta) {
-        _loadCategories(room.direction);
-      }
-    });
+    ref.listenManual<AsyncValue<Room?>>(
+      roomStreamProvider(roomId),
+      (prev, next) {
+        final room = next.value;
+        if (room == null) return;
+        _applyRoom(room);
+      },
+    );
   }
 
   Future<void> _loadCategories(TranslationDirection direction) async {
@@ -318,6 +328,17 @@ class _CreateRoomScreenState extends ConsumerState<CreateRoomScreen> {
   void dispose() {
     _newCategoryCtrl.dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // `context.l10n` no es accesible en initState; sembramos las categorías
+    // por defecto localizadas del modo basta aquí (solo en modo crear).
+    if (!_isEditing && _isBasta && !_bastaSeeded) {
+      _bastaSeeded = true;
+      _categories = defaultBastaCategories(context.l10n);
+    }
   }
 
   Future<void> _createRoom() async {

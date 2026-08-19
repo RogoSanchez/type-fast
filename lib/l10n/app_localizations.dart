@@ -1628,6 +1628,48 @@ abstract class AppLocalizations {
   /// **'Practice writing words for each category, no rival.'**
   String get practiceConfigModeBastaDescription;
 
+  /// No description provided for @practiceConfigCategoriesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Categories'**
+  String get practiceConfigCategoriesTitle;
+
+  /// No description provided for @practiceConfigCategoryHint.
+  ///
+  /// In en, this message translates to:
+  /// **'New category'**
+  String get practiceConfigCategoryHint;
+
+  /// No description provided for @practiceConfigEmptyCategoriesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Add at least one category'**
+  String get practiceConfigEmptyCategoriesHint;
+
+  /// No description provided for @bastaDefaultCategoryAnimal.
+  ///
+  /// In en, this message translates to:
+  /// **'Animal'**
+  String get bastaDefaultCategoryAnimal;
+
+  /// No description provided for @bastaDefaultCategoryCityOrCountry.
+  ///
+  /// In en, this message translates to:
+  /// **'City or country'**
+  String get bastaDefaultCategoryCityOrCountry;
+
+  /// No description provided for @bastaDefaultCategoryFood.
+  ///
+  /// In en, this message translates to:
+  /// **'Food'**
+  String get bastaDefaultCategoryFood;
+
+  /// No description provided for @bastaDefaultCategoryName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get bastaDefaultCategoryName;
+
   /// No description provided for @createRoomRoundsTitle.
   ///
   /// In en, this message translates to:

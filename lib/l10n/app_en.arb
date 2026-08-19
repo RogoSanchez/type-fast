@@ -267,6 +267,13 @@
   "roomEntryModeBastaDescription": "Complete each category before the clock runs out.",
   "practiceConfigModeBastaTitle": "Basta",
   "practiceConfigModeBastaDescription": "Practice writing words for each category, no rival.",
+  "practiceConfigCategoriesTitle": "Categories",
+  "practiceConfigCategoryHint": "New category",
+  "practiceConfigEmptyCategoriesHint": "Add at least one category",
+  "bastaDefaultCategoryAnimal": "Animal",
+  "bastaDefaultCategoryCityOrCountry": "City or country",
+  "bastaDefaultCategoryFood": "Food",
+  "bastaDefaultCategoryName": "Name",
 
   "createRoomRoundsTitle": "Rounds",
   "createRoomCategoriesTitle": "Categories",
