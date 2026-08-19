@@ -34,7 +34,12 @@ class _LetterRouletteScreenState extends ConsumerState<LetterRouletteScreen>
     with SingleTickerProviderStateMixin {
   late final AnimationController _spinCtrl;
   bool _spinning = false;
+  bool _oneTime = false;
 
+  /// Última letra sobre la que ya se reprodujo el "tick" de la ruleta.
+  /// Evita repetir el sonido en cada frame mientras la misma letra está bajo
+  /// la flecha; suena una vez por cada letra nueva que se detiene.
+  String _lastTickLetter = '';
   /// Semilla de la tirada en curso (host: la que generó; no-host: la que llegó
   /// por la red). Determina la rotación final y la letra de aterrizaje.
   int _spinSeed = 0;
@@ -103,19 +108,12 @@ class _LetterRouletteScreenState extends ConsumerState<LetterRouletteScreen>
   /// arranque del giro al momento compartido por todos los dispositivos, de
   /// modo que arranquen a la vez aunque reciban la semilla por la red en
   /// momentos distintos.
-  ///
-  /// La espera está ACOTADA: si el reloj/servidor diverge (offset aún sin
-  /// calibrar), nunca se queda bloqueado más de un tope; el giro arranca igual.
   Future<void> _waitUntilServer(int targetMs) async {
     final repo = ref.read(matchRepositoryProvider);
     final now = await repo.serverTimeMillis();
     final delay = targetMs - now;
     if (delay > 0) {
-      final capped =
-          delay < kRouletteSpinDelay.inMilliseconds * 3 ? delay : 0;
-      if (capped > 0) {
-        await Future<void>.delayed(Duration(milliseconds: capped));
-      }
+      await Future<void>.delayed(Duration(milliseconds: delay));
     }
   }
 
@@ -131,6 +129,8 @@ class _LetterRouletteScreenState extends ConsumerState<LetterRouletteScreen>
     setState(() {
       _spinning = true;
       _spinSeed = result.seed;
+      _oneTime = true;
+      _lastTickLetter = '';
     });
 
     // Publica la semilla + el instante de arranque (hora de servidor) para
@@ -154,6 +154,8 @@ class _LetterRouletteScreenState extends ConsumerState<LetterRouletteScreen>
     setState(() {
       _spinning = true;
       _spinSeed = seed;
+      _oneTime = true;
+      _lastTickLetter = '';
     });
     await _waitUntilServer(startAt);
     if (!mounted) return;
@@ -265,7 +267,7 @@ class _LetterRouletteScreenState extends ConsumerState<LetterRouletteScreen>
             label: context.l10n.bastaLetterSpin,
             icon: Icons.play_arrow,
             expand: true,
-            onPressed: _spinning ? null : _spin,
+            onPressed: _spinning || _oneTime ? null : _spin,
           )
         else
           Padding(
@@ -353,8 +355,8 @@ class _RouletteWheel extends StatelessWidget {
         Center(
           child: IgnorePointer(
             child: Container(
-              width: 64,
-              height: 64,
+              width: 88,
+              height: 88,
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 color: AppColors.primaryContainer,
@@ -362,8 +364,8 @@ class _RouletteWheel extends StatelessWidget {
                 shape: BoxShape.circle,
               ),
               child: Container(
-                width: 44,
-                height: 44,
+                width: 70,
+                height: 70,
                 alignment: Alignment.center,
                 decoration: const BoxDecoration(
                   color: AppColors.stroke,
@@ -373,7 +375,7 @@ class _RouletteWheel extends StatelessWidget {
                   visibleLetter,
                   style: const TextStyle(
                     fontFamily: 'JetBrains Mono',
-                    fontSize: 22,
+                    fontSize: 32,
                     fontWeight: FontWeight.w800,
                     height: 1,
                     color: AppColors.primaryContainer,
@@ -501,15 +503,7 @@ class _PointerPainter extends CustomPainter {
       ..lineTo(size.width, 0)
       ..close();
     canvas.drawPath(path, paint);
-    // Pico descendente de la flecha en cian.
-    final tip =
-        Paint()..color = on ? AppColors.primaryContainer : AppColors.stroke;
-    final tipPath = Path()
-      ..moveTo(size.width / 2, size.height)
-      ..lineTo(size.width / 2 - 6, size.height - 9)
-      ..lineTo(size.width / 2 + 6, size.height - 9)
-      ..close();
-    canvas.drawPath(tipPath, tip);
+    
   }
 
   @override

@@ -3,8 +3,6 @@ import 'dart:math';
 /// Alfabeto jugable de la ruleta de Basta.
 ///
 /// Son las 26 letras del alfabeto latino básico (A..Z) descartando las de
-/// entrada pobre en español: **K** (kilómetro, kilo…), **W** (whisky, web…),
-/// **X** (xilófono, xenofobia…) e **Y** (yate, yema…, muy pocas iniciales).
 /// La **Ñ** queda fuera porque no pertenece al rango ASCII A..Z y apenas
 /// inicia palabras en español. Se mantienen las 22 letras con las que el
 /// stop/tutti frutti es jugable de verdad:
@@ -12,7 +10,7 @@ import 'dart:math';
 /// ```text
 /// A B C D E F G H I J L M N O P Q R S T U V Z
 /// ```
-const String kRouletteAlphabet = 'ABCDEFGHIJLMNOPQRSTUVZ';
+const String kRouletteAlphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
 /// Margen (tiempo) desde que el host publica la semilla y el arranque real de
 /// la animación: da margen al no-host para recibir la semilla por la red y que
@@ -20,7 +18,7 @@ const String kRouletteAlphabet = 'ABCDEFGHIJLMNOPQRSTUVZ';
 /// Margen que el host deja entre publicar la semilla y el arranque del giro:
 /// da tiempo a que el no-host la reciba por la red y arranque a la vez (en el
 /// mismo instante de servidor).
-const Duration kRouletteSpinDelay = Duration(milliseconds: 5000);
+const Duration kRouletteSpinDelay = Duration(milliseconds: 0);
 
 /// Duración de la animación del giro de la ruleta (idéntica en todos los
 /// dispositivos, igual que la rotación final).
@@ -35,8 +33,7 @@ const Duration kRouletteSpinDuration = Duration(milliseconds: 2600);
 int letterIndexFromSeed(int seed) => seed % kRouletteAlphabet.length;
 
 /// Letra elegida para una [seed] (función determinista de la semilla).
-String letterFromSeed(int seed) =>
-    kRouletteAlphabet[letterIndexFromSeed(seed)];
+String letterFromSeed(int seed) => kRouletteAlphabet[letterIndexFromSeed(seed)];
 
 /// Rotación final (radianes) para que la letra de la [seed] aterrice bajo la
 /// flecha superior. Incluye 4 vueltas completas + el desfase exacto de la

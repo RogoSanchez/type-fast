@@ -55,7 +55,10 @@ class _BastaScreenState extends ConsumerState<BastaScreen> {
           widget.practiceConfig ?? PracticeConfig.forMode(GameMode.basta);
       if (!mounted) return;
       notifier.start(
-        buildPracticeBastaMatch(durationSeconds: cfg.timerSeconds),
+        buildPracticeBastaMatch(
+          durationSeconds: cfg.timerSeconds,
+          categories: cfg.categories,
+        ),
         isHost: true,
       );
       return;

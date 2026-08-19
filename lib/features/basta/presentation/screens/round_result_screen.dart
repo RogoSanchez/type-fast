@@ -291,7 +291,10 @@ class RoundResultScreen extends ConsumerWidget {
     notifier.reset();
     final cfg = practiceConfig ?? PracticeConfig.forMode(GameMode.basta);
     notifier.start(
-      buildPracticeBastaMatch(durationSeconds: cfg.timerSeconds),
+      buildPracticeBastaMatch(
+        durationSeconds: cfg.timerSeconds,
+        categories: cfg.categories,
+      ),
       isHost: true,
     );
   }

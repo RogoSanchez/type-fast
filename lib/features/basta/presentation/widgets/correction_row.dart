@@ -54,7 +54,7 @@ class CorrectionRow extends StatelessWidget {
       children: [
         Container(
           margin: const EdgeInsets.only(bottom: 10),
-          padding: const EdgeInsets.all(10),
+          padding: const EdgeInsets.all(5),
           decoration: BoxDecoration(
             color: isMe ? AppColors.surface : AppColors.surface,
             border: Border.all(
@@ -92,8 +92,7 @@ class CorrectionRow extends StatelessWidget {
                   ),
                   Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 3,
+                      horizontal: 5,
                     ),
                     decoration: BoxDecoration(
                       color: _rejected ? AppColors.errorContainer : AppColors.tertiary,

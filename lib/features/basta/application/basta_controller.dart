@@ -329,6 +329,7 @@ class BastaController extends StateNotifier<BastaState> {
     final matchId = _matchId;
     if (matchId != null && matchId.isNotEmpty) {
       try {
+
         await _ref.read(matchRepositoryProvider).setBastaLetter(matchId, normal);
       } catch (_) {
         state = state.copyWith(error: 'No se pudo guardar la letra');
@@ -338,6 +339,7 @@ class BastaController extends StateNotifier<BastaState> {
 
     state = state.copyWith(letter: normal);
     _startTicker();
+    
     state = state.copyWith(phase: BastaPhase.playing);
   }
 
@@ -740,13 +742,20 @@ class BastaController extends StateNotifier<BastaState> {
     // El host arrancó una ronda nueva: reinicia el round-local. Viene ANTES
     // del podio vivo para que un cliente en results (o un rezagado que nunca
     // corrigió) no se quede anclado en la ronda anterior.
+    //
+    // IMPORTANTE: la semilla/instante de arranque se CONSERVAN del nodo
+    // (`match.letterSeed`/`match.spinStartAt`): el host publica la semilla SIN
+    // cambiar la fase (sigue en 'letter' hasta que fija la letra), así que si
+    // el nodo ya trae semilla esta rama no debe borrarla (si no, el no-host
+    // nunca la vería y la ruleta no giraría). Solo vuelven a 0 cuando el nodo
+    // las reinicia (`nextBastaRound` → `letterSeed: 0`).
     if (nodePhase == 'letter') {
       if (localPhase == BastaPhase.letter) {
         // Arranque o re-sync: adoptar la máquina de rondas del nodo.
         state = state.copyWith(
           letter: '',
-          letterSeed: 0,
-          spinStartAt: 0,
+          letterSeed: match.letterSeed,
+          spinStartAt: match.spinStartAt,
           answers: const {},
           timeLeft: state.duration,
           currentRound: match.currentRound,
@@ -756,8 +765,8 @@ class BastaController extends StateNotifier<BastaState> {
         state = state.copyWith(
           phase: BastaPhase.letter,
           letter: '',
-          letterSeed: 0,
-          spinStartAt: 0,
+          letterSeed: match.letterSeed,
+          spinStartAt: match.spinStartAt,
           answers: const {},
           timeLeft: state.duration,
           currentRound: match.currentRound,
