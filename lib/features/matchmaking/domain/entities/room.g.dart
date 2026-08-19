@@ -20,6 +20,12 @@ _Room _$RoomFromJson(Map<String, dynamic> json) => _Room(
   status: json['status'] as String? ?? 'lobby',
   dictDirection: json['dictDirection'] as String? ?? 'es-en',
   category: json['category'] as String? ?? '',
+  rounds: (json['rounds'] as num?)?.toInt() ?? 5,
+  categories:
+      (json['categories'] as List<dynamic>?)
+          ?.map((e) => e as String)
+          .toList() ??
+      const <String>[],
   createdAt: (json['createdAt'] as num).toInt(),
   matchId: json['matchId'] as String?,
   players:
@@ -41,12 +47,18 @@ Map<String, dynamic> _$RoomToJson(_Room instance) => <String, dynamic>{
   'status': instance.status,
   'dictDirection': instance.dictDirection,
   'category': instance.category,
+  'rounds': instance.rounds,
+  'categories': instance.categories,
   'createdAt': instance.createdAt,
   'matchId': instance.matchId,
   'players': instance.players,
 };
 
-const _$GameModeEnumMap = {GameMode.duel: 'duel', GameMode.sprint: 'sprint'};
+const _$GameModeEnumMap = {
+  GameMode.duel: 'duel',
+  GameMode.sprint: 'sprint',
+  GameMode.basta: 'basta',
+};
 
 const _$RoomVisibilityEnumMap = {
   RoomVisibility.public: 'public',

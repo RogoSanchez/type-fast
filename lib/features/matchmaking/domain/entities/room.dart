@@ -30,6 +30,12 @@ abstract class Room with _$Room {
     /// Categoría del diccionario elegida por el host (`''` = todas).
     /// Solo aplica al modo duelo; en sprint se ignora.
     @Default('') String category,
+    /// Número de rondas de la partida. Solo aplica al modo basta; en duel y
+    /// sprint se ignora.
+    @Default(5) int rounds,
+    /// Categorías de la ronda de basta (las fija el host al crear la sala).
+    /// Solo aplica al modo basta; vacío en duel y sprint.
+    @Default(<String>[]) List<String> categories,
     required int createdAt,
     String? matchId,
     @Default(<String, RoomPlayer>{}) Map<String, RoomPlayer> players,
