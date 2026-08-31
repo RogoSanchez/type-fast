@@ -473,13 +473,19 @@ abstract class AppLocalizations {
   /// No description provided for @matchmakingHomeModeDuelTitle.
   ///
   /// In en, this message translates to:
-  /// **'Translation'**
+  /// **'Duel'**
   String get matchmakingHomeModeDuelTitle;
+
+  /// No description provided for @matchmakingHomeModeDuelTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Translate'**
+  String get matchmakingHomeModeDuelTag;
 
   /// No description provided for @matchmakingHomeModeSprintDescription.
   ///
   /// In en, this message translates to:
-  /// **'Type as many words as you can in 60 seconds.'**
+  /// **'Type as many words as you can in Time.'**
   String get matchmakingHomeModeSprintDescription;
 
   /// No description provided for @matchmakingHomeModeDuelDescription.
@@ -491,7 +497,7 @@ abstract class AppLocalizations {
   /// No description provided for @roomEntryModeSprintTitle.
   ///
   /// In en, this message translates to:
-  /// **'Sprint'**
+  /// **'Sprint Time'**
   String get roomEntryModeSprintTitle;
 
   /// No description provided for @roomEntryModeDuelTitle.
@@ -503,7 +509,7 @@ abstract class AppLocalizations {
   /// No description provided for @roomEntryModeSprintDescription.
   ///
   /// In en, this message translates to:
-  /// **'Complete as many words as possible in 1 minute.'**
+  /// **'Complete as many words as possible in Time.'**
   String get roomEntryModeSprintDescription;
 
   /// No description provided for @roomEntryModeDuelDescription.
@@ -515,7 +521,7 @@ abstract class AppLocalizations {
   /// No description provided for @roomEntryCreateRoom.
   ///
   /// In en, this message translates to:
-  /// **'Create Room'**
+  /// **'CREATE ROOM'**
   String get roomEntryCreateRoom;
 
   /// No description provided for @roomEntryJoinRoom.
@@ -583,6 +589,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Back to home'**
   String get lobbyBackToHome;
+
+  /// No description provided for @lobbyHostReconnecting.
+  ///
+  /// In en, this message translates to:
+  /// **'HOST DISCONNECTED'**
+  String get lobbyHostReconnecting;
+
+  /// No description provided for @lobbyHostReconnectingMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The host lost connection. Reconnecting… ({seconds}s)'**
+  String lobbyHostReconnectingMessage(int seconds);
+
+  /// No description provided for @homeRecoverRoomTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Open room found'**
+  String get homeRecoverRoomTitle;
+
+  /// No description provided for @homeRecoverRoomMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Do you want to recover it? ({seconds}s)'**
+  String homeRecoverRoomMessage(int seconds);
+
+  /// No description provided for @homeRecoverRoomYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Recover'**
+  String get homeRecoverRoomYes;
+
+  /// No description provided for @homeRecoverRoomNo.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get homeRecoverRoomNo;
+
+  /// No description provided for @homeRecoverRoomGone.
+  ///
+  /// In en, this message translates to:
+  /// **'The room is no longer available'**
+  String get homeRecoverRoomGone;
 
   /// No description provided for @lobbyWaitingRivals.
   ///
@@ -704,6 +752,18 @@ abstract class AppLocalizations {
   /// **'MARK READY WHEN YOU ARE PREPARED'**
   String get lobbyMarkReadyPrompt;
 
+  /// No description provided for @hostDisconnected.
+  ///
+  /// In en, this message translates to:
+  /// **'HOST DISCONNECTED'**
+  String get hostDisconnected;
+
+  /// No description provided for @hostDisconnectedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The host lost connection mid-match. Leaving… ({seconds}s)'**
+  String hostDisconnectedMessage(int seconds);
+
   /// No description provided for @lobbyHostBadge.
   ///
   /// In en, this message translates to:
@@ -737,7 +797,7 @@ abstract class AppLocalizations {
   /// No description provided for @createRoomEditTitle.
   ///
   /// In en, this message translates to:
-  /// **'Edit room'**
+  /// **'EDIT ROOM'**
   String get createRoomEditTitle;
 
   /// No description provided for @createRoomCreateTitle.
@@ -1082,6 +1142,12 @@ abstract class AppLocalizations {
   /// **'{percent}%'**
   String sprintScreenRivalProgress(Object percent);
 
+  /// No description provided for @sprintScreenReopenKeyboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Type'**
+  String get sprintScreenReopenKeyboard;
+
   /// No description provided for @liveOpponentRowPercent.
   ///
   /// In en, this message translates to:
@@ -1130,6 +1196,12 @@ abstract class AppLocalizations {
   /// **'DEFEAT'**
   String get sprintResultDefeatTitle;
 
+  /// No description provided for @sprintResultDrawTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'DRAW!'**
+  String get sprintResultDrawTitle;
+
   /// No description provided for @sprintResultWonSummary.
   ///
   /// In en, this message translates to:
@@ -1139,8 +1211,14 @@ abstract class AppLocalizations {
   /// No description provided for @sprintResultLostSummary.
   ///
   /// In en, this message translates to:
-  /// **'Not your day'**
+  /// **'Not your day, this time was for'**
   String get sprintResultLostSummary;
+
+  /// No description provided for @sprintResultDrawSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Dead even against'**
+  String get sprintResultDrawSummary;
 
   /// No description provided for @sprintResultBackToMenu.
   ///
@@ -1207,6 +1285,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{score} pts'**
   String duelOppRowPoints(Object score);
+
+  /// No description provided for @profileTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'PROFILE MANAGER'**
+  String get profileTitle;
 
   /// No description provided for @settingsTitle.
   ///
@@ -1369,6 +1453,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Icon updated'**
   String get avatarPickerUpdated;
+
+  /// No description provided for @avatarLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'🔒 {price}'**
+  String avatarLocked(Object price);
+
+  /// No description provided for @avatarBuyConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Buy avatar'**
+  String get avatarBuyConfirmTitle;
+
+  /// No description provided for @avatarBuyConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This avatar costs {price} coins. You have {coins}. Do you want to buy it?'**
+  String avatarBuyConfirmBody(Object coins, Object price);
+
+  /// No description provided for @avatarPurchaseInsufficientCoins.
+  ///
+  /// In en, this message translates to:
+  /// **'You don\'t have enough coins. Watch an ad to earn more.'**
+  String get avatarPurchaseInsufficientCoins;
+
+  /// No description provided for @avatarPurchaseSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Avatar unlocked!'**
+  String get avatarPurchaseSuccess;
+
+  /// No description provided for @avatarPurchaseError.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t buy the avatar. Try again.'**
+  String get avatarPurchaseError;
+
+  /// No description provided for @lanConnectionLost.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection lost'**
+  String get lanConnectionLost;
+
+  /// No description provided for @watchAdForCoins.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch ad: +{coins} coins'**
+  String watchAdForCoins(Object coins);
+
+  /// No description provided for @watchAdRewardEarned.
+  ///
+  /// In en, this message translates to:
+  /// **'You earned {coins} coins!'**
+  String watchAdRewardEarned(Object coins);
+
+  /// No description provided for @watchAdNotReady.
+  ///
+  /// In en, this message translates to:
+  /// **'No ad available right now. Try again in a few seconds.'**
+  String get watchAdNotReady;
+
+  /// No description provided for @avatarCategoryRobots.
+  ///
+  /// In en, this message translates to:
+  /// **'Robots'**
+  String get avatarCategoryRobots;
+
+  /// No description provided for @avatarCategoryCriaturas.
+  ///
+  /// In en, this message translates to:
+  /// **'Critters'**
+  String get avatarCategoryCriaturas;
+
+  /// No description provided for @avatarCategoryPixel.
+  ///
+  /// In en, this message translates to:
+  /// **'Pixel'**
+  String get avatarCategoryPixel;
+
+  /// No description provided for @avatarCategoryEmojis.
+  ///
+  /// In en, this message translates to:
+  /// **'Emojis'**
+  String get avatarCategoryEmojis;
 
   /// No description provided for @globalStatsTitle.
   ///
@@ -1819,6 +1987,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Results'**
   String get bastaResultTitle;
+
+  /// No description provided for @bastaResultDrawLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'It\'s a draw!'**
+  String get bastaResultDrawLabel;
 
   /// No description provided for @bastaResultNextRound.
   ///

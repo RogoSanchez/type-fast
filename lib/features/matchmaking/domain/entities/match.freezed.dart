@@ -42,7 +42,12 @@ Match _$MatchFromJson(
 /// @nodoc
 mixin _$Match {
 
- String get matchId; GameMode get mode; String get status; int get startTimestamp; int get durationSeconds; Map<String, PlayerState> get players; String? get winnerId;
+ String get matchId; GameMode get mode; String get status; int get startTimestamp; int get durationSeconds; Map<String, PlayerState> get players; String? get winnerId;/// Quién creó la partida (el host). Vive en el nodo; todos los clientes
+/// pueden saber quién es el host sin estado local.
+ String get hostId;/// Marca de desconexión del host a mitad de partida (Camino A en el
+/// match): la guardia `onDisconnect` del host la escribe (timestamp de
+/// servidor) cuando su conexión cae. `null` = host conectado.
+ int? get hostDisconnectedAt;
 /// Create a copy of Match
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -55,16 +60,16 @@ $MatchCopyWith<Match> get copyWith => _$MatchCopyWithImpl<Match>(this as Match, 
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Match&&(identical(other.matchId, matchId) || other.matchId == matchId)&&(identical(other.mode, mode) || other.mode == mode)&&(identical(other.status, status) || other.status == status)&&(identical(other.startTimestamp, startTimestamp) || other.startTimestamp == startTimestamp)&&(identical(other.durationSeconds, durationSeconds) || other.durationSeconds == durationSeconds)&&const DeepCollectionEquality().equals(other.players, players)&&(identical(other.winnerId, winnerId) || other.winnerId == winnerId));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Match&&(identical(other.matchId, matchId) || other.matchId == matchId)&&(identical(other.mode, mode) || other.mode == mode)&&(identical(other.status, status) || other.status == status)&&(identical(other.startTimestamp, startTimestamp) || other.startTimestamp == startTimestamp)&&(identical(other.durationSeconds, durationSeconds) || other.durationSeconds == durationSeconds)&&const DeepCollectionEquality().equals(other.players, players)&&(identical(other.winnerId, winnerId) || other.winnerId == winnerId)&&(identical(other.hostId, hostId) || other.hostId == hostId)&&(identical(other.hostDisconnectedAt, hostDisconnectedAt) || other.hostDisconnectedAt == hostDisconnectedAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,matchId,mode,status,startTimestamp,durationSeconds,const DeepCollectionEquality().hash(players),winnerId);
+int get hashCode => Object.hash(runtimeType,matchId,mode,status,startTimestamp,durationSeconds,const DeepCollectionEquality().hash(players),winnerId,hostId,hostDisconnectedAt);
 
 @override
 String toString() {
-  return 'Match(matchId: $matchId, mode: $mode, status: $status, startTimestamp: $startTimestamp, durationSeconds: $durationSeconds, players: $players, winnerId: $winnerId)';
+  return 'Match(matchId: $matchId, mode: $mode, status: $status, startTimestamp: $startTimestamp, durationSeconds: $durationSeconds, players: $players, winnerId: $winnerId, hostId: $hostId, hostDisconnectedAt: $hostDisconnectedAt)';
 }
 
 
@@ -75,7 +80,7 @@ abstract mixin class $MatchCopyWith<$Res>  {
   factory $MatchCopyWith(Match value, $Res Function(Match) _then) = _$MatchCopyWithImpl;
 @useResult
 $Res call({
- String matchId, GameMode mode, String status, int startTimestamp, int durationSeconds, Map<String, PlayerState> players, String? winnerId
+ String matchId, GameMode mode, String status, int startTimestamp, int durationSeconds, Map<String, PlayerState> players, String? winnerId, String hostId, int? hostDisconnectedAt
 });
 
 
@@ -92,7 +97,7 @@ class _$MatchCopyWithImpl<$Res>
 
 /// Create a copy of Match
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? matchId = null,Object? mode = null,Object? status = null,Object? startTimestamp = null,Object? durationSeconds = null,Object? players = null,Object? winnerId = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? matchId = null,Object? mode = null,Object? status = null,Object? startTimestamp = null,Object? durationSeconds = null,Object? players = null,Object? winnerId = freezed,Object? hostId = null,Object? hostDisconnectedAt = freezed,}) {
   return _then(_self.copyWith(
 matchId: null == matchId ? _self.matchId : matchId // ignore: cast_nullable_to_non_nullable
 as String,mode: null == mode ? _self.mode : mode // ignore: cast_nullable_to_non_nullable
@@ -101,7 +106,9 @@ as String,startTimestamp: null == startTimestamp ? _self.startTimestamp : startT
 as int,durationSeconds: null == durationSeconds ? _self.durationSeconds : durationSeconds // ignore: cast_nullable_to_non_nullable
 as int,players: null == players ? _self.players : players // ignore: cast_nullable_to_non_nullable
 as Map<String, PlayerState>,winnerId: freezed == winnerId ? _self.winnerId : winnerId // ignore: cast_nullable_to_non_nullable
-as String?,
+as String?,hostId: null == hostId ? _self.hostId : hostId // ignore: cast_nullable_to_non_nullable
+as String,hostDisconnectedAt: freezed == hostDisconnectedAt ? _self.hostDisconnectedAt : hostDisconnectedAt // ignore: cast_nullable_to_non_nullable
+as int?,
   ));
 }
 
@@ -189,12 +196,12 @@ return basta(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( String matchId,  GameMode mode,  String status,  int startTimestamp,  int durationSeconds,  Map<String, PlayerState> players,  String? winnerId,  List<String> wordList,  String text)?  sprint,TResult Function( String matchId,  GameMode mode,  String status,  int startTimestamp,  int durationSeconds,  Map<String, PlayerState> players,  String? winnerId,  String dictDirection,  List<TranslationRound> rounds)?  duel,TResult Function( String matchId,  GameMode mode,  String status,  int startTimestamp,  int durationSeconds,  Map<String, PlayerState> players,  String? winnerId,  String letter,  int letterSeed,  int spinStartAt,  Map<String, Map<String, String>> answers,  Map<String, Map<String, Map<String, Map<String, bool>>>> vetoes,  List<String> categories,  String roundPhase,  int currentRound,  int totalRounds,  Map<String, int> scores,  Map<String, bool> corrected,  Map<String, bool> ready)?  basta,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( String matchId,  GameMode mode,  String status,  int startTimestamp,  int durationSeconds,  Map<String, PlayerState> players,  String? winnerId,  String hostId,  int? hostDisconnectedAt,  List<String> wordList,  String text)?  sprint,TResult Function( String matchId,  GameMode mode,  String status,  int startTimestamp,  int durationSeconds,  Map<String, PlayerState> players,  String? winnerId,  String hostId,  int? hostDisconnectedAt,  String dictDirection,  List<TranslationRound> rounds)?  duel,TResult Function( String matchId,  GameMode mode,  String status,  int startTimestamp,  int durationSeconds,  Map<String, PlayerState> players,  String? winnerId,  String hostId,  int? hostDisconnectedAt,  String letter,  int letterSeed,  int spinStartAt,  int roundStartAt,  Map<String, Map<String, String>> answers,  Map<String, Map<String, Map<String, Map<String, bool>>>> vetoes,  List<String> categories,  String roundPhase,  int currentRound,  int totalRounds,  Map<String, int> scores,  Map<String, bool> corrected,  Map<String, bool> ready)?  basta,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case SprintMatch() when sprint != null:
-return sprint(_that.matchId,_that.mode,_that.status,_that.startTimestamp,_that.durationSeconds,_that.players,_that.winnerId,_that.wordList,_that.text);case DuelMatch() when duel != null:
-return duel(_that.matchId,_that.mode,_that.status,_that.startTimestamp,_that.durationSeconds,_that.players,_that.winnerId,_that.dictDirection,_that.rounds);case BastaMatch() when basta != null:
-return basta(_that.matchId,_that.mode,_that.status,_that.startTimestamp,_that.durationSeconds,_that.players,_that.winnerId,_that.letter,_that.letterSeed,_that.spinStartAt,_that.answers,_that.vetoes,_that.categories,_that.roundPhase,_that.currentRound,_that.totalRounds,_that.scores,_that.corrected,_that.ready);case _:
+return sprint(_that.matchId,_that.mode,_that.status,_that.startTimestamp,_that.durationSeconds,_that.players,_that.winnerId,_that.hostId,_that.hostDisconnectedAt,_that.wordList,_that.text);case DuelMatch() when duel != null:
+return duel(_that.matchId,_that.mode,_that.status,_that.startTimestamp,_that.durationSeconds,_that.players,_that.winnerId,_that.hostId,_that.hostDisconnectedAt,_that.dictDirection,_that.rounds);case BastaMatch() when basta != null:
+return basta(_that.matchId,_that.mode,_that.status,_that.startTimestamp,_that.durationSeconds,_that.players,_that.winnerId,_that.hostId,_that.hostDisconnectedAt,_that.letter,_that.letterSeed,_that.spinStartAt,_that.roundStartAt,_that.answers,_that.vetoes,_that.categories,_that.roundPhase,_that.currentRound,_that.totalRounds,_that.scores,_that.corrected,_that.ready);case _:
   return orElse();
 
 }
@@ -212,12 +219,12 @@ return basta(_that.matchId,_that.mode,_that.status,_that.startTimestamp,_that.du
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( String matchId,  GameMode mode,  String status,  int startTimestamp,  int durationSeconds,  Map<String, PlayerState> players,  String? winnerId,  List<String> wordList,  String text)  sprint,required TResult Function( String matchId,  GameMode mode,  String status,  int startTimestamp,  int durationSeconds,  Map<String, PlayerState> players,  String? winnerId,  String dictDirection,  List<TranslationRound> rounds)  duel,required TResult Function( String matchId,  GameMode mode,  String status,  int startTimestamp,  int durationSeconds,  Map<String, PlayerState> players,  String? winnerId,  String letter,  int letterSeed,  int spinStartAt,  Map<String, Map<String, String>> answers,  Map<String, Map<String, Map<String, Map<String, bool>>>> vetoes,  List<String> categories,  String roundPhase,  int currentRound,  int totalRounds,  Map<String, int> scores,  Map<String, bool> corrected,  Map<String, bool> ready)  basta,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( String matchId,  GameMode mode,  String status,  int startTimestamp,  int durationSeconds,  Map<String, PlayerState> players,  String? winnerId,  String hostId,  int? hostDisconnectedAt,  List<String> wordList,  String text)  sprint,required TResult Function( String matchId,  GameMode mode,  String status,  int startTimestamp,  int durationSeconds,  Map<String, PlayerState> players,  String? winnerId,  String hostId,  int? hostDisconnectedAt,  String dictDirection,  List<TranslationRound> rounds)  duel,required TResult Function( String matchId,  GameMode mode,  String status,  int startTimestamp,  int durationSeconds,  Map<String, PlayerState> players,  String? winnerId,  String hostId,  int? hostDisconnectedAt,  String letter,  int letterSeed,  int spinStartAt,  int roundStartAt,  Map<String, Map<String, String>> answers,  Map<String, Map<String, Map<String, Map<String, bool>>>> vetoes,  List<String> categories,  String roundPhase,  int currentRound,  int totalRounds,  Map<String, int> scores,  Map<String, bool> corrected,  Map<String, bool> ready)  basta,}) {final _that = this;
 switch (_that) {
 case SprintMatch():
-return sprint(_that.matchId,_that.mode,_that.status,_that.startTimestamp,_that.durationSeconds,_that.players,_that.winnerId,_that.wordList,_that.text);case DuelMatch():
-return duel(_that.matchId,_that.mode,_that.status,_that.startTimestamp,_that.durationSeconds,_that.players,_that.winnerId,_that.dictDirection,_that.rounds);case BastaMatch():
-return basta(_that.matchId,_that.mode,_that.status,_that.startTimestamp,_that.durationSeconds,_that.players,_that.winnerId,_that.letter,_that.letterSeed,_that.spinStartAt,_that.answers,_that.vetoes,_that.categories,_that.roundPhase,_that.currentRound,_that.totalRounds,_that.scores,_that.corrected,_that.ready);}
+return sprint(_that.matchId,_that.mode,_that.status,_that.startTimestamp,_that.durationSeconds,_that.players,_that.winnerId,_that.hostId,_that.hostDisconnectedAt,_that.wordList,_that.text);case DuelMatch():
+return duel(_that.matchId,_that.mode,_that.status,_that.startTimestamp,_that.durationSeconds,_that.players,_that.winnerId,_that.hostId,_that.hostDisconnectedAt,_that.dictDirection,_that.rounds);case BastaMatch():
+return basta(_that.matchId,_that.mode,_that.status,_that.startTimestamp,_that.durationSeconds,_that.players,_that.winnerId,_that.hostId,_that.hostDisconnectedAt,_that.letter,_that.letterSeed,_that.spinStartAt,_that.roundStartAt,_that.answers,_that.vetoes,_that.categories,_that.roundPhase,_that.currentRound,_that.totalRounds,_that.scores,_that.corrected,_that.ready);}
 }
 /// A variant of `when` that fallback to returning `null`
 ///
@@ -231,12 +238,12 @@ return basta(_that.matchId,_that.mode,_that.status,_that.startTimestamp,_that.du
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( String matchId,  GameMode mode,  String status,  int startTimestamp,  int durationSeconds,  Map<String, PlayerState> players,  String? winnerId,  List<String> wordList,  String text)?  sprint,TResult? Function( String matchId,  GameMode mode,  String status,  int startTimestamp,  int durationSeconds,  Map<String, PlayerState> players,  String? winnerId,  String dictDirection,  List<TranslationRound> rounds)?  duel,TResult? Function( String matchId,  GameMode mode,  String status,  int startTimestamp,  int durationSeconds,  Map<String, PlayerState> players,  String? winnerId,  String letter,  int letterSeed,  int spinStartAt,  Map<String, Map<String, String>> answers,  Map<String, Map<String, Map<String, Map<String, bool>>>> vetoes,  List<String> categories,  String roundPhase,  int currentRound,  int totalRounds,  Map<String, int> scores,  Map<String, bool> corrected,  Map<String, bool> ready)?  basta,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( String matchId,  GameMode mode,  String status,  int startTimestamp,  int durationSeconds,  Map<String, PlayerState> players,  String? winnerId,  String hostId,  int? hostDisconnectedAt,  List<String> wordList,  String text)?  sprint,TResult? Function( String matchId,  GameMode mode,  String status,  int startTimestamp,  int durationSeconds,  Map<String, PlayerState> players,  String? winnerId,  String hostId,  int? hostDisconnectedAt,  String dictDirection,  List<TranslationRound> rounds)?  duel,TResult? Function( String matchId,  GameMode mode,  String status,  int startTimestamp,  int durationSeconds,  Map<String, PlayerState> players,  String? winnerId,  String hostId,  int? hostDisconnectedAt,  String letter,  int letterSeed,  int spinStartAt,  int roundStartAt,  Map<String, Map<String, String>> answers,  Map<String, Map<String, Map<String, Map<String, bool>>>> vetoes,  List<String> categories,  String roundPhase,  int currentRound,  int totalRounds,  Map<String, int> scores,  Map<String, bool> corrected,  Map<String, bool> ready)?  basta,}) {final _that = this;
 switch (_that) {
 case SprintMatch() when sprint != null:
-return sprint(_that.matchId,_that.mode,_that.status,_that.startTimestamp,_that.durationSeconds,_that.players,_that.winnerId,_that.wordList,_that.text);case DuelMatch() when duel != null:
-return duel(_that.matchId,_that.mode,_that.status,_that.startTimestamp,_that.durationSeconds,_that.players,_that.winnerId,_that.dictDirection,_that.rounds);case BastaMatch() when basta != null:
-return basta(_that.matchId,_that.mode,_that.status,_that.startTimestamp,_that.durationSeconds,_that.players,_that.winnerId,_that.letter,_that.letterSeed,_that.spinStartAt,_that.answers,_that.vetoes,_that.categories,_that.roundPhase,_that.currentRound,_that.totalRounds,_that.scores,_that.corrected,_that.ready);case _:
+return sprint(_that.matchId,_that.mode,_that.status,_that.startTimestamp,_that.durationSeconds,_that.players,_that.winnerId,_that.hostId,_that.hostDisconnectedAt,_that.wordList,_that.text);case DuelMatch() when duel != null:
+return duel(_that.matchId,_that.mode,_that.status,_that.startTimestamp,_that.durationSeconds,_that.players,_that.winnerId,_that.hostId,_that.hostDisconnectedAt,_that.dictDirection,_that.rounds);case BastaMatch() when basta != null:
+return basta(_that.matchId,_that.mode,_that.status,_that.startTimestamp,_that.durationSeconds,_that.players,_that.winnerId,_that.hostId,_that.hostDisconnectedAt,_that.letter,_that.letterSeed,_that.spinStartAt,_that.roundStartAt,_that.answers,_that.vetoes,_that.categories,_that.roundPhase,_that.currentRound,_that.totalRounds,_that.scores,_that.corrected,_that.ready);case _:
   return null;
 
 }
@@ -248,7 +255,7 @@ return basta(_that.matchId,_that.mode,_that.status,_that.startTimestamp,_that.du
 @JsonSerializable()
 
 class SprintMatch extends Match {
-  const SprintMatch({required this.matchId, required this.mode, this.status = 'waiting', this.startTimestamp = 0, this.durationSeconds = 60, final  Map<String, PlayerState> players = const <String, PlayerState>{}, this.winnerId, final  List<String> wordList = const <String>[], this.text = '', final  String? $type}): _players = players,_wordList = wordList,$type = $type ?? 'sprint',super._();
+  const SprintMatch({required this.matchId, required this.mode, this.status = 'waiting', this.startTimestamp = 0, this.durationSeconds = 60, final  Map<String, PlayerState> players = const <String, PlayerState>{}, this.winnerId, this.hostId = '', this.hostDisconnectedAt, final  List<String> wordList = const <String>[], this.text = '', final  String? $type}): _players = players,_wordList = wordList,$type = $type ?? 'sprint',super._();
   factory SprintMatch.fromJson(Map<String, dynamic> json) => _$SprintMatchFromJson(json);
 
 @override final  String matchId;
@@ -264,6 +271,13 @@ class SprintMatch extends Match {
 }
 
 @override final  String? winnerId;
+/// Quién creó la partida (el host). Vive en el nodo; todos los clientes
+/// pueden saber quién es el host sin estado local.
+@override@JsonKey() final  String hostId;
+/// Marca de desconexión del host a mitad de partida (Camino A en el
+/// match): la guardia `onDisconnect` del host la escribe (timestamp de
+/// servidor) cuando su conexión cae. `null` = host conectado.
+@override final  int? hostDisconnectedAt;
 /// Palabras del modo sprint, compartidas por todos los jugadores (paridad).
  final  List<String> _wordList;
 /// Palabras del modo sprint, compartidas por todos los jugadores (paridad).
@@ -293,16 +307,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SprintMatch&&(identical(other.matchId, matchId) || other.matchId == matchId)&&(identical(other.mode, mode) || other.mode == mode)&&(identical(other.status, status) || other.status == status)&&(identical(other.startTimestamp, startTimestamp) || other.startTimestamp == startTimestamp)&&(identical(other.durationSeconds, durationSeconds) || other.durationSeconds == durationSeconds)&&const DeepCollectionEquality().equals(other._players, _players)&&(identical(other.winnerId, winnerId) || other.winnerId == winnerId)&&const DeepCollectionEquality().equals(other._wordList, _wordList)&&(identical(other.text, text) || other.text == text));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SprintMatch&&(identical(other.matchId, matchId) || other.matchId == matchId)&&(identical(other.mode, mode) || other.mode == mode)&&(identical(other.status, status) || other.status == status)&&(identical(other.startTimestamp, startTimestamp) || other.startTimestamp == startTimestamp)&&(identical(other.durationSeconds, durationSeconds) || other.durationSeconds == durationSeconds)&&const DeepCollectionEquality().equals(other._players, _players)&&(identical(other.winnerId, winnerId) || other.winnerId == winnerId)&&(identical(other.hostId, hostId) || other.hostId == hostId)&&(identical(other.hostDisconnectedAt, hostDisconnectedAt) || other.hostDisconnectedAt == hostDisconnectedAt)&&const DeepCollectionEquality().equals(other._wordList, _wordList)&&(identical(other.text, text) || other.text == text));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,matchId,mode,status,startTimestamp,durationSeconds,const DeepCollectionEquality().hash(_players),winnerId,const DeepCollectionEquality().hash(_wordList),text);
+int get hashCode => Object.hash(runtimeType,matchId,mode,status,startTimestamp,durationSeconds,const DeepCollectionEquality().hash(_players),winnerId,hostId,hostDisconnectedAt,const DeepCollectionEquality().hash(_wordList),text);
 
 @override
 String toString() {
-  return 'Match.sprint(matchId: $matchId, mode: $mode, status: $status, startTimestamp: $startTimestamp, durationSeconds: $durationSeconds, players: $players, winnerId: $winnerId, wordList: $wordList, text: $text)';
+  return 'Match.sprint(matchId: $matchId, mode: $mode, status: $status, startTimestamp: $startTimestamp, durationSeconds: $durationSeconds, players: $players, winnerId: $winnerId, hostId: $hostId, hostDisconnectedAt: $hostDisconnectedAt, wordList: $wordList, text: $text)';
 }
 
 
@@ -313,7 +327,7 @@ abstract mixin class $SprintMatchCopyWith<$Res> implements $MatchCopyWith<$Res> 
   factory $SprintMatchCopyWith(SprintMatch value, $Res Function(SprintMatch) _then) = _$SprintMatchCopyWithImpl;
 @override @useResult
 $Res call({
- String matchId, GameMode mode, String status, int startTimestamp, int durationSeconds, Map<String, PlayerState> players, String? winnerId, List<String> wordList, String text
+ String matchId, GameMode mode, String status, int startTimestamp, int durationSeconds, Map<String, PlayerState> players, String? winnerId, String hostId, int? hostDisconnectedAt, List<String> wordList, String text
 });
 
 
@@ -330,7 +344,7 @@ class _$SprintMatchCopyWithImpl<$Res>
 
 /// Create a copy of Match
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? matchId = null,Object? mode = null,Object? status = null,Object? startTimestamp = null,Object? durationSeconds = null,Object? players = null,Object? winnerId = freezed,Object? wordList = null,Object? text = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? matchId = null,Object? mode = null,Object? status = null,Object? startTimestamp = null,Object? durationSeconds = null,Object? players = null,Object? winnerId = freezed,Object? hostId = null,Object? hostDisconnectedAt = freezed,Object? wordList = null,Object? text = null,}) {
   return _then(SprintMatch(
 matchId: null == matchId ? _self.matchId : matchId // ignore: cast_nullable_to_non_nullable
 as String,mode: null == mode ? _self.mode : mode // ignore: cast_nullable_to_non_nullable
@@ -339,7 +353,9 @@ as String,startTimestamp: null == startTimestamp ? _self.startTimestamp : startT
 as int,durationSeconds: null == durationSeconds ? _self.durationSeconds : durationSeconds // ignore: cast_nullable_to_non_nullable
 as int,players: null == players ? _self._players : players // ignore: cast_nullable_to_non_nullable
 as Map<String, PlayerState>,winnerId: freezed == winnerId ? _self.winnerId : winnerId // ignore: cast_nullable_to_non_nullable
-as String?,wordList: null == wordList ? _self._wordList : wordList // ignore: cast_nullable_to_non_nullable
+as String?,hostId: null == hostId ? _self.hostId : hostId // ignore: cast_nullable_to_non_nullable
+as String,hostDisconnectedAt: freezed == hostDisconnectedAt ? _self.hostDisconnectedAt : hostDisconnectedAt // ignore: cast_nullable_to_non_nullable
+as int?,wordList: null == wordList ? _self._wordList : wordList // ignore: cast_nullable_to_non_nullable
 as List<String>,text: null == text ? _self.text : text // ignore: cast_nullable_to_non_nullable
 as String,
   ));
@@ -352,7 +368,7 @@ as String,
 @JsonSerializable()
 
 class DuelMatch extends Match {
-  const DuelMatch({required this.matchId, required this.mode, this.status = 'waiting', this.startTimestamp = 0, this.durationSeconds = 60, final  Map<String, PlayerState> players = const <String, PlayerState>{}, this.winnerId, this.dictDirection = 'es-en', final  List<TranslationRound> rounds = const <TranslationRound>[], final  String? $type}): _players = players,_rounds = rounds,$type = $type ?? 'duel',super._();
+  const DuelMatch({required this.matchId, required this.mode, this.status = 'waiting', this.startTimestamp = 0, this.durationSeconds = 60, final  Map<String, PlayerState> players = const <String, PlayerState>{}, this.winnerId, this.hostId = '', this.hostDisconnectedAt, this.dictDirection = 'es-en', final  List<TranslationRound> rounds = const <TranslationRound>[], final  String? $type}): _players = players,_rounds = rounds,$type = $type ?? 'duel',super._();
   factory DuelMatch.fromJson(Map<String, dynamic> json) => _$DuelMatchFromJson(json);
 
 @override final  String matchId;
@@ -368,6 +384,11 @@ class DuelMatch extends Match {
 }
 
 @override final  String? winnerId;
+/// Quién creó la partida (el host).
+@override@JsonKey() final  String hostId;
+/// Marca de desconexión del host a mitad de partida (Camino A en el
+/// match); `null` = host conectado.
+@override final  int? hostDisconnectedAt;
 /// Dirección del diccionario del modo duelo (`es-en`/`en-es`).
 @JsonKey() final  String dictDirection;
 /// Rondas de traducción del modo duelo, compartidas por ambos jugadores.
@@ -397,16 +418,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is DuelMatch&&(identical(other.matchId, matchId) || other.matchId == matchId)&&(identical(other.mode, mode) || other.mode == mode)&&(identical(other.status, status) || other.status == status)&&(identical(other.startTimestamp, startTimestamp) || other.startTimestamp == startTimestamp)&&(identical(other.durationSeconds, durationSeconds) || other.durationSeconds == durationSeconds)&&const DeepCollectionEquality().equals(other._players, _players)&&(identical(other.winnerId, winnerId) || other.winnerId == winnerId)&&(identical(other.dictDirection, dictDirection) || other.dictDirection == dictDirection)&&const DeepCollectionEquality().equals(other._rounds, _rounds));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is DuelMatch&&(identical(other.matchId, matchId) || other.matchId == matchId)&&(identical(other.mode, mode) || other.mode == mode)&&(identical(other.status, status) || other.status == status)&&(identical(other.startTimestamp, startTimestamp) || other.startTimestamp == startTimestamp)&&(identical(other.durationSeconds, durationSeconds) || other.durationSeconds == durationSeconds)&&const DeepCollectionEquality().equals(other._players, _players)&&(identical(other.winnerId, winnerId) || other.winnerId == winnerId)&&(identical(other.hostId, hostId) || other.hostId == hostId)&&(identical(other.hostDisconnectedAt, hostDisconnectedAt) || other.hostDisconnectedAt == hostDisconnectedAt)&&(identical(other.dictDirection, dictDirection) || other.dictDirection == dictDirection)&&const DeepCollectionEquality().equals(other._rounds, _rounds));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,matchId,mode,status,startTimestamp,durationSeconds,const DeepCollectionEquality().hash(_players),winnerId,dictDirection,const DeepCollectionEquality().hash(_rounds));
+int get hashCode => Object.hash(runtimeType,matchId,mode,status,startTimestamp,durationSeconds,const DeepCollectionEquality().hash(_players),winnerId,hostId,hostDisconnectedAt,dictDirection,const DeepCollectionEquality().hash(_rounds));
 
 @override
 String toString() {
-  return 'Match.duel(matchId: $matchId, mode: $mode, status: $status, startTimestamp: $startTimestamp, durationSeconds: $durationSeconds, players: $players, winnerId: $winnerId, dictDirection: $dictDirection, rounds: $rounds)';
+  return 'Match.duel(matchId: $matchId, mode: $mode, status: $status, startTimestamp: $startTimestamp, durationSeconds: $durationSeconds, players: $players, winnerId: $winnerId, hostId: $hostId, hostDisconnectedAt: $hostDisconnectedAt, dictDirection: $dictDirection, rounds: $rounds)';
 }
 
 
@@ -417,7 +438,7 @@ abstract mixin class $DuelMatchCopyWith<$Res> implements $MatchCopyWith<$Res> {
   factory $DuelMatchCopyWith(DuelMatch value, $Res Function(DuelMatch) _then) = _$DuelMatchCopyWithImpl;
 @override @useResult
 $Res call({
- String matchId, GameMode mode, String status, int startTimestamp, int durationSeconds, Map<String, PlayerState> players, String? winnerId, String dictDirection, List<TranslationRound> rounds
+ String matchId, GameMode mode, String status, int startTimestamp, int durationSeconds, Map<String, PlayerState> players, String? winnerId, String hostId, int? hostDisconnectedAt, String dictDirection, List<TranslationRound> rounds
 });
 
 
@@ -434,7 +455,7 @@ class _$DuelMatchCopyWithImpl<$Res>
 
 /// Create a copy of Match
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? matchId = null,Object? mode = null,Object? status = null,Object? startTimestamp = null,Object? durationSeconds = null,Object? players = null,Object? winnerId = freezed,Object? dictDirection = null,Object? rounds = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? matchId = null,Object? mode = null,Object? status = null,Object? startTimestamp = null,Object? durationSeconds = null,Object? players = null,Object? winnerId = freezed,Object? hostId = null,Object? hostDisconnectedAt = freezed,Object? dictDirection = null,Object? rounds = null,}) {
   return _then(DuelMatch(
 matchId: null == matchId ? _self.matchId : matchId // ignore: cast_nullable_to_non_nullable
 as String,mode: null == mode ? _self.mode : mode // ignore: cast_nullable_to_non_nullable
@@ -443,7 +464,9 @@ as String,startTimestamp: null == startTimestamp ? _self.startTimestamp : startT
 as int,durationSeconds: null == durationSeconds ? _self.durationSeconds : durationSeconds // ignore: cast_nullable_to_non_nullable
 as int,players: null == players ? _self._players : players // ignore: cast_nullable_to_non_nullable
 as Map<String, PlayerState>,winnerId: freezed == winnerId ? _self.winnerId : winnerId // ignore: cast_nullable_to_non_nullable
-as String?,dictDirection: null == dictDirection ? _self.dictDirection : dictDirection // ignore: cast_nullable_to_non_nullable
+as String?,hostId: null == hostId ? _self.hostId : hostId // ignore: cast_nullable_to_non_nullable
+as String,hostDisconnectedAt: freezed == hostDisconnectedAt ? _self.hostDisconnectedAt : hostDisconnectedAt // ignore: cast_nullable_to_non_nullable
+as int?,dictDirection: null == dictDirection ? _self.dictDirection : dictDirection // ignore: cast_nullable_to_non_nullable
 as String,rounds: null == rounds ? _self._rounds : rounds // ignore: cast_nullable_to_non_nullable
 as List<TranslationRound>,
   ));
@@ -456,7 +479,7 @@ as List<TranslationRound>,
 @JsonSerializable()
 
 class BastaMatch extends Match {
-  const BastaMatch({required this.matchId, required this.mode, this.status = 'waiting', this.startTimestamp = 0, this.durationSeconds = 60, final  Map<String, PlayerState> players = const <String, PlayerState>{}, this.winnerId, this.letter = '', this.letterSeed = 0, this.spinStartAt = 0, final  Map<String, Map<String, String>> answers = const <String, Map<String, String>>{}, final  Map<String, Map<String, Map<String, Map<String, bool>>>> vetoes = const <String, Map<String, Map<String, Map<String, bool>>>>{}, final  List<String> categories = const <String>[], this.roundPhase = 'letter', this.currentRound = 1, this.totalRounds = 1, final  Map<String, int> scores = const <String, int>{}, final  Map<String, bool> corrected = const <String, bool>{}, final  Map<String, bool> ready = const <String, bool>{}, final  String? $type}): _players = players,_answers = answers,_vetoes = vetoes,_categories = categories,_scores = scores,_corrected = corrected,_ready = ready,$type = $type ?? 'basta',super._();
+  const BastaMatch({required this.matchId, required this.mode, this.status = 'waiting', this.startTimestamp = 0, this.durationSeconds = 60, final  Map<String, PlayerState> players = const <String, PlayerState>{}, this.winnerId, this.hostId = '', this.hostDisconnectedAt, this.letter = '', this.letterSeed = 0, this.spinStartAt = 0, this.roundStartAt = 0, final  Map<String, Map<String, String>> answers = const <String, Map<String, String>>{}, final  Map<String, Map<String, Map<String, Map<String, bool>>>> vetoes = const <String, Map<String, Map<String, Map<String, bool>>>>{}, final  List<String> categories = const <String>[], this.roundPhase = 'letter', this.currentRound = 1, this.totalRounds = 1, final  Map<String, int> scores = const <String, int>{}, final  Map<String, bool> corrected = const <String, bool>{}, final  Map<String, bool> ready = const <String, bool>{}, final  String? $type}): _players = players,_answers = answers,_vetoes = vetoes,_categories = categories,_scores = scores,_corrected = corrected,_ready = ready,$type = $type ?? 'basta',super._();
   factory BastaMatch.fromJson(Map<String, dynamic> json) => _$BastaMatchFromJson(json);
 
 @override final  String matchId;
@@ -472,6 +495,11 @@ class BastaMatch extends Match {
 }
 
 @override final  String? winnerId;
+/// Quién creó la partida (el host).
+@override@JsonKey() final  String hostId;
+/// Marca de desconexión del host a mitad de partida (Camino A en el
+/// match); `null` = host conectado.
+@override final  int? hostDisconnectedAt;
 /// Letra de la ronda actual de basta (mayúscula). Solo aplica al modo
 /// basta: la fija la ruleta vía `setBastaLetter`, así que arranca vacía.
 @JsonKey() final  String letter;
@@ -486,6 +514,11 @@ class BastaMatch extends Match {
 /// host (ahora_servidor + margen) al publicar la semilla; 0 = aún no se ha
 /// tirado. Así ambos dispositivos arrancan (y aterrizan) a la vez.
 @JsonKey() final  int spinStartAt;
+/// Instante (tiempo de SERVIDOR, ms epoch) en el que TODOS los
+/// dispositivos deben arrancar el timer de la ronda tras fijar la letra.
+/// Lo calcula el host (`serverTime + kRoundStartDelay`) al persistir
+/// `letter` + `roundPhase='playing'`. 0 = aún no se ha fijado.
+@JsonKey() final  int roundStartAt;
 /// Respuestas de basta: `answers[playerId][category] = palabra`.
  final  Map<String, Map<String, String>> _answers;
 /// Respuestas de basta: `answers[playerId][category] = palabra`.
@@ -590,16 +623,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is BastaMatch&&(identical(other.matchId, matchId) || other.matchId == matchId)&&(identical(other.mode, mode) || other.mode == mode)&&(identical(other.status, status) || other.status == status)&&(identical(other.startTimestamp, startTimestamp) || other.startTimestamp == startTimestamp)&&(identical(other.durationSeconds, durationSeconds) || other.durationSeconds == durationSeconds)&&const DeepCollectionEquality().equals(other._players, _players)&&(identical(other.winnerId, winnerId) || other.winnerId == winnerId)&&(identical(other.letter, letter) || other.letter == letter)&&(identical(other.letterSeed, letterSeed) || other.letterSeed == letterSeed)&&(identical(other.spinStartAt, spinStartAt) || other.spinStartAt == spinStartAt)&&const DeepCollectionEquality().equals(other._answers, _answers)&&const DeepCollectionEquality().equals(other._vetoes, _vetoes)&&const DeepCollectionEquality().equals(other._categories, _categories)&&(identical(other.roundPhase, roundPhase) || other.roundPhase == roundPhase)&&(identical(other.currentRound, currentRound) || other.currentRound == currentRound)&&(identical(other.totalRounds, totalRounds) || other.totalRounds == totalRounds)&&const DeepCollectionEquality().equals(other._scores, _scores)&&const DeepCollectionEquality().equals(other._corrected, _corrected)&&const DeepCollectionEquality().equals(other._ready, _ready));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is BastaMatch&&(identical(other.matchId, matchId) || other.matchId == matchId)&&(identical(other.mode, mode) || other.mode == mode)&&(identical(other.status, status) || other.status == status)&&(identical(other.startTimestamp, startTimestamp) || other.startTimestamp == startTimestamp)&&(identical(other.durationSeconds, durationSeconds) || other.durationSeconds == durationSeconds)&&const DeepCollectionEquality().equals(other._players, _players)&&(identical(other.winnerId, winnerId) || other.winnerId == winnerId)&&(identical(other.hostId, hostId) || other.hostId == hostId)&&(identical(other.hostDisconnectedAt, hostDisconnectedAt) || other.hostDisconnectedAt == hostDisconnectedAt)&&(identical(other.letter, letter) || other.letter == letter)&&(identical(other.letterSeed, letterSeed) || other.letterSeed == letterSeed)&&(identical(other.spinStartAt, spinStartAt) || other.spinStartAt == spinStartAt)&&(identical(other.roundStartAt, roundStartAt) || other.roundStartAt == roundStartAt)&&const DeepCollectionEquality().equals(other._answers, _answers)&&const DeepCollectionEquality().equals(other._vetoes, _vetoes)&&const DeepCollectionEquality().equals(other._categories, _categories)&&(identical(other.roundPhase, roundPhase) || other.roundPhase == roundPhase)&&(identical(other.currentRound, currentRound) || other.currentRound == currentRound)&&(identical(other.totalRounds, totalRounds) || other.totalRounds == totalRounds)&&const DeepCollectionEquality().equals(other._scores, _scores)&&const DeepCollectionEquality().equals(other._corrected, _corrected)&&const DeepCollectionEquality().equals(other._ready, _ready));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hashAll([runtimeType,matchId,mode,status,startTimestamp,durationSeconds,const DeepCollectionEquality().hash(_players),winnerId,letter,letterSeed,spinStartAt,const DeepCollectionEquality().hash(_answers),const DeepCollectionEquality().hash(_vetoes),const DeepCollectionEquality().hash(_categories),roundPhase,currentRound,totalRounds,const DeepCollectionEquality().hash(_scores),const DeepCollectionEquality().hash(_corrected),const DeepCollectionEquality().hash(_ready)]);
+int get hashCode => Object.hashAll([runtimeType,matchId,mode,status,startTimestamp,durationSeconds,const DeepCollectionEquality().hash(_players),winnerId,hostId,hostDisconnectedAt,letter,letterSeed,spinStartAt,roundStartAt,const DeepCollectionEquality().hash(_answers),const DeepCollectionEquality().hash(_vetoes),const DeepCollectionEquality().hash(_categories),roundPhase,currentRound,totalRounds,const DeepCollectionEquality().hash(_scores),const DeepCollectionEquality().hash(_corrected),const DeepCollectionEquality().hash(_ready)]);
 
 @override
 String toString() {
-  return 'Match.basta(matchId: $matchId, mode: $mode, status: $status, startTimestamp: $startTimestamp, durationSeconds: $durationSeconds, players: $players, winnerId: $winnerId, letter: $letter, letterSeed: $letterSeed, spinStartAt: $spinStartAt, answers: $answers, vetoes: $vetoes, categories: $categories, roundPhase: $roundPhase, currentRound: $currentRound, totalRounds: $totalRounds, scores: $scores, corrected: $corrected, ready: $ready)';
+  return 'Match.basta(matchId: $matchId, mode: $mode, status: $status, startTimestamp: $startTimestamp, durationSeconds: $durationSeconds, players: $players, winnerId: $winnerId, hostId: $hostId, hostDisconnectedAt: $hostDisconnectedAt, letter: $letter, letterSeed: $letterSeed, spinStartAt: $spinStartAt, roundStartAt: $roundStartAt, answers: $answers, vetoes: $vetoes, categories: $categories, roundPhase: $roundPhase, currentRound: $currentRound, totalRounds: $totalRounds, scores: $scores, corrected: $corrected, ready: $ready)';
 }
 
 
@@ -610,7 +643,7 @@ abstract mixin class $BastaMatchCopyWith<$Res> implements $MatchCopyWith<$Res> {
   factory $BastaMatchCopyWith(BastaMatch value, $Res Function(BastaMatch) _then) = _$BastaMatchCopyWithImpl;
 @override @useResult
 $Res call({
- String matchId, GameMode mode, String status, int startTimestamp, int durationSeconds, Map<String, PlayerState> players, String? winnerId, String letter, int letterSeed, int spinStartAt, Map<String, Map<String, String>> answers, Map<String, Map<String, Map<String, Map<String, bool>>>> vetoes, List<String> categories, String roundPhase, int currentRound, int totalRounds, Map<String, int> scores, Map<String, bool> corrected, Map<String, bool> ready
+ String matchId, GameMode mode, String status, int startTimestamp, int durationSeconds, Map<String, PlayerState> players, String? winnerId, String hostId, int? hostDisconnectedAt, String letter, int letterSeed, int spinStartAt, int roundStartAt, Map<String, Map<String, String>> answers, Map<String, Map<String, Map<String, Map<String, bool>>>> vetoes, List<String> categories, String roundPhase, int currentRound, int totalRounds, Map<String, int> scores, Map<String, bool> corrected, Map<String, bool> ready
 });
 
 
@@ -627,7 +660,7 @@ class _$BastaMatchCopyWithImpl<$Res>
 
 /// Create a copy of Match
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? matchId = null,Object? mode = null,Object? status = null,Object? startTimestamp = null,Object? durationSeconds = null,Object? players = null,Object? winnerId = freezed,Object? letter = null,Object? letterSeed = null,Object? spinStartAt = null,Object? answers = null,Object? vetoes = null,Object? categories = null,Object? roundPhase = null,Object? currentRound = null,Object? totalRounds = null,Object? scores = null,Object? corrected = null,Object? ready = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? matchId = null,Object? mode = null,Object? status = null,Object? startTimestamp = null,Object? durationSeconds = null,Object? players = null,Object? winnerId = freezed,Object? hostId = null,Object? hostDisconnectedAt = freezed,Object? letter = null,Object? letterSeed = null,Object? spinStartAt = null,Object? roundStartAt = null,Object? answers = null,Object? vetoes = null,Object? categories = null,Object? roundPhase = null,Object? currentRound = null,Object? totalRounds = null,Object? scores = null,Object? corrected = null,Object? ready = null,}) {
   return _then(BastaMatch(
 matchId: null == matchId ? _self.matchId : matchId // ignore: cast_nullable_to_non_nullable
 as String,mode: null == mode ? _self.mode : mode // ignore: cast_nullable_to_non_nullable
@@ -636,9 +669,12 @@ as String,startTimestamp: null == startTimestamp ? _self.startTimestamp : startT
 as int,durationSeconds: null == durationSeconds ? _self.durationSeconds : durationSeconds // ignore: cast_nullable_to_non_nullable
 as int,players: null == players ? _self._players : players // ignore: cast_nullable_to_non_nullable
 as Map<String, PlayerState>,winnerId: freezed == winnerId ? _self.winnerId : winnerId // ignore: cast_nullable_to_non_nullable
-as String?,letter: null == letter ? _self.letter : letter // ignore: cast_nullable_to_non_nullable
+as String?,hostId: null == hostId ? _self.hostId : hostId // ignore: cast_nullable_to_non_nullable
+as String,hostDisconnectedAt: freezed == hostDisconnectedAt ? _self.hostDisconnectedAt : hostDisconnectedAt // ignore: cast_nullable_to_non_nullable
+as int?,letter: null == letter ? _self.letter : letter // ignore: cast_nullable_to_non_nullable
 as String,letterSeed: null == letterSeed ? _self.letterSeed : letterSeed // ignore: cast_nullable_to_non_nullable
 as int,spinStartAt: null == spinStartAt ? _self.spinStartAt : spinStartAt // ignore: cast_nullable_to_non_nullable
+as int,roundStartAt: null == roundStartAt ? _self.roundStartAt : roundStartAt // ignore: cast_nullable_to_non_nullable
 as int,answers: null == answers ? _self._answers : answers // ignore: cast_nullable_to_non_nullable
 as Map<String, Map<String, String>>,vetoes: null == vetoes ? _self._vetoes : vetoes // ignore: cast_nullable_to_non_nullable
 as Map<String, Map<String, Map<String, Map<String, bool>>>>,categories: null == categories ? _self._categories : categories // ignore: cast_nullable_to_non_nullable

@@ -18,6 +18,8 @@ SprintMatch _$SprintMatchFromJson(Map<String, dynamic> json) => SprintMatch(
       ) ??
       const <String, PlayerState>{},
   winnerId: json['winnerId'] as String?,
+  hostId: json['hostId'] as String? ?? '',
+  hostDisconnectedAt: (json['hostDisconnectedAt'] as num?)?.toInt(),
   wordList:
       (json['wordList'] as List<dynamic>?)?.map((e) => e as String).toList() ??
       const <String>[],
@@ -34,6 +36,8 @@ Map<String, dynamic> _$SprintMatchToJson(SprintMatch instance) =>
       'durationSeconds': instance.durationSeconds,
       'players': instance.players,
       'winnerId': instance.winnerId,
+      'hostId': instance.hostId,
+      'hostDisconnectedAt': instance.hostDisconnectedAt,
       'wordList': instance.wordList,
       'text': instance.text,
       'runtimeType': instance.$type,
@@ -57,6 +61,8 @@ DuelMatch _$DuelMatchFromJson(Map<String, dynamic> json) => DuelMatch(
       ) ??
       const <String, PlayerState>{},
   winnerId: json['winnerId'] as String?,
+  hostId: json['hostId'] as String? ?? '',
+  hostDisconnectedAt: (json['hostDisconnectedAt'] as num?)?.toInt(),
   dictDirection: json['dictDirection'] as String? ?? 'es-en',
   rounds:
       (json['rounds'] as List<dynamic>?)
@@ -74,6 +80,8 @@ Map<String, dynamic> _$DuelMatchToJson(DuelMatch instance) => <String, dynamic>{
   'durationSeconds': instance.durationSeconds,
   'players': instance.players,
   'winnerId': instance.winnerId,
+  'hostId': instance.hostId,
+  'hostDisconnectedAt': instance.hostDisconnectedAt,
   'dictDirection': instance.dictDirection,
   'rounds': instance.rounds,
   'runtimeType': instance.$type,
@@ -91,9 +99,12 @@ BastaMatch _$BastaMatchFromJson(Map<String, dynamic> json) => BastaMatch(
       ) ??
       const <String, PlayerState>{},
   winnerId: json['winnerId'] as String?,
+  hostId: json['hostId'] as String? ?? '',
+  hostDisconnectedAt: (json['hostDisconnectedAt'] as num?)?.toInt(),
   letter: json['letter'] as String? ?? '',
   letterSeed: (json['letterSeed'] as num?)?.toInt() ?? 0,
   spinStartAt: (json['spinStartAt'] as num?)?.toInt() ?? 0,
+  roundStartAt: (json['roundStartAt'] as num?)?.toInt() ?? 0,
   answers:
       (json['answers'] as Map<String, dynamic>?)?.map(
         (k, e) => MapEntry(k, Map<String, String>.from(e as Map)),
@@ -149,9 +160,12 @@ Map<String, dynamic> _$BastaMatchToJson(BastaMatch instance) =>
       'durationSeconds': instance.durationSeconds,
       'players': instance.players,
       'winnerId': instance.winnerId,
+      'hostId': instance.hostId,
+      'hostDisconnectedAt': instance.hostDisconnectedAt,
       'letter': instance.letter,
       'letterSeed': instance.letterSeed,
       'spinStartAt': instance.spinStartAt,
+      'roundStartAt': instance.roundStartAt,
       'answers': instance.answers,
       'vetoes': instance.vetoes,
       'categories': instance.categories,

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:firebase_database/firebase_database.dart';
+import 'package:type_fast/core/utils/ranking.dart';
 
 import '../../../../core/utils/translation_dictionary.dart';
 import '../../../../core/utils/word_bank.dart';
@@ -29,6 +30,11 @@ class FirebaseMatchRepository implements MatchRepository {
   final WordBank _words;
   final TranslationDictionary _dict;
 
+  /// Offset servidor-reloj local cacheado (`/.info/serverTimeOffset`). Se
+  /// calcula una sola vez (prewarm) para que [serverTimeMillis] sea instantánea
+  /// en el momento crítico del arranque de la ruleta (no dependa de la red).
+  int? _serverOffset;
+
   DatabaseReference get _rooms => _db.ref('rooms');
   DatabaseReference _activeMatches([String? id]) =>
       _db.ref('activeMatches/${id ?? ''}');
@@ -52,6 +58,7 @@ class FirebaseMatchRepository implements MatchRepository {
       // enlazada y no demasiado viejas. Las salas cerradas o ya usadas
       // (con match) se descartan para no unirse a partidas terminadas.
       if (data['status'] != 'closed' &&
+          data['status'] != 'paused' &&
           data['guest'] == null &&
           data['matchId'] == null &&
           now - createdAt < 60000) {
@@ -62,28 +69,38 @@ class FirebaseMatchRepository implements MatchRepository {
   }
 
   /// Elimina basura acumulada de forma conservadora para no romper el flujo:
-  /// - Salas abandonadas (>60s) que aún no tienen invitado (nadie está
-  ///   emparejándose sobre ellas).
+  /// - Salas legacy abandonadas: `open` (>60s) que aún no tienen invitado
+  ///   (nadie está emparejándose sobre ellas).
+  /// - Salas en `paused` (host desconectado) que superan el minuto de gracia:
+  ///   el host no volvió, ya no son recuperables.
   /// - Salas que ya tienen `matchId` (partida creada) y llevan más de 5 min
   ///   (ya jugadas / huérfanas).
-  /// No borra salas con `guest` asignado (en pleno proceso de emparejado),
-  /// ni partidas activas (status != 'finished').
+  /// No borra salas de lobby activas (`lobby`), salas con `guest` asignado (en
+  /// pleno proceso de emparejado), ni partidas activas (status != 'finished').
   @override
   Future<void> cleanupStaleRooms() async {
     final now = DateTime.now().millisecondsSinceEpoch;
 
-    // 1) Limpieza de salas: solo huérfanas o partidas antiguas ya cerradas.
+    // 1) Limpieza de salas: solo legacy abandonadas, paused vencidas o
+    //    partidas antiguas ya cerradas.
     final roomsSnap = await _rooms.once().timeout(const Duration(seconds: 8));
     final rooms = roomsSnap.snapshot.value;
     if (rooms is Map) {
       for (final entry in rooms.entries) {
         final data = Map<String, dynamic>.from(entry.value as Map);
+        final status = data['status'] as String?;
         final createdAt = (data['createdAt'] as num?)?.toInt() ?? 0;
         final hasGuest = data['guest'] != null;
         final hasMatch = data['matchId'] != null;
-        final abandoned = !hasGuest && !hasMatch && now - createdAt > 60000;
+        // Legacy: sala 'open' esperando rival que nadie encontró en 60s.
+        final abandonedLegacy =
+            status == 'open' && !hasGuest && !hasMatch && now - createdAt > 60000;
+        // Camino A: host desconectado que no volvió en el minuto de gracia.
+        final disconnectedAt = (data['hostDisconnectedAt'] as num?)?.toInt() ?? 0;
+        final stalePaused =
+            status == 'paused' && disconnectedAt > 0 && now - disconnectedAt > 60000;
         final orphanedMatch = hasMatch && now - createdAt > 300000;
-        if (abandoned || orphanedMatch) {
+        if (abandonedLegacy || stalePaused || orphanedMatch) {
           await _rooms.child(entry.key as String).remove();
         }
       }
@@ -125,7 +142,26 @@ class FirebaseMatchRepository implements MatchRepository {
       'code': _randomRoomCode(),
       'createdAt': DateTime.now().millisecondsSinceEpoch,
     });
+    // Guardia de desconexión (Camino A): al caer el host, la sala pasa a
+    // `paused` en vez de borrarse al instante. `findWaitingRoom`/`joinRoom`
+    // la excluyen, y `cleanupStaleRooms` la purga a los 1 min de gracia.
+    await _registerDisconnectGuard(roomRef);
     return roomRef.key!;
+  }
+
+  /// Guardia de desconexión del host (Camino A, fase 1): marca la sala como
+  /// `paused` + `hostDisconnectedAt` al caer la conexión del host.
+  static Future<void> _registerDisconnectGuard(
+    DatabaseReference roomRef,
+  ) async {
+    try {
+      await roomRef.onDisconnect().update({
+        'status': 'paused',
+        'hostDisconnectedAt': ServerValue.timestamp,
+      });
+    } catch (_) {
+      // Best-effort: la purga la hace cleanupStaleRooms.
+    }
   }
 
   @override
@@ -140,8 +176,11 @@ class FirebaseMatchRepository implements MatchRepository {
     // jugadores se unan a la vez (ghost / doble match).
     final result = await roomRef.runTransaction((data) {
       if (data is! Map) return Transaction.abort();
-      // Solo se unen a una sala abierta, sin invitado y sin partida enlazada.
+      // Solo se unen a una sala abierta, sin invitado, sin partida enlazada y
+      // con el host conectado (las salas `paused` están en la ventana de
+      // reconexión del host y no admiten jugadores).
       if (data['status'] == 'closed' ||
+          data['status'] == 'paused' ||
           data['guest'] != null ||
           data['matchId'] != null) {
         return Transaction.abort();
@@ -239,13 +278,18 @@ class FirebaseMatchRepository implements MatchRepository {
     TranslationDirection? direction,
     String? category,
     int? roundCount,
+    String? letter,
+    Map<String, Map<String, String>>? answers,
+    Map<String, Map<String, Map<String, bool>>>? vetoes,
+    int? rounds,
+    List<String>? categories,
   }) async {
     final matchRef = _activeMatches().push();
     final matchId = matchRef.key!;
 
     // Palabras/frases/rondas obtenidas del diccionario empaquetado.
     final wordList = mode == GameMode.sprint ? await _words.randomWords(40) : null;
-    final rounds = mode == GameMode.duel
+    final translationRounds = mode == GameMode.duel
         ? await _buildRounds(
             direction ?? TranslationDirection.esToEn,
             category: category,
@@ -259,16 +303,44 @@ class FirebaseMatchRepository implements MatchRepository {
           'displayName': name,
         }));
 
+    // Campos del modo basta (opcionales para duel/sprint). La letra arranca
+    // vacía: la ruleta la fija después vía `setBastaLetter`. Los mapas vacíos
+    // no se escriben porque Firebase RTDB no admite colecciones vacías.
+    // La cantidad de rondas vive en `totalRounds`: el campo `rounds` del match
+    // ya es la lista de rondas de traducción del modo duelo. La máquina de
+    // rondas arranca en la fase 'letter' de la ronda 1 (el host la lanza).
+    final bastaFields = mode == GameMode.basta
+        ? <String, Object?>{
+            'letter': letter ?? '',
+            'currentRound': 1,
+            'roundPhase': 'letter',
+            if (categories != null && categories.isNotEmpty)
+              'categories': categories,
+            if (answers != null && answers.isNotEmpty) 'answers': answers,
+            if (vetoes != null && vetoes.isNotEmpty) 'vetoes': vetoes,
+            'totalRounds': rounds ?? 5,
+          }
+        : null;
+
+    // Cada modo persiste SÓLO la pareja de campos de su variante sellada
+    // (SRP/ISP): sprint -> wordList/text; duelo -> dictDirection/rounds;
+    // basta -> letter/answers/vetoes/categories/totalRounds.
     await matchRef.set({
       'matchId': matchId,
       'hostId': hostId,
       'mode': mode.name,
       'status': 'countdown',
       'durationSeconds': durationSeconds,
-      'wordList': wordList,
-      'dictDirection': direction?.key ?? 'es-en',
-      'rounds': rounds?.map((r) => r.toJson()).toList(),
       'players': playersMap,
+      if (mode == GameMode.sprint) ...{
+        'wordList': wordList,
+        'text': '',
+      },
+      if (mode == GameMode.duel) ...{
+        'dictDirection': direction?.key ?? 'es-en',
+        'rounds': translationRounds?.map((r) => r.toJson()).toList(),
+      },
+      ...?bastaFields,
     });
     return matchId;
   }
@@ -290,8 +362,18 @@ class FirebaseMatchRepository implements MatchRepository {
   }
 
   @override
-  Future<void> linkMatchId(String roomId, String matchId) {
-    return _rooms.child(roomId).update({
+  Future<void> linkMatchId(String roomId, String matchId) async {
+    // La sala deja de "esperar": cancela la guardia onDisconnect para que una
+    // desconexión posterior del host NO borre la sala de referencia
+    // (status 'closed' + matchId) a mitad de partida.
+    try {
+      await _rooms.child(roomId).onDisconnect().cancel();
+    } catch (_) {
+      // Best-effort: si cancelar falla (p. ej. sin red), la sala podría
+      // borrarse al desconectarse el host; el match sigue vivo en
+      // activeMatches y los invitados ya navegaron vía matchId.
+    }
+    await _rooms.child(roomId).update({
       'matchId': matchId,
       'status': 'closed',
     });
@@ -330,11 +412,254 @@ class FirebaseMatchRepository implements MatchRepository {
 
   @override
   Future<void> startMatch(String matchId, int durationSeconds) async {
-    await _activeMatches(matchId).update({
+    final matchRef = _activeMatches(matchId);
+    await matchRef.update({
       'status': 'playing',
       'durationSeconds': durationSeconds,
       'startTimestamp': ServerValue.timestamp,
     });
+    // Camino A en el match: guardia onDisconnect del HOST. Solo el host llama
+    // a startMatch. Si su conexión cae a mitad de partida, el servidor escribe
+    // `hostDisconnectedAt` (timestamp de servidor) en el nodo del match y los
+    // invitados lo detectan vía `watchMatch` para avisar "HOST SE DESCONECTÓ".
+    await _registerHostDisconnectGuard(matchRef);
+  }
+
+  /// Guardia de desconexión del host durante la partida (Camino A en el
+  /// match). Al caer la conexión del HOST, el servidor escribe
+  /// `hostDisconnectedAt` en el nodo del match; los demás jugadores lo ven y
+  /// muestran el aviso de host desconectado. Best-effort: si el registro falla
+  /// (red inestable justo al arrancar), la partida sigue sin aviso.
+  static Future<void> _registerHostDisconnectGuard(
+    DatabaseReference matchRef,
+  ) async {
+    try {
+      await matchRef.onDisconnect().update({
+        'hostDisconnectedAt': ServerValue.timestamp,
+      });
+    } catch (_) {
+      // Best-effort.
+    }
+  }
+
+  /// Cancela la guardia onDisconnect del host sobre el match (al terminar la
+  /// partida o abandonarla): evita que una desconexión posterior escriba
+  /// `hostDisconnectedAt` en un match ya finalizado. No-op si esta conexión no
+  /// registró guardia (p. ej. la llamó un invitado).
+  static Future<void> _cancelHostDisconnectGuard(
+    DatabaseReference matchRef,
+  ) async {
+    try {
+      await matchRef.onDisconnect().cancel();
+    } catch (_) {
+      // Best-effort.
+    }
+  }
+
+  /// Registra la respuesta de basta de un jugador:
+  /// `answers/{userId}/{category} = word`.
+  @override
+  Future<void> submitAnswer(
+    String matchId, {
+    required String userId,
+    required String category,
+    required String word,
+  }) {
+    return _activeMatches(
+      matchId,
+    ).child('answers').child(userId).child(category).set(word);
+  }
+
+  /// Fija la letra de la ronda actual de basta Y arranca la fase de juego:
+  /// escribe `letter` + `roundPhase='playing'` + `roundStartAt` en el nodo.
+  @override
+  Future<void> setBastaLetter(
+    String matchId,
+    String letter, {
+    required int roundStartAt,
+  }) {
+    return _activeMatches(matchId).update({
+      'letter': letter,
+      'roundPhase': 'playing',
+      'roundStartAt': roundStartAt,
+    });
+  }
+
+  /// Publica la semilla + el instante de arranque (tiempo de servidor) de la
+  /// ruleta antes de fijar la letra. No toca `roundPhase`.
+  @override
+  Future<void> setBastaLetterSeed(
+    String matchId,
+    int seed, {
+    required int startAt,
+  }) {
+    return _activeMatches(matchId).update({
+      'letterSeed': seed,
+      'spinStartAt': startAt,
+    });
+  }
+
+  /// Hora actual en tiempo de SERVIDOR usando el offset que Firebase calcula
+  /// entre el reloj local y el del servidor (`/.info/serverTimeOffset`).
+  ///
+  /// El offset se consulta UNA vez y se cachea ([_serverOffset]): así, en el
+  /// instante de arrancar la ruleta esta llamada no toca la red y no puede
+  /// retrasar la animación en el no-host. El prewarm se hace en el arranque de
+  /// la partida (ver [prewarmServerTime]).
+  @override
+  Future<int> serverTimeMillis() async {
+    final offset = _serverOffset ??= await _loadServerOffset();
+    return DateTime.now().millisecondsSinceEpoch + offset;
+  }
+
+  /// Calcula y cachea el offset servidor-reloj local (no-op si ya está).
+  @override
+  Future<void> prewarmServerTime() async {
+    _serverOffset ??= await _loadServerOffset();
+  }
+
+  /// Ver doc en [MatchRepository.correctedNowMillis].
+  @override
+  int correctedNowMillis() =>
+      DateTime.now().millisecondsSinceEpoch + (_serverOffset ?? 0);
+
+  Future<int> _loadServerOffset() async {
+    try {
+      final snap = await _db.ref('.info/serverTimeOffset').get();
+      final value = (snap.value as num?)?.toInt() ?? 0;
+      // ignore: avoid_print
+      print('[SYNC-DEBUG] _loadServerOffset OK -> $value ms');
+      return value;
+    } catch (e) {
+      // Sin red todavía: se usa el reloj local como aproximación.
+      // ignore: avoid_print
+      print('[SYNC-DEBUG] _loadServerOffset FALLÓ -> offset=0 ($e)');
+      return 0;
+    }
+  }
+
+  /// Escribe la fase COMPARTIDA de la ronda (`roundPhase`) en el nodo del
+  /// match: 'correcting' (fin GLOBAL de ronda, reloj único) o 'results'
+  /// (host cierra la corrección).
+  @override
+  Future<void> setBastaPhase(String matchId, String roundPhase) {
+    return _activeMatches(matchId).child('roundPhase').set(roundPhase);
+  }
+
+  /// Persiste el mapa COMPLETO de puntos ACUMULADOS por jugador (`scores`).
+  /// Autoritativo: solo el host lo escribe al cerrar cada corrección.
+  @override
+  Future<void> commitBastaScores(
+    String matchId, {
+    required Map<String, int> scores,
+  }) {
+    return _activeMatches(matchId).child('scores').set(scores);
+  }
+
+  /// El host avanza a la siguiente ronda: escribe `currentRound`,
+  /// `roundPhase='letter'` y `letter=''`, y borra el round-local de la ronda
+  /// anterior (`answers`, `vetoes`, `corrected` y `ready`, con `null` en el
+  /// update multi-path).
+  @override
+  Future<void> nextBastaRound(
+    String matchId, {
+    required int currentRound,
+  }) {
+    return _activeMatches(matchId).update({
+      'currentRound': currentRound,
+      'roundPhase': 'letter',
+      'letter': '',
+      'letterSeed': 0,
+      'spinStartAt': 0,
+      'answers': null,
+      'vetoes': null,
+      'corrected': null,
+      'ready': null,
+    });
+  }
+
+  /// Marca que el jugador [userId] terminó su corrección: `corrected/{uid}`.
+  /// Lo escribe cada jugador al terminar de vetar (pasa a su podio solo).
+  @override
+  Future<void> setBastaCorrected(
+    String matchId, {
+    required String userId,
+  }) {
+    return _activeMatches(matchId).child('corrected').child(userId).set(true);
+  }
+
+  /// Marca "Listo" a [userId] en el podio: `ready/{uid} = true`.
+  @override
+  Future<void> setBastaReady(
+    String matchId, {
+    required String userId,
+  }) {
+    return _activeMatches(matchId).child('ready').child(userId).set(true);
+  }
+
+  /// Cierra la PARTIDA completa de basta (última ronda): resultados finales,
+  /// `status='finished'` y ganador.
+  ///
+  /// No se borra la sala: queda `status='closed'` con su `matchId` como
+  /// referencia para una futura reconexión. [cleanupStaleRooms] la purga
+  /// (salas con match) a partir de los 5 min, evitando salas huérfanas aunque
+  /// el host se desconecte.
+  @override
+  Future<void> finishBastaMatch(
+    String matchId, {
+    String? roomId,
+    required String? winnerId,
+    required Map<String, int> finalScores,
+  }) async {
+    final matchRef = _activeMatches(matchId);
+    // Ya no interesa detectar la desconexión del host: la partida terminó.
+    await _cancelHostDisconnectGuard(matchRef);
+    await matchRef.update({
+      'roundPhase': 'results',
+      'scores': finalScores,
+      'status': 'finished',
+      'winnerId': winnerId,
+      'finishedAt': ServerValue.timestamp,
+    });
+  }
+
+  /// Registra un veto de basta: [targetUserId] impugna la palabra [word] que
+  /// escribió [ownerId] en [category]. Estructura:
+  /// `vetoes/{ownerId}/{category}/{word}/{targetUserId} = true`.
+  @override
+  Future<void> vetoWord(
+    String matchId, {
+    required String ownerId,
+    required String category,
+    required String word,
+    required String targetUserId,
+  }) {
+    return _activeMatches(matchId)
+        .child('vetoes')
+        .child(ownerId)
+        .child(category)
+        .child(word)
+        .child(targetUserId)
+        .set(true);
+  }
+
+  /// Quita el veto de [targetUserId] sobre la palabra de [ownerId]: elimina el
+  /// nodo `vetoes/{ownerId}/{category}/{word}/{targetUserId}`.
+  @override
+  Future<void> unvetoWord(
+    String matchId, {
+    required String ownerId,
+    required String category,
+    required String word,
+    required String targetUserId,
+  }) {
+    return _activeMatches(matchId)
+        .child('vetoes')
+        .child(ownerId)
+        .child(category)
+        .child(word)
+        .child(targetUserId)
+        .remove();
   }
 
   @override
@@ -350,10 +675,15 @@ class FirebaseMatchRepository implements MatchRepository {
 
   @override
   Future<void> finishMatch(String matchId, {String? roomId}) async {
-    await _activeMatches(
-      matchId,
-    ).update({'status': 'finished', 'finishedAt': ServerValue.timestamp});
-    if (roomId != null) await _rooms.child(roomId).remove();
+    final matchRef = _activeMatches(matchId);
+    // La partida terminó: ya no se detecta la desconexión del host.
+    await _cancelHostDisconnectGuard(matchRef);
+    // La sala queda `status='closed'` con su `matchId` (no se borra) como
+    // referencia para una futura reconexión; `cleanupStaleRooms` la purga.
+    await matchRef.update({
+      'status': 'finished',
+      'finishedAt': ServerValue.timestamp,
+    });
   }
 
   /// Determina el ganador de forma autoritativa mediante una transacción.
@@ -392,14 +722,15 @@ class FirebaseMatchRepository implements MatchRepository {
       final allowPartial = started > 0 &&
           DateTime.now().millisecondsSinceEpoch > started + duration * 1000 + graceMs;
 
-      final winner = computeWinner(
+      final outcome = computeWinner(
         players,
         mode,
         allowUnfinished: allowPartial,
       );
-      if (winner == null) return Transaction.abort();
+      if (!outcome.resolved) return Transaction.abort();
 
-      data['winnerId'] = winner;
+      // `winnerId` queda en null cuando la partida termina en empate.
+      data['winnerId'] = outcome.winnerId;
       data['status'] = 'finished';
       return Transaction.success(data);
     });
@@ -441,44 +772,50 @@ class FirebaseMatchRepository implements MatchRepository {
   /// todos hayan reportado `finished` (p. ej. alguien se desconectó): los
   /// ausentes cuentan como cero/últimos y se evita la partida congelada.
   ///
-  /// Devuelve el `userId` ganador o `null` si aún no es determinable.
-  static String? computeWinner(
+  /// `resolved: false` mientras no sea determinable todavía (no todos
+  /// terminaron). `resolved: true` con `winnerId: null` significa que la
+  /// partida ya se puede cerrar pero terminó en empate (todos los criterios
+  /// de desempate agotados y el primer puesto sigue igualado).
+  static ({bool resolved, String? winnerId}) computeWinner(
     Map<Object?, Object?> players,
     GameMode mode, {
     bool allowUnfinished = false,
   }) {
-    if (players.isEmpty) return null;
+    if (players.isEmpty) return (resolved: false, winnerId: null);
 
     final allFinished =
         players.entries.every((e) => (e.value as Map)['finished'] == true);
-    if (!allFinished && !allowUnfinished) return null;
-
-    final sorted = players.entries.toList();
-    if (mode == GameMode.duel) {
-      // Duelo de traducción: por rondas acertadas (score) al acabar el tiempo.
-      sorted.sort((a, b) {
-        final aScore = (a.value as Map)['score'] as num? ?? 0;
-        final bScore = (b.value as Map)['score'] as num? ?? 0;
-        if (aScore != bScore) return bScore.compareTo(aScore);
-        // Desempate: menos cambios de palabra gana.
-        final aSkips = (a.value as Map)['skips'] as num? ?? 0;
-        final bSkips = (b.value as Map)['skips'] as num? ?? 0;
-        if (aSkips != bSkips) return aSkips.compareTo(bSkips);
-        final aWpm = (a.value as Map)['wpm'] as num? ?? 0;
-        final bWpm = (b.value as Map)['wpm'] as num? ?? 0;
-        return bWpm.compareTo(aWpm);
-      });
-      return sorted.first.key as String;
+    if (!allFinished && !allowUnfinished) {
+      return (resolved: false, winnerId: null);
     }
 
-    sorted.sort((a, b) {
-      final aScore = (a.value as Map)['score'] as num? ?? 0;
-      final bScore = (b.value as Map)['score'] as num? ?? 0;
-      if (aScore != bScore) return bScore.compareTo(aScore);
-      final aWpm = (a.value as Map)['wpm'] as num? ?? 0;
-      final bWpm = (b.value as Map)['wpm'] as num? ?? 0;
-      return bWpm.compareTo(aWpm);
-    });
-    return sorted.first.key as String;
+    final comparator = mode == GameMode.duel
+        ? (MapEntry<Object?, Object?> a, MapEntry<Object?, Object?> b) {
+            // Duelo de traducción: por rondas acertadas (score); a score
+            // igual, menos cambios de palabra gana; si aún así empatan, WPM.
+            final aScore = (a.value as Map)['score'] as num? ?? 0;
+            final bScore = (b.value as Map)['score'] as num? ?? 0;
+            if (aScore != bScore) return bScore.compareTo(aScore);
+            final aSkips = (a.value as Map)['skips'] as num? ?? 0;
+            final bSkips = (b.value as Map)['skips'] as num? ?? 0;
+            if (aSkips != bSkips) return aSkips.compareTo(bSkips);
+            final aWpm = (a.value as Map)['wpm'] as num? ?? 0;
+            final bWpm = (b.value as Map)['wpm'] as num? ?? 0;
+            return bWpm.compareTo(aWpm);
+          }
+        : (MapEntry<Object?, Object?> a, MapEntry<Object?, Object?> b) {
+            final aScore = (a.value as Map)['score'] as num? ?? 0;
+            final bScore = (b.value as Map)['score'] as num? ?? 0;
+            if (aScore != bScore) return bScore.compareTo(aScore);
+            final aWpm = (a.value as Map)['wpm'] as num? ?? 0;
+            final bWpm = (b.value as Map)['wpm'] as num? ?? 0;
+            return bWpm.compareTo(aWpm);
+          };
+
+    final rank = rankWithTiebreak(players.entries.toList(), comparator);
+    return (
+      resolved: true,
+      winnerId: rank.isDraw ? null : rank.ranked.first.key as String,
+    );
   }
 }

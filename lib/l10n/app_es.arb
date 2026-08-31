@@ -1,7 +1,7 @@
 {
   "@@locale": "es",
 
-  "appTitle": "Type Fást",
+  "appTitle": "Type Fast",
 
   "dialogOk": "Aceptar",
   "dialogCancel": "Cancelar",
@@ -68,14 +68,17 @@
   "matchmakingHomeSelectMode": "SELECCIONA UN MODO",
   "matchmakingHomeModeSprintTitle": "Contrarreloj",
   "matchmakingHomeModeDuelTitle": "Traducción",
+  "matchmakingHomeModeDuelTag": "Traducción",
+
   "matchmakingHomeModeSprintDescription": "Escribe tantas palabras como puedas en 60 segundos.",
   "matchmakingHomeModeDuelDescription": "Duelo de traducción. Ve la palabra y escríbela en el otro idioma.",
   "roomEntryModeSprintTitle": "Sprint",
   "roomEntryModeDuelTitle": "Duelo",
+  
   "roomEntryModeSprintDescription": "Completa el máximo de palabras en 1 minuto.",
   "roomEntryModeDuelDescription": "Duelo de traducción: ve la palabra y escríbela en el otro idioma.",
   "roomEntryCreateRoom": "Crear Sala",
-  "roomEntryJoinRoom": "Unirme a Sala",
+  "roomEntryJoinRoom": "Unirme a sala",
   "roomEntryPracticeSinglePlayer": "Practicar (un jugador)",
   "lobbyRoomNotSpecified": "Sala no especificada",
   "lobbyOpenFromValidRoom": "Abre esta pantalla desde una sala válida.",
@@ -86,6 +89,27 @@
   "lobbyRoomClosedMessage": "El anfitrión la cerró o ya no existe.",
   "lobbyStartingMatch": "PREPARANDO PARTIDA…",
   "lobbyBackToHome": "Volver al inicio",
+  "lobbyHostReconnecting": "HOST DESCONECTADO",
+  "lobbyHostReconnectingMessage": "El host perdió la conexión. Reconectando… ({seconds} s)",
+  "@lobbyHostReconnectingMessage": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "homeRecoverRoomTitle": "Sala abierta encontrada",
+  "homeRecoverRoomMessage": "¿Deseas recuperarla? ({seconds} s)",
+  "@homeRecoverRoomMessage": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "homeRecoverRoomYes": "Recuperar",
+  "homeRecoverRoomNo": "Cerrar",
+  "homeRecoverRoomGone": "La sala ya no está disponible",
   "lobbyWaitingRivals": "ESPERANDO RIVALES…",
   "lobbyPlayersCount": "JUGADORES  {players}/{maxPlayers}",
   "lobbyLeaveRoom": "Salir de la sala",
@@ -106,13 +130,22 @@
   "lobbyNotReadyLabel": "Estoy listo",
   "lobbyWaitingForHost": "ESPERANDO A QUE EL HOST INICIE LA PARTIDA",
   "lobbyMarkReadyPrompt": "MARCA LISTO CUANDO ESTÉS PREPARADO",
+  "hostDisconnected": "HOST DESCONECTADO",
+  "hostDisconnectedMessage": "El host perdió la conexión a mitad de la partida. Abandonando… ({seconds} s)",
+  "@hostDisconnectedMessage": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
   "lobbyHostBadge": "ANFITRIÓN",
   "lobbyYouBadge": "TÚ",
   "lobbyReadyStatus": "LISTO",
   "lobbyWaitingStatus": "ESPERANDO…",
   "lobbyRoomCode": "SALA: {code}",
   "createRoomEditTitle": "Editar sala",
-  "createRoomCreateTitle": "Crear sala",
+  "createRoomCreateTitle": "Crear Sala",
   "createRoomPlayersTitle": "Jugadores",
   "createRoomPlayersRangeHint": "SALAS DE 2 A 8 JUGADORES EN LA MISMA PARTIDA",
   "createRoomTimerTitle": "Tiempo de partida",
@@ -129,7 +162,7 @@
   "createRoomSaving": "Guardando…",
   "createRoomCreating": "Creando sala…",
   "createRoomSaveChanges": "Guardar cambios",
-  "joinRoomTitle": "Unirme a sala",
+  "joinRoomTitle": "Unirme a Sala",
   "joinRoomModeSprintTitle": "Sprint",
   "joinRoomModeDuelTitle": "Duelo traducción",
   "joinRoomModeSprintDescription": "Completa el máximo de palabras en un minuto.",
@@ -170,6 +203,7 @@
   "sprintScreenClassification": "CLASIFICACIÓN",
   "sprintScreenTimeLeft": "{seconds} s Left",
   "sprintScreenRivalProgress": "{percent}%",
+  "sprintScreenReopenKeyboard": "Escribir",
   "liveOpponentRowPercent": "{percent}%",
   "dangerZoneLabel": "DANGER ZONE",
   "sprintResultWordsLabel": "PALABRAS",
@@ -178,8 +212,10 @@
   "sprintResultPrecisionLabel": "PRECISIÓN",
   "sprintResultVictoryTitle": "¡VICTORIA!",
   "sprintResultDefeatTitle": "DERROTA",
+  "sprintResultDrawTitle": "¡EMPATE!",
   "sprintResultWonSummary": "HAS DESTROZADO EL TECLADO",
-  "sprintResultLostSummary": "HOY NO FUE TU DÍA",
+  "sprintResultLostSummary": "HOY NO FUE TU DÍA. ESTA VEZ FUE MEJOR ",
+  "sprintResultDrawSummary": "PUNTAJE IDÉNTICO ANTE ",
   "sprintResultBackToMenu": "Volver al menú",
   "resultPodiumRowPoints": "PTS",
 
@@ -193,6 +229,7 @@
   "duelDontKnow": "No la sé · cambiar",
   "duelOppRowPoints": "{score} PT",
 
+  "profileTitle": "GESTIONA TU PERFIL",
   "settingsTitle": "Ajustes generales",
   "settingsNameUpdated": "Nombre actualizado",
   "settingsError": "Error: {error}",
@@ -220,6 +257,20 @@
   "profileDefaultName": "Jugador",
   "avatarPickerError": "Error: {error}",
   "avatarPickerUpdated": "Ícono actualizado",
+  "avatarLocked": "🔒 {price}",
+  "avatarBuyConfirmTitle": "Comprar avatar",
+  "avatarBuyConfirmBody": "Este avatar cuesta {price} monedas. Tienes {coins}. ¿Quieres comprarlo?",
+  "avatarPurchaseInsufficientCoins": "No tienes monedas suficientes. Mira un anuncio para ganar más.",
+  "avatarPurchaseSuccess": "¡Avatar desbloqueado!",
+  "avatarPurchaseError": "No se pudo comprar el avatar. Intenta de nuevo.",
+  "lanConnectionLost": "Conexión perdida",
+  "watchAdForCoins": "Ver anuncio: +{coins} monedas",
+  "watchAdRewardEarned": "¡Ganaste {coins} monedas!",
+  "watchAdNotReady": "No hay anuncio disponible ahora. Intenta de nuevo en unos segundos.",
+  "avatarCategoryRobots": "Robots",
+  "avatarCategoryCriaturas": "Criaturas",
+  "avatarCategoryPixel": "Pixel",
+  "avatarCategoryEmojis": "Emojis",
   "globalStatsTitle": "Estadísticas globales",
   "globalStatsError": "Error: {error}",
   "globalStatsTotalGames": "Total de partidas",
@@ -239,6 +290,7 @@
   "emptyHistoryTitle": "AÚN NO HAY PARTIDAS",
   "emptyHistorySubtitle": "TUS PARTIDAS APARECERÁN AQUÍ CUANDO TERMINES UNA.",
 
+  
   "feedbackTitle": "Enviar feedback",
   "feedbackTitleSending": "Enviando…",
   "feedbackHeaderTitle": "REPORTA UN PROBLEMA",
@@ -310,6 +362,7 @@
   "bastaYouLabel": "Tú",
 
   "bastaResultTitle": "Resultados",
+  "bastaResultDrawLabel": "¡Empate!",
   "bastaResultNextRound": "Siguiente ronda",
   "bastaResultMarkReady": "Marcar listo",
   "bastaResultReadyDone": "¡Listo!",

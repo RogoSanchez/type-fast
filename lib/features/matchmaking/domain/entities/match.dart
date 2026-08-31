@@ -35,6 +35,13 @@ sealed class Match with _$Match {
     @Default(60) int durationSeconds,
     @Default(<String, PlayerState>{}) Map<String, PlayerState> players,
     String? winnerId,
+    /// Quién creó la partida (el host). Vive en el nodo; todos los clientes
+    /// pueden saber quién es el host sin estado local.
+    @Default('') String hostId,
+    /// Marca de desconexión del host a mitad de partida (Camino A en el
+    /// match): la guardia `onDisconnect` del host la escribe (timestamp de
+    /// servidor) cuando su conexión cae. `null` = host conectado.
+    int? hostDisconnectedAt,
     /// Palabras del modo sprint, compartidas por todos los jugadores (paridad).
     @Default(<String>[]) List<String> wordList,
     /// Texto del modo sprint (reservado; hoy siempre vacío).
@@ -49,6 +56,11 @@ sealed class Match with _$Match {
     @Default(60) int durationSeconds,
     @Default(<String, PlayerState>{}) Map<String, PlayerState> players,
     String? winnerId,
+    /// Quién creó la partida (el host).
+    @Default('') String hostId,
+    /// Marca de desconexión del host a mitad de partida (Camino A en el
+    /// match); `null` = host conectado.
+    int? hostDisconnectedAt,
     /// Dirección del diccionario del modo duelo (`es-en`/`en-es`).
     @Default('es-en') String dictDirection,
     /// Rondas de traducción del modo duelo, compartidas por ambos jugadores.
@@ -63,6 +75,11 @@ sealed class Match with _$Match {
     @Default(60) int durationSeconds,
     @Default(<String, PlayerState>{}) Map<String, PlayerState> players,
     String? winnerId,
+    /// Quién creó la partida (el host).
+    @Default('') String hostId,
+    /// Marca de desconexión del host a mitad de partida (Camino A en el
+    /// match); `null` = host conectado.
+    int? hostDisconnectedAt,
     /// Letra de la ronda actual de basta (mayúscula). Solo aplica al modo
     /// basta: la fija la ruleta vía `setBastaLetter`, así que arranca vacía.
     @Default('') String letter,
@@ -77,6 +94,11 @@ sealed class Match with _$Match {
     /// host (ahora_servidor + margen) al publicar la semilla; 0 = aún no se ha
     /// tirado. Así ambos dispositivos arrancan (y aterrizan) a la vez.
     @Default(0) int spinStartAt,
+    /// Instante (tiempo de SERVIDOR, ms epoch) en el que TODOS los
+    /// dispositivos deben arrancar el timer de la ronda tras fijar la letra.
+    /// Lo calcula el host (`serverTime + kRoundStartDelay`) al persistir
+    /// `letter` + `roundPhase='playing'`. 0 = aún no se ha fijado.
+    @Default(0) int roundStartAt,
     /// Respuestas de basta: `answers[playerId][category] = palabra`.
     @Default(<String, Map<String, String>>{})
     Map<String, Map<String, String>> answers,

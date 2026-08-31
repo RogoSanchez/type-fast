@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$MatchRecord {
 
- String get matchId; GameMode get mode; bool get won; int get score; double get wpm; double get accuracy; int get playedAt;
+ String get matchId; GameMode get mode; MatchOutcome get outcome; int get score; double get wpm; double get accuracy; int get playedAt;
 /// Create a copy of MatchRecord
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -28,16 +28,16 @@ $MatchRecordCopyWith<MatchRecord> get copyWith => _$MatchRecordCopyWithImpl<Matc
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is MatchRecord&&(identical(other.matchId, matchId) || other.matchId == matchId)&&(identical(other.mode, mode) || other.mode == mode)&&(identical(other.won, won) || other.won == won)&&(identical(other.score, score) || other.score == score)&&(identical(other.wpm, wpm) || other.wpm == wpm)&&(identical(other.accuracy, accuracy) || other.accuracy == accuracy)&&(identical(other.playedAt, playedAt) || other.playedAt == playedAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is MatchRecord&&(identical(other.matchId, matchId) || other.matchId == matchId)&&(identical(other.mode, mode) || other.mode == mode)&&(identical(other.outcome, outcome) || other.outcome == outcome)&&(identical(other.score, score) || other.score == score)&&(identical(other.wpm, wpm) || other.wpm == wpm)&&(identical(other.accuracy, accuracy) || other.accuracy == accuracy)&&(identical(other.playedAt, playedAt) || other.playedAt == playedAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,matchId,mode,won,score,wpm,accuracy,playedAt);
+int get hashCode => Object.hash(runtimeType,matchId,mode,outcome,score,wpm,accuracy,playedAt);
 
 @override
 String toString() {
-  return 'MatchRecord(matchId: $matchId, mode: $mode, won: $won, score: $score, wpm: $wpm, accuracy: $accuracy, playedAt: $playedAt)';
+  return 'MatchRecord(matchId: $matchId, mode: $mode, outcome: $outcome, score: $score, wpm: $wpm, accuracy: $accuracy, playedAt: $playedAt)';
 }
 
 
@@ -48,7 +48,7 @@ abstract mixin class $MatchRecordCopyWith<$Res>  {
   factory $MatchRecordCopyWith(MatchRecord value, $Res Function(MatchRecord) _then) = _$MatchRecordCopyWithImpl;
 @useResult
 $Res call({
- String matchId, GameMode mode, bool won, int score, double wpm, double accuracy, int playedAt
+ String matchId, GameMode mode, MatchOutcome outcome, int score, double wpm, double accuracy, int playedAt
 });
 
 
@@ -65,12 +65,12 @@ class _$MatchRecordCopyWithImpl<$Res>
 
 /// Create a copy of MatchRecord
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? matchId = null,Object? mode = null,Object? won = null,Object? score = null,Object? wpm = null,Object? accuracy = null,Object? playedAt = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? matchId = null,Object? mode = null,Object? outcome = null,Object? score = null,Object? wpm = null,Object? accuracy = null,Object? playedAt = null,}) {
   return _then(_self.copyWith(
 matchId: null == matchId ? _self.matchId : matchId // ignore: cast_nullable_to_non_nullable
 as String,mode: null == mode ? _self.mode : mode // ignore: cast_nullable_to_non_nullable
-as GameMode,won: null == won ? _self.won : won // ignore: cast_nullable_to_non_nullable
-as bool,score: null == score ? _self.score : score // ignore: cast_nullable_to_non_nullable
+as GameMode,outcome: null == outcome ? _self.outcome : outcome // ignore: cast_nullable_to_non_nullable
+as MatchOutcome,score: null == score ? _self.score : score // ignore: cast_nullable_to_non_nullable
 as int,wpm: null == wpm ? _self.wpm : wpm // ignore: cast_nullable_to_non_nullable
 as double,accuracy: null == accuracy ? _self.accuracy : accuracy // ignore: cast_nullable_to_non_nullable
 as double,playedAt: null == playedAt ? _self.playedAt : playedAt // ignore: cast_nullable_to_non_nullable
@@ -159,10 +159,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String matchId,  GameMode mode,  bool won,  int score,  double wpm,  double accuracy,  int playedAt)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String matchId,  GameMode mode,  MatchOutcome outcome,  int score,  double wpm,  double accuracy,  int playedAt)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _MatchRecord() when $default != null:
-return $default(_that.matchId,_that.mode,_that.won,_that.score,_that.wpm,_that.accuracy,_that.playedAt);case _:
+return $default(_that.matchId,_that.mode,_that.outcome,_that.score,_that.wpm,_that.accuracy,_that.playedAt);case _:
   return orElse();
 
 }
@@ -180,10 +180,10 @@ return $default(_that.matchId,_that.mode,_that.won,_that.score,_that.wpm,_that.a
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String matchId,  GameMode mode,  bool won,  int score,  double wpm,  double accuracy,  int playedAt)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String matchId,  GameMode mode,  MatchOutcome outcome,  int score,  double wpm,  double accuracy,  int playedAt)  $default,) {final _that = this;
 switch (_that) {
 case _MatchRecord():
-return $default(_that.matchId,_that.mode,_that.won,_that.score,_that.wpm,_that.accuracy,_that.playedAt);case _:
+return $default(_that.matchId,_that.mode,_that.outcome,_that.score,_that.wpm,_that.accuracy,_that.playedAt);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -200,10 +200,10 @@ return $default(_that.matchId,_that.mode,_that.won,_that.score,_that.wpm,_that.a
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String matchId,  GameMode mode,  bool won,  int score,  double wpm,  double accuracy,  int playedAt)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String matchId,  GameMode mode,  MatchOutcome outcome,  int score,  double wpm,  double accuracy,  int playedAt)?  $default,) {final _that = this;
 switch (_that) {
 case _MatchRecord() when $default != null:
-return $default(_that.matchId,_that.mode,_that.won,_that.score,_that.wpm,_that.accuracy,_that.playedAt);case _:
+return $default(_that.matchId,_that.mode,_that.outcome,_that.score,_that.wpm,_that.accuracy,_that.playedAt);case _:
   return null;
 
 }
@@ -215,12 +215,12 @@ return $default(_that.matchId,_that.mode,_that.won,_that.score,_that.wpm,_that.a
 @JsonSerializable()
 
 class _MatchRecord implements MatchRecord {
-  const _MatchRecord({required this.matchId, required this.mode, required this.won, required this.score, required this.wpm, required this.accuracy, required this.playedAt});
+  const _MatchRecord({required this.matchId, required this.mode, required this.outcome, required this.score, required this.wpm, required this.accuracy, required this.playedAt});
   factory _MatchRecord.fromJson(Map<String, dynamic> json) => _$MatchRecordFromJson(json);
 
 @override final  String matchId;
 @override final  GameMode mode;
-@override final  bool won;
+@override final  MatchOutcome outcome;
 @override final  int score;
 @override final  double wpm;
 @override final  double accuracy;
@@ -239,16 +239,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _MatchRecord&&(identical(other.matchId, matchId) || other.matchId == matchId)&&(identical(other.mode, mode) || other.mode == mode)&&(identical(other.won, won) || other.won == won)&&(identical(other.score, score) || other.score == score)&&(identical(other.wpm, wpm) || other.wpm == wpm)&&(identical(other.accuracy, accuracy) || other.accuracy == accuracy)&&(identical(other.playedAt, playedAt) || other.playedAt == playedAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _MatchRecord&&(identical(other.matchId, matchId) || other.matchId == matchId)&&(identical(other.mode, mode) || other.mode == mode)&&(identical(other.outcome, outcome) || other.outcome == outcome)&&(identical(other.score, score) || other.score == score)&&(identical(other.wpm, wpm) || other.wpm == wpm)&&(identical(other.accuracy, accuracy) || other.accuracy == accuracy)&&(identical(other.playedAt, playedAt) || other.playedAt == playedAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,matchId,mode,won,score,wpm,accuracy,playedAt);
+int get hashCode => Object.hash(runtimeType,matchId,mode,outcome,score,wpm,accuracy,playedAt);
 
 @override
 String toString() {
-  return 'MatchRecord(matchId: $matchId, mode: $mode, won: $won, score: $score, wpm: $wpm, accuracy: $accuracy, playedAt: $playedAt)';
+  return 'MatchRecord(matchId: $matchId, mode: $mode, outcome: $outcome, score: $score, wpm: $wpm, accuracy: $accuracy, playedAt: $playedAt)';
 }
 
 
@@ -259,7 +259,7 @@ abstract mixin class _$MatchRecordCopyWith<$Res> implements $MatchRecordCopyWith
   factory _$MatchRecordCopyWith(_MatchRecord value, $Res Function(_MatchRecord) _then) = __$MatchRecordCopyWithImpl;
 @override @useResult
 $Res call({
- String matchId, GameMode mode, bool won, int score, double wpm, double accuracy, int playedAt
+ String matchId, GameMode mode, MatchOutcome outcome, int score, double wpm, double accuracy, int playedAt
 });
 
 
@@ -276,12 +276,12 @@ class __$MatchRecordCopyWithImpl<$Res>
 
 /// Create a copy of MatchRecord
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? matchId = null,Object? mode = null,Object? won = null,Object? score = null,Object? wpm = null,Object? accuracy = null,Object? playedAt = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? matchId = null,Object? mode = null,Object? outcome = null,Object? score = null,Object? wpm = null,Object? accuracy = null,Object? playedAt = null,}) {
   return _then(_MatchRecord(
 matchId: null == matchId ? _self.matchId : matchId // ignore: cast_nullable_to_non_nullable
 as String,mode: null == mode ? _self.mode : mode // ignore: cast_nullable_to_non_nullable
-as GameMode,won: null == won ? _self.won : won // ignore: cast_nullable_to_non_nullable
-as bool,score: null == score ? _self.score : score // ignore: cast_nullable_to_non_nullable
+as GameMode,outcome: null == outcome ? _self.outcome : outcome // ignore: cast_nullable_to_non_nullable
+as MatchOutcome,score: null == score ? _self.score : score // ignore: cast_nullable_to_non_nullable
 as int,wpm: null == wpm ? _self.wpm : wpm // ignore: cast_nullable_to_non_nullable
 as double,accuracy: null == accuracy ? _self.accuracy : accuracy // ignore: cast_nullable_to_non_nullable
 as double,playedAt: null == playedAt ? _self.playedAt : playedAt // ignore: cast_nullable_to_non_nullable

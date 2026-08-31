@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:type_fast/core/widgets/neo_box.dart';
 import 'package:type_fast/l10n/l10n.dart';
 
 import '../../../../core/theme/app_colors.dart';
@@ -38,20 +39,34 @@ class HistoryScreen extends ConsumerWidget {
           return SafeArea(
             top: false,
             child: ListView(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
               children: [
-                const SizedBox(height: 8),
-                Text(
-                  context.l10n.historyTitle,
-                  textAlign: TextAlign.left,
-                  style: TextStyle(
-                    fontFamily: 'JetBrains Mono',
-                    fontSize: 40,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -1,
-                    color: AppColors.onSurface,
+                      const SizedBox(height: 8),
+
+                NeoBox(
+                  color: const Color.fromARGB(255, 27, 26, 25),
+                  offset: 6,
+                  padding: const EdgeInsets.all(24),
+                  width: double.infinity,
+                  child: Column(
+                    children: [
+
+                      Text(
+                        context.l10n.historyTitle,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.onSurface,
+                        ),
+                      ),
+                      
+                  
+                    ],
                   ),
                 ),
+                const SizedBox(height: 8),
+
                 const SizedBox(height: 20),
                 for (var i = 0; i < records.length; i++) ...[
                   MatchCard(record: records[i]),

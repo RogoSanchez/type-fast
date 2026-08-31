@@ -204,32 +204,35 @@ class AppLocalizationsEn extends AppLocalizations {
   String get matchmakingHomeModeSprintTitle => 'Countdown';
 
   @override
-  String get matchmakingHomeModeDuelTitle => 'Translation';
+  String get matchmakingHomeModeDuelTitle => 'Duel';
+
+  @override
+  String get matchmakingHomeModeDuelTag => 'Translate';
 
   @override
   String get matchmakingHomeModeSprintDescription =>
-      'Type as many words as you can in 60 seconds.';
+      'Type as many words as you can in Time.';
 
   @override
   String get matchmakingHomeModeDuelDescription =>
       'Translation duel. See the word and type it in the other language.';
 
   @override
-  String get roomEntryModeSprintTitle => 'Sprint';
+  String get roomEntryModeSprintTitle => 'Sprint Time';
 
   @override
   String get roomEntryModeDuelTitle => 'Duel';
 
   @override
   String get roomEntryModeSprintDescription =>
-      'Complete as many words as possible in 1 minute.';
+      'Complete as many words as possible in Time.';
 
   @override
   String get roomEntryModeDuelDescription =>
       'Translation duel: see the word and type it in the other language.';
 
   @override
-  String get roomEntryCreateRoom => 'Create Room';
+  String get roomEntryCreateRoom => 'CREATE ROOM';
 
   @override
   String get roomEntryJoinRoom => 'Join Room';
@@ -265,6 +268,31 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get lobbyBackToHome => 'Back to home';
+
+  @override
+  String get lobbyHostReconnecting => 'HOST DISCONNECTED';
+
+  @override
+  String lobbyHostReconnectingMessage(int seconds) {
+    return 'The host lost connection. Reconnecting… (${seconds}s)';
+  }
+
+  @override
+  String get homeRecoverRoomTitle => 'Open room found';
+
+  @override
+  String homeRecoverRoomMessage(int seconds) {
+    return 'Do you want to recover it? (${seconds}s)';
+  }
+
+  @override
+  String get homeRecoverRoomYes => 'Recover';
+
+  @override
+  String get homeRecoverRoomNo => 'Close';
+
+  @override
+  String get homeRecoverRoomGone => 'The room is no longer available';
 
   @override
   String get lobbyWaitingRivals => 'WAITING FOR RIVALS…';
@@ -330,6 +358,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get lobbyMarkReadyPrompt => 'MARK READY WHEN YOU ARE PREPARED';
 
   @override
+  String get hostDisconnected => 'HOST DISCONNECTED';
+
+  @override
+  String hostDisconnectedMessage(int seconds) {
+    return 'The host lost connection mid-match. Leaving… (${seconds}s)';
+  }
+
+  @override
   String get lobbyHostBadge => 'HOST';
 
   @override
@@ -347,7 +383,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get createRoomEditTitle => 'Edit room';
+  String get createRoomEditTitle => 'EDIT ROOM';
 
   @override
   String get createRoomCreateTitle => 'Create room';
@@ -535,6 +571,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get sprintScreenReopenKeyboard => 'Type';
+
+  @override
   String liveOpponentRowPercent(Object percent) {
     return '$percent%';
   }
@@ -561,10 +600,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sprintResultDefeatTitle => 'DEFEAT';
 
   @override
+  String get sprintResultDrawTitle => 'DRAW!';
+
+  @override
   String get sprintResultWonSummary => 'You destroyed the keyboard';
 
   @override
-  String get sprintResultLostSummary => 'Not your day';
+  String get sprintResultLostSummary => 'Not your day, this time was for';
+
+  @override
+  String get sprintResultDrawSummary => 'Dead even against';
 
   @override
   String get sprintResultBackToMenu => 'Back to menu';
@@ -606,6 +651,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String duelOppRowPoints(Object score) {
     return '$score pts';
   }
+
+  @override
+  String get profileTitle => 'PROFILE MANAGER';
 
   @override
   String get settingsTitle => 'General settings';
@@ -695,6 +743,58 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get avatarPickerUpdated => 'Icon updated';
+
+  @override
+  String avatarLocked(Object price) {
+    return '🔒 $price';
+  }
+
+  @override
+  String get avatarBuyConfirmTitle => 'Buy avatar';
+
+  @override
+  String avatarBuyConfirmBody(Object coins, Object price) {
+    return 'This avatar costs $price coins. You have $coins. Do you want to buy it?';
+  }
+
+  @override
+  String get avatarPurchaseInsufficientCoins =>
+      'You don\'t have enough coins. Watch an ad to earn more.';
+
+  @override
+  String get avatarPurchaseSuccess => 'Avatar unlocked!';
+
+  @override
+  String get avatarPurchaseError => 'Couldn\'t buy the avatar. Try again.';
+
+  @override
+  String get lanConnectionLost => 'Connection lost';
+
+  @override
+  String watchAdForCoins(Object coins) {
+    return 'Watch ad: +$coins coins';
+  }
+
+  @override
+  String watchAdRewardEarned(Object coins) {
+    return 'You earned $coins coins!';
+  }
+
+  @override
+  String get watchAdNotReady =>
+      'No ad available right now. Try again in a few seconds.';
+
+  @override
+  String get avatarCategoryRobots => 'Robots';
+
+  @override
+  String get avatarCategoryCriaturas => 'Critters';
+
+  @override
+  String get avatarCategoryPixel => 'Pixel';
+
+  @override
+  String get avatarCategoryEmojis => 'Emojis';
 
   @override
   String get globalStatsTitle => 'Global statistics';
@@ -942,6 +1042,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get bastaResultTitle => 'Results';
+
+  @override
+  String get bastaResultDrawLabel => 'It\'s a draw!';
 
   @override
   String get bastaResultNextRound => 'Next round';

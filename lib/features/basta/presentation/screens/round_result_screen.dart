@@ -7,13 +7,12 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/neo_button.dart';
 import '../../../../core/widgets/neo_hero_text.dart';
 import '../../../../l10n/l10n.dart';
-import '../../../matchmaking/application/matchmaking_controller.dart';
 import '../../../matchmaking/application/practice_config.dart';
 import '../../../matchmaking/domain/entities/game_mode.dart';
-import '../../../matchmaking/domain/entities/match.dart';
 import '../../../matchmaking/domain/entities/room_player.dart';
 import '../../../matchmaking/presentation/widgets/player_tile.dart';
 import '../../application/basta_controller.dart';
+import '../../application/basta_podium.dart';
 import '../../application/basta_defaults.dart';
 
 /// Vista de la fase [BastaPhase.results]: el ÚNICO podio de la partida, con
@@ -40,49 +39,43 @@ class RoundResultScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(bastaControllerProvider);
-    final isPractice = state.isPractice;
-    // En práctica no hay nodo en red: se evita mirar un match online previo.
-    final match = isPractice ? null : ref.watch(activeMatchProvider).value;
-    final bMatch = match is BastaMatch ? match : null;
-    final myUid = ref.watch(currentUserProvider).value?.id;
-    final myName = ref.watch(currentUserProvider).value?.displayName ?? '';
+    // Podio, nombres, quórum de "Listo" y última ronda ya vienen resueltos
+    // para los tres transportes (práctica, LAN y online).
+    final podium = ref.watch(bastaPodiumProvider);
+    final isPractice = podium.isPractice;
+    final isLan = podium.isLan;
+    final othersReadyCount = podium.othersReadyCount;
+    final othersPendingLength = podium.othersPendingCount;
+    final allOthersReady = podium.allOthersReady;
+    final myReady = podium.myReady;
+    final lastRound = podium.lastRound;
 
     // La partida terminó (el host la cerró con closeMatch): todos vuelven al
     // inicio. En práctica `finished` se usa para mostrar el podio con sus
     // botones de "Jugar de nuevo"/"Volver al menú".
     ref.listen(bastaControllerProvider.select((s) => s.finished),
         (previous, next) {
-      if (next && !isPractice) context.go('/');
+      if (next && !isPractice && !isLan) context.go('/');
+      if (next && isLan) {
+        // En LAN basta no navegamos a '/', el podio queda visible con botón Volver
+      }
+      if (next && previous == false) {
+        ref.read(interstitialAdControllerProvider).showIfDue();
+        // Monedas por ganar, solo en online: la práctica no tiene rival real,
+        // y en LAN premia `LanResultScreen` (a donde navega `BastaScreen`),
+        // que si no cobraría el premio dos veces. En empate cobran todos los
+        // jugadores del primer puesto.
+        //
+        // `winnerIds` se calcula sobre el estado fresco (el capturado en el
+        // build aún no lo tiene).
+        if (!isPractice && !isLan) {
+          ref.read(coinsControllerProvider).awardWinIfInWinnerSet(
+                winnerIds: ref.read(bastaPodiumProvider).winnerIds,
+                localId: podium.myId,
+              );
+        }
+      }
     });
-
-    // Puntos ACTUALES de cada jugador (un solo número, sin desglose): el
-    // marcador ya acumulado + la ronda en curso. En práctica, al terminar la
-    // única ronda (`finished`), el acumulado ya lo incluye todo.
-    int pointsOf(String uid) => state.finished
-        ? (state.scores[uid] ?? 0)
-        : (state.scores[uid] ?? 0) + (state.score?.totalByPlayer[uid] ?? 0);
-
-    // Uids del podio: TODOS los jugadores del nodo (y quien haya respondido).
-    final podiumUids = isPractice
-        ? <String>{myUid ?? 'local'}
-        : <String>{...?bMatch?.players.keys, ...?bMatch?.answers.keys};
-    final rankedUids = podiumUids.toList()
-      ..sort((a, b) => pointsOf(b).compareTo(pointsOf(a)));
-
-    // Otros jugadores de la partida que deben marcar "Listo" para que el host
-    // pueda avanzar de ronda o cerrar la partida. Se espera a TODOS los de
-    // `players` (no solo a los que tengan respuestas visibles: el host puede
-    // corregir más rápido que la propagación de respuestas del resto). Solo
-    // importa en el host (los no-host solo marcan su propio Listo). En
-    // práctica no hay a quién esperar.
-    final othersPending = (!state.isHost || isPractice || bMatch == null || myUid == null)
-        ? const <String>[]
-        : bMatch.players.keys.where((u) => u != myUid).toList();
-    final othersReadyCount = othersPending.where(state.ready.contains).length;
-    final allOthersReady = othersPending.every(state.ready.contains);
-    final myReady = myUid != null && state.ready.contains(myUid);
-    // Última ronda: el host cierra la partida, no arranca otra.
-    final lastRound = state.currentRound >= state.totalRounds;
 
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -109,7 +102,7 @@ class RoundResultScreen extends ConsumerWidget {
           ),
         ],
         const SizedBox(height: 20),
-        if (rankedUids.isEmpty)
+        if (podium.entries.isEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 24),
             child: Text(
@@ -122,37 +115,34 @@ class RoundResultScreen extends ConsumerWidget {
               ),
             ),
           ),
-        for (final uid in rankedUids) ...[
-          Row(
-            children: [
-              Expanded(
-                child: PlayerTile(
-                  player: RoomPlayer(
-                    uid: uid,
-                    displayName: bMatch?.players[uid]?.displayName.isNotEmpty == true
-                        ? bMatch!.players[uid]!.displayName
-                        : (uid == myUid ? myName : uid),
-                    // Reutiliza el badge de host/“Tú” del lobby.
-                    isHost: state.isHost && uid == myUid,
-                    // En práctica la única ronda ya acabó: se muestra "Listo".
-                    ready: isPractice || state.ready.contains(uid),
-                  ),
-                  isMe: uid == myUid,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Text(
-                context.l10n.bastaScorePoints(pointsOf(uid)),
-                style: const TextStyle(
-                  fontFamily: 'JetBrains Mono',
-                  fontSize: 20,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.tertiary,
-                ),
-              ),
-            ],
+        for (final entry in podium.entries) ...[
+          PlayerTile(
+            player: RoomPlayer(
+              uid: entry.id,
+              displayName: entry.displayName,
+              avatarId: entry.avatarId,
+              // Reutiliza el badge de host/”Tú” del lobby.
+              isHost: entry.isHost,
+              ready: entry.ready,
+            ),
+            isMe: entry.isMe,
+            points: entry.points,
+            isWinner: lastRound && podium.winnerIds.contains(entry.id),
           ),
-          const SizedBox(height: 12),
+        ],
+        if (lastRound && podium.winnerIds.length > 1) ...[
+          const SizedBox(height: 4),
+          Text(
+            context.l10n.bastaResultDrawLabel,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontFamily: 'JetBrains Mono',
+              fontSize: 14,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 1,
+              color: AppColors.onSurfaceVariant,
+            ),
+          ),
         ],
         const SizedBox(height: 12),
         if (isPractice) ...[
@@ -188,13 +178,13 @@ class RoundResultScreen extends ConsumerWidget {
         ] else if (state.isHost) ...[
           // Podio del HOST (ronda intermedia): ve quién marcó "Listo" y, cuando
           // TODOS los demás jugadores están listos, arranca la siguiente ronda.
-          if (othersPending.isNotEmpty && !allOthersReady)
+          if (othersPendingLength > 0 && !allOthersReady)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               child: Text(
                 context.l10n.bastaResultWaitingOthers(
                   othersReadyCount,
-                  othersPending.length,
+                  othersPendingLength,
                 ),
                 textAlign: TextAlign.center,
                 style: const TextStyle(

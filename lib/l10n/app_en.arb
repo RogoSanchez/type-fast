@@ -68,14 +68,15 @@
   "matchmakingHomeGreetingHello": "HELLO, {name}!",
   "matchmakingHomeSelectMode": "SELECT A MODE",
   "matchmakingHomeModeSprintTitle": "Countdown",
-  "matchmakingHomeModeDuelTitle": "Translation",
-  "matchmakingHomeModeSprintDescription": "Type as many words as you can in 60 seconds.",
+  "matchmakingHomeModeDuelTitle": "Duel",
+  "matchmakingHomeModeDuelTag": "Translate",
+  "matchmakingHomeModeSprintDescription": "Type as many words as you can in Time.",
   "matchmakingHomeModeDuelDescription": "Translation duel. See the word and type it in the other language.",
-  "roomEntryModeSprintTitle": "Sprint",
+  "roomEntryModeSprintTitle": "Sprint Time",
   "roomEntryModeDuelTitle": "Duel",
-  "roomEntryModeSprintDescription": "Complete as many words as possible in 1 minute.",
+  "roomEntryModeSprintDescription": "Complete as many words as possible in Time.",
   "roomEntryModeDuelDescription": "Translation duel: see the word and type it in the other language.",
-  "roomEntryCreateRoom": "Create Room",
+  "roomEntryCreateRoom": "CREATE ROOM",
   "roomEntryJoinRoom": "Join Room",
   "roomEntryPracticeSinglePlayer": "Practice (single player)",
   "lobbyRoomNotSpecified": "Room not specified",
@@ -87,6 +88,27 @@
   "lobbyRoomClosedMessage": "The host closed it or it no longer exists.",
   "lobbyStartingMatch": "PREPARING MATCH…",
   "lobbyBackToHome": "Back to home",
+  "lobbyHostReconnecting": "HOST DISCONNECTED",
+  "lobbyHostReconnectingMessage": "The host lost connection. Reconnecting… ({seconds}s)",
+  "@lobbyHostReconnectingMessage": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "homeRecoverRoomTitle": "Open room found",
+  "homeRecoverRoomMessage": "Do you want to recover it? ({seconds}s)",
+  "@homeRecoverRoomMessage": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "homeRecoverRoomYes": "Recover",
+  "homeRecoverRoomNo": "Close",
+  "homeRecoverRoomGone": "The room is no longer available",
   "lobbyWaitingRivals": "WAITING FOR RIVALS…",
   "lobbyPlayersCount": "PLAYERS  {players}/{maxPlayers}",
   "lobbyLeaveRoom": "Leave room",
@@ -107,12 +129,21 @@
   "lobbyNotReadyLabel": "I'm ready",
   "lobbyWaitingForHost": "WAITING FOR THE HOST TO START THE MATCH",
   "lobbyMarkReadyPrompt": "MARK READY WHEN YOU ARE PREPARED",
+  "hostDisconnected": "HOST DISCONNECTED",
+  "hostDisconnectedMessage": "The host lost connection mid-match. Leaving… ({seconds}s)",
+  "@hostDisconnectedMessage": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
   "lobbyHostBadge": "HOST",
   "lobbyYouBadge": "YOU",
   "lobbyReadyStatus": "READY",
   "lobbyWaitingStatus": "WAITING…",
   "lobbyRoomCode": "ROOM: {code}",
-  "createRoomEditTitle": "Edit room",
+  "createRoomEditTitle": "EDIT ROOM",
   "createRoomCreateTitle": "Create room",
   "createRoomPlayersTitle": "Players",
   "createRoomPlayersRangeHint": "ROOMS OF 2 TO 8 PLAYERS IN THE SAME MATCH",
@@ -171,6 +202,7 @@
   "sprintScreenClassification": "Rankings",
   "sprintScreenTimeLeft": "{seconds}s Left",
   "sprintScreenRivalProgress": "{percent}%",
+  "sprintScreenReopenKeyboard": "Type",
   "liveOpponentRowPercent": "{percent}%",
   "dangerZoneLabel": "DANGER ZONE",
   "sprintResultWordsLabel": "Words",
@@ -179,8 +211,10 @@
   "sprintResultPrecisionLabel": "Accuracy",
   "sprintResultVictoryTitle": "VICTORY!",
   "sprintResultDefeatTitle": "DEFEAT",
+  "sprintResultDrawTitle": "DRAW!",
   "sprintResultWonSummary": "You destroyed the keyboard",
-  "sprintResultLostSummary": "Not your day",
+  "sprintResultLostSummary": "Not your day, this time was for",
+  "sprintResultDrawSummary": "Dead even against",
   "sprintResultBackToMenu": "Back to menu",
   "resultPodiumRowPoints": "PTS",
 
@@ -193,6 +227,8 @@
   "duelSkipCount": "Change word ({skips})",
   "duelDontKnow": "I don't know it · change",
   "duelOppRowPoints": "{score} pts",
+
+  "profileTitle": "PROFILE MANAGER",
 
   "settingsTitle": "General settings",
   "settingsNameUpdated": "Name updated",
@@ -221,6 +257,20 @@
   "profileDefaultName": "Player",
   "avatarPickerError": "Error: {error}",
   "avatarPickerUpdated": "Icon updated",
+  "avatarLocked": "🔒 {price}",
+  "avatarBuyConfirmTitle": "Buy avatar",
+  "avatarBuyConfirmBody": "This avatar costs {price} coins. You have {coins}. Do you want to buy it?",
+  "avatarPurchaseInsufficientCoins": "You don't have enough coins. Watch an ad to earn more.",
+  "avatarPurchaseSuccess": "Avatar unlocked!",
+  "avatarPurchaseError": "Couldn't buy the avatar. Try again.",
+  "lanConnectionLost": "Connection lost",
+  "watchAdForCoins": "Watch ad: +{coins} coins",
+  "watchAdRewardEarned": "You earned {coins} coins!",
+  "watchAdNotReady": "No ad available right now. Try again in a few seconds.",
+  "avatarCategoryRobots": "Robots",
+  "avatarCategoryCriaturas": "Critters",
+  "avatarCategoryPixel": "Pixel",
+  "avatarCategoryEmojis": "Emojis",
   "globalStatsTitle": "Global statistics",
   "globalStatsError": "Error: {error}",
   "globalStatsTotalGames": "Total games",
@@ -311,6 +361,7 @@
   "bastaYouLabel": "You",
 
   "bastaResultTitle": "Results",
+  "bastaResultDrawLabel": "It's a draw!",
   "bastaResultNextRound": "Next round",
   "bastaResultMarkReady": "Mark ready",
   "bastaResultReadyDone": "Ready!",

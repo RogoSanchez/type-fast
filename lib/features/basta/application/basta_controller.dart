@@ -3,10 +3,17 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers.dart';
+import '../../../core/utils/ranking.dart';
+import '../../history/domain/entities/match_record.dart';
 import '../../matchmaking/application/matchmaking_controller.dart';
 import '../../matchmaking/application/room_controller.dart';
+import '../../matchmaking/domain/entities/game_mode.dart';
 import '../../matchmaking/domain/entities/match.dart';
+import '../../matchmaking/domain/entities/match_outcome.dart';
 import '../../matchmaking/domain/repositories/match_repository.dart';
+import '../../offline/application/offline_providers.dart';
+import '../../offline/application/offline_room_controller.dart';
+import '../../offline/domain/entities/lan_match_session.dart';
 import 'basta_scoring.dart';
 import 'letter_roulette.dart';
 
@@ -33,6 +40,7 @@ class BastaState {
     this.letter = '',
     this.letterSeed = 0,
     this.spinStartAt = 0,
+    this.roundStartAt = 0,
     this.categories = const [],
     this.answers = const {},
     this.timeLeft = 0,
@@ -64,6 +72,11 @@ class BastaState {
   /// de la ruleta en TODOS los dispositivos (lo calcula el host). 0 = aún no
   /// se ha tirado.
   final int spinStartAt;
+
+  /// Instante (tiempo de SERVIDOR, ms epoch) en el que TODOS los
+  /// dispositivos arrancan el timer de la ronda. Lo calcula el host
+  /// (`serverTime + kRoundStartDelay`) al fijar la letra.
+  final int roundStartAt;
 
   /// Categorías heredadas de la sala (heredadas del [BastaMatch]).
   final List<String> categories;
@@ -132,11 +145,21 @@ class BastaState {
   int get filledCount =>
       answers.values.where((w) => w.trim().isNotEmpty).length;
 
+  /// Puntos ACUMULADOS de cada jugador a través de TODAS las rondas
+  /// cerradas. Nunca se limpia durante la partida (alias semántico de
+  /// [scores]).
+  Map<String, int> get totalScore => scores;
+
+  /// Puntos de la RONDA EN CURSO (aún no plegados en [totalScore]). Se
+  /// limpia al iniciar cada ronda nueva (fase `letter`).
+  Map<String, int> get roundScore => score?.totalByPlayer ?? const {};
+
   BastaState copyWith({
     BastaPhase? phase,
     String? letter,
     int? letterSeed,
     int? spinStartAt,
+    int? roundStartAt,
     List<String>? categories,
     Map<String, String>? answers,
     int? timeLeft,
@@ -144,6 +167,7 @@ class BastaState {
     bool? isHost,
     bool? finished,
     BastaScoringResult? score,
+    bool clearScore = false,
     String? error,
     bool? isPractice,
     int? currentRound,
@@ -158,13 +182,16 @@ class BastaState {
         letter: letter ?? this.letter,
         letterSeed: letterSeed ?? this.letterSeed,
         spinStartAt: spinStartAt ?? this.spinStartAt,
+        roundStartAt: roundStartAt ?? this.roundStartAt,
         categories: categories ?? this.categories,
         answers: answers ?? this.answers,
         timeLeft: timeLeft ?? this.timeLeft,
         duration: duration ?? this.duration,
         isHost: isHost ?? this.isHost,
         finished: finished ?? this.finished,
-        score: score ?? this.score,
+        // `roundScore` (via [score]) se limpia al arrancar ronda nueva; el
+        // resto de campos sigue el patrón normal de "último gana".
+        score: clearScore ? null : (score ?? this.score),
         error: error ?? this.error,
         isPractice: isPractice ?? this.isPractice,
         currentRound: currentRound ?? this.currentRound,
@@ -219,6 +246,11 @@ class BastaController extends StateNotifier<BastaState> {
 
   Timer? _ticker;
   String? _matchId;
+  bool _isLan = false;
+  bool get isLan => _isLan;
+
+  /// Vetos LAN (local por dispositivo): owner -> category -> word -> voters
+  final Map<String, Map<String, Map<String, Map<String, bool>>>> _lanVetoes = {};
 
   /// Última foto del nodo [BastaMatch] (respuestas/vetos de TODOS los
   /// jugadores). La refresca [watchMatch] y se usa como base autoritativa
@@ -231,7 +263,199 @@ class BastaController extends StateNotifier<BastaState> {
     _ticker?.cancel();
     _matchId = null;
     _match = null;
+    _isLan = false;
+    _lanVetoes.clear();
     state = const BastaState();
+  }
+
+  /// Inicializa Basta LAN (sin Firebase). Host = dirige ruleta.
+  Future<void> startLan(LanMatchSession session, {required bool isHost}) async {
+    _ticker?.cancel();
+    _matchId = session.matchId;
+    _match = null;
+    _isLan = true;
+    state = BastaState(
+      phase: BastaPhase.letter,
+      categories: session.categories,
+      duration: session.durationSeconds,
+      timeLeft: session.durationSeconds,
+      isHost: isHost,
+      isPractice: false,
+      currentRound: 1,
+      totalRounds: session.rounds,
+      scores: const {},
+      letter: '',
+      letterSeed: 0,
+      spinStartAt: 0,
+    );
+  }
+
+  /// Aplica veto recibido desde la LAN (remoto) para que el contador
+  /// se actualice en el otro dispositivo.
+  ///
+  /// Idempotente por diseño: fija la pertenencia del votante según
+  /// `data['vetoed']` (el resultado exacto que ya calculó el emisor en
+  /// [vetoWord]) en vez de alternarla a ciegas. Los mensajes de Basta LAN se
+  /// reenvían duplicados (tipo específico + eco `basta_phase`) y el listener
+  /// de la pantalla puede volver a disparar este método sobre datos
+  /// acumulados de un veto antiguo; con un toggle ciego eso invertía el
+  /// estado en cada disparo espurio. Aplicar el mismo payload una o varias
+  /// veces debe producir siempre el mismo resultado final.
+  void applyLanVeto(Map<String, dynamic> data) {
+    if (!_isLan) return;
+    final ownerId = data['ownerId'] as String? ?? data['owner'] as String?;
+    final category = data['category'] as String?;
+    final word = data['word'] as String?;
+    final voterId = data['voterId'] as String? ?? data['voter'] as String?;
+    final vetoed = data['vetoed'] as bool?;
+    if (ownerId == null ||
+        category == null ||
+        word == null ||
+        voterId == null ||
+        vetoed == null) {
+      return;
+    }
+    final ownerMap = _lanVetoes.putIfAbsent(ownerId, () => {});
+    final catMap = ownerMap.putIfAbsent(category, () => {});
+    final wordMap = catMap.putIfAbsent(word, () => {});
+    final alreadySet = wordMap.containsKey(voterId);
+    if (vetoed == alreadySet) return;
+    if (vetoed) {
+      wordMap[voterId] = true;
+    } else {
+      wordMap.remove(voterId);
+      if (wordMap.isEmpty) {
+        catMap.remove(word);
+        if (catMap.isEmpty) ownerMap.remove(category);
+        if (ownerMap.isEmpty) _lanVetoes.remove(ownerId);
+      }
+    }
+    state = state.copyWith();
+  }
+
+  /// Enruta un mensaje LAN entrante al aplicador que corresponda.
+  ///
+  /// Todos los mensajes de basta llegan por el mismo canal, así que el tipo se
+  /// deduce de su contenido: los de veto traen `ownerId`/`voterId`. Antes esa
+  /// inspección del payload se hacía en el `build()` de `BastaScreen`.
+  void applyLanMessage(Map<String, dynamic> data) {
+    applyLanBastaState(data);
+    if (data.containsKey('ownerId') || data.containsKey('voterId')) {
+      applyLanVeto(data);
+    }
+  }
+
+  /// Aplica estado LAN recibido del host (letter/phase/scores/ready/corrected)
+  void applyLanBastaState(Map<String, dynamic> data) {
+    if (!_isLan) return;
+    // El mensaje abre una RONDA NUEVA (fase `letter`): los sets por-ronda que
+    // se resetean abajo no deben volver a aplicarse desde `data`, que llega de
+    // un merge parcial sobre el snapshot de la ronda anterior y puede arrastrar
+    // `ready`/`corrected` rancios (el reset quedaba deshecho unas líneas más
+    // abajo y la ronda arrancaba con jugadores ya marcados como "Listo").
+    var roundReset = false;
+    // Fase ANTES de aplicar el mensaje: más abajo `state.phase` ya se habrá
+    // pisado con la fase entrante, y la transición `playing -> correcting`
+    // necesita distinguirse de un eco de `correcting` (ver `_finalizePlay`).
+    final prevPhase = state.phase;
+    final phaseStr = data['phase'] as String? ?? data['roundPhase'] as String?;
+    if (phaseStr != null) {
+      final p = _phaseFrom(phaseStr);
+      // No degradar: si ya estamos en podio (results) no volver a correcting
+      if (state.phase == BastaPhase.results && p == BastaPhase.correcting) {
+        // solo actualizar scores/winner abajo, no fase
+      } else {
+        // Para `playing` con `roundStartAt` futuro programamos el arranque;
+        // si no hay `roundStartAt` (mensajes antiguos) arrancamos inmediato.
+        if (p == BastaPhase.playing && data['letter'] is String) {
+          final int roundStartAt = (data['roundStartAt'] as num?)?.toInt() ?? 0;
+          state = state.copyWith(
+            letter: data['letter'] as String,
+            roundStartAt: roundStartAt,
+          );
+          if (state.timeLeft == 0) state = state.copyWith(timeLeft: state.duration);
+          if (roundStartAt > 0) {
+            // Mantener en `letter` hasta el instante programado, luego pasar a `playing`
+            state = state.copyWith(phase: BastaPhase.letter);
+            unawaited(_schedulePlayingAt(roundStartAt));
+          } else {
+            state = state.copyWith(phase: p);
+            _startTicker();
+          }
+        } else {
+          state = state.copyWith(phase: p);
+        }
+        if (p == BastaPhase.playing && data['letter'] is! String) {
+          // `playing` sin letra (compatibilidad) — mantener lógica antigua
+          if (state.timeLeft == 0) state = state.copyWith(timeLeft: state.duration);
+          _startTicker();
+        }
+        if (p == BastaPhase.correcting) {
+          _ticker?.cancel();
+          state = state.copyWith(phase: BastaPhase.correcting, timeLeft: 0);
+          // Fin GLOBAL de la ronda: quien NO paró el reloj también tiene que
+          // publicar sus respuestas. Sin esto solo llegaban al host las del
+          // jugador que pulsó "Parar", así que `answersByPlayer` quedaba
+          // incompleto y `scoreRound` daba 0 puntos a los demás (sus palabras
+          // se veían en la corrección solo en su propio dispositivo, desde
+          // `state.answers`). Equivalente LAN del gate online de `watchMatch`.
+          if (prevPhase == BastaPhase.playing) {
+            unawaited(_finalizePlay(writeGlobalStop: false));
+          }
+        }
+        if (p == BastaPhase.results) {
+          state = state.copyWith(phase: BastaPhase.results, timeLeft: 0);
+        }
+        if (p == BastaPhase.letter) {
+          _ticker?.cancel();
+          roundReset = true;
+          // Los vetos son por-ronda: si no se limpian aquí, un veto de la
+          // ronda anterior puede seguir anulando la misma palabra en una
+          // ronda posterior. Todos los dispositivos (host incluido, vía su
+          // propio eco) pasan por esta rama al iniciar ronda nueva.
+          _lanVetoes.clear();
+          state = state.copyWith(
+            phase: BastaPhase.letter,
+            letter: '',
+            answers: const {},
+            timeLeft: state.duration,
+            letterSeed: data['letterSeed'] as int? ?? 0,
+            spinStartAt: data['spinStartAt'] as int? ?? 0,
+            // Resetear sets de ronda (same as nextRound)
+            corrected: const <String>{},
+            ready: const <String>{},
+            clearScore: true,
+          );
+        }
+      }
+    }
+    if (data['letter'] is String && (data['letter'] as String).isNotEmpty) {
+      state = state.copyWith(letter: data['letter'] as String);
+    }
+    if (data['letterSeed'] is int) state = state.copyWith(letterSeed: data['letterSeed'] as int);
+    if (data['spinStartAt'] is int) state = state.copyWith(spinStartAt: data['spinStartAt'] as int);
+    if (data['scores'] is Map) {
+      final scores = <String, int>{};
+      (data['scores'] as Map).forEach((k, v) => scores[k.toString()] = (v as num).toInt());
+      state = state.copyWith(scores: scores);
+    }
+    // NOTA: `data['playerScores']` (puntos de la RONDA actual, de
+    // `_bastaPlayerScores` en offline_room_controller) NO debe usarse para
+    // pisar `state.scores` (el acumulado de rondas ANTERIORES): la UI del
+    // podio ya suma `state.scores[uid] + state.score.totalByPlayer[uid]`, así
+    // que meter la ronda actual en `scores` duplicaba el puntaje mostrado.
+    // `state.scores` solo se actualiza arriba, con `data['scores']`.
+    if (data['currentRound'] is int) state = state.copyWith(currentRound: data['currentRound'] as int);
+    if (data['winnerId'] is String) state = state.copyWith(winnerId: data['winnerId'] as String);
+    if (data['finished'] == true) state = state.copyWith(finished: true);
+    if (!roundReset && data['corrected'] is List) {
+      final corrected = (data['corrected'] as List).map((e) => e.toString()).toSet();
+      state = state.copyWith(corrected: corrected);
+    }
+    if (!roundReset && data['ready'] is List) {
+      final ready = (data['ready'] as List).map((e) => e.toString()).toSet();
+      state = state.copyWith(ready: ready);
+    }
   }
 
   /// Inicializa la partida a partir del nodo [BastaMatch].
@@ -279,6 +503,22 @@ class BastaController extends StateNotifier<BastaState> {
         _ => BastaPhase.letter,
       };
 
+  /// En LAN la ruleta se tira automáticamente en cada dispositivo (sin depender
+  /// del host). Este método fija la letra localmente en ambos roles: si es host
+  /// además la difunde para que el resto tenga referencia.
+  Future<void> lanSetLetter(String letter) async {
+    if (!_isLan) return;
+    if (state.phase != BastaPhase.letter) return;
+    final normal = letter.trim().toUpperCase();
+    if (normal.isEmpty) return;
+    state = state.copyWith(letter: normal, phase: BastaPhase.playing);
+    _startTicker();
+    if (state.isHost) {
+      final ctrl = _ref.read(offlineRoomControllerProvider.notifier);
+      await ctrl.hostBastaBroadcast('letter', {'letter': normal, 'phase': 'playing'});
+    }
+  }
+
   /// El host publica la semilla de la ruleta ([letterSeed]) ANTES de fijar la
   /// letra para que TODOS los dispositivos reproduzcan la MISMA animación y
   /// aterricen en la misma letra (la letra es función determinista de la
@@ -295,6 +535,17 @@ class BastaController extends StateNotifier<BastaState> {
   Future<void> spinRoulette(int seed) async {
     if (!state.isHost) return;
     if (state.phase != BastaPhase.letter) return;
+
+    if (_isLan) {
+      final startAt = DateTime.now().millisecondsSinceEpoch + kRouletteSpinDelay.inMilliseconds;
+      state = state.copyWith(letterSeed: seed, spinStartAt: startAt);
+      // Difundir a LAN
+      final ctrl = _ref.read(offlineRoomControllerProvider.notifier);
+      if (state.isHost) {
+        await ctrl.hostBastaBroadcast('letter_seed', {'letterSeed': seed, 'spinStartAt': startAt});
+      }
+      return;
+    }
 
     final matchId = _matchId;
     // Ancla de arranque en tiempo de servidor (idéntica para todos).
@@ -326,11 +577,53 @@ class BastaController extends StateNotifier<BastaState> {
     final normal = letter.trim().toUpperCase();
     if (normal.isEmpty) return;
 
+    if (_isLan) {
+      final now = DateTime.now().millisecondsSinceEpoch;
+      final roundStartAt = now + kRoundStartDelay.inMilliseconds;
+      state = state.copyWith(letter: normal, roundStartAt: roundStartAt, phase: BastaPhase.playing);
+      // Programa el ticker para el instante programado, fase ya en playing para la UI
+      final wait = roundStartAt - DateTime.now().millisecondsSinceEpoch;
+      if (wait > 0) {
+        Future<void>.delayed(Duration(milliseconds: wait), () {
+          if (state.phase == BastaPhase.playing && state.letter == normal) {
+            if (_ticker == null || !_ticker!.isActive) _startTicker();
+          }
+        });
+      } else {
+        _startTicker();
+      }
+      final ctrl = _ref.read(offlineRoomControllerProvider.notifier);
+      await ctrl.hostBastaBroadcast('letter', {
+        'letter': normal,
+        'phase': 'playing',
+        'roundStartAt': roundStartAt,
+      });
+      return;
+    }
+
     final matchId = _matchId;
     if (matchId != null && matchId.isNotEmpty) {
       try {
-
-        await _ref.read(matchRepositoryProvider).setBastaLetter(matchId, normal);
+        final serverNow = await _ref.read(matchRepositoryProvider).serverTimeMillis();
+        final roundStartAt = serverNow + kRoundStartDelay.inMilliseconds;
+        await _ref.read(matchRepositoryProvider).setBastaLetter(
+              matchId,
+              normal,
+              roundStartAt: roundStartAt,
+            );
+        state = state.copyWith(letter: normal, roundStartAt: roundStartAt, phase: BastaPhase.playing);
+        final wait = roundStartAt - await _ref.read(matchRepositoryProvider).serverTimeMillis();
+        if (wait > 0) {
+          // Fase ya en playing para la UI; ticker arranca tras el margen sincronizado
+          Future<void>.delayed(Duration(milliseconds: wait), () {
+            if (state.phase == BastaPhase.playing && state.letter == normal) {
+              if (_ticker == null || !_ticker!.isActive) _startTicker();
+            }
+          });
+        } else {
+          _startTicker();
+        }
+        return;
       } catch (_) {
         state = state.copyWith(error: 'No se pudo guardar la letra');
         return;
@@ -339,7 +632,6 @@ class BastaController extends StateNotifier<BastaState> {
 
     state = state.copyWith(letter: normal);
     _startTicker();
-    
     state = state.copyWith(phase: BastaPhase.playing);
   }
 
@@ -389,6 +681,46 @@ class BastaController extends StateNotifier<BastaState> {
   }) async {
     // Solo tiene sentido durante la corrección de la ronda.
     if (state.phase != BastaPhase.correcting) return;
+    if (_isLan) {
+      final myDeviceId = _ref.read(deviceIdentityProvider).value?.deviceId ??
+          _ref.read(currentUserProvider).value?.id ??
+          'lan';
+      final ownerMap = _lanVetoes.putIfAbsent(ownerId, () => {});
+      final catMap = ownerMap.putIfAbsent(category, () => {});
+      final wordMap = catMap.putIfAbsent(word, () => {});
+      if (wordMap.containsKey(myDeviceId)) {
+        wordMap.remove(myDeviceId);
+        if (wordMap.isEmpty) {
+          catMap.remove(word);
+          if (catMap.isEmpty) ownerMap.remove(category);
+          if (ownerMap.isEmpty) _lanVetoes.remove(ownerId);
+        }
+      } else {
+        wordMap[myDeviceId] = true;
+      }
+      // Difundir para que el otro dispositivo también vea el conteo (opcional)
+      try {
+        await _ref.read(offlineRoomControllerProvider.notifier).sendBasta(
+          'basta_veto',
+          {'ownerId': ownerId, 'category': category, 'word': word, 'voterId': myDeviceId, 'vetoed': wordMap.containsKey(myDeviceId)},
+        );
+        if (state.isHost) {
+          await _ref.read(offlineRoomControllerProvider.notifier).hostBastaBroadcast(
+            'basta_veto',
+            {
+              'ownerId': ownerId,
+              'category': category,
+              'word': word,
+              'voterId': myDeviceId,
+              'vetoed': wordMap.containsKey(myDeviceId),
+            },
+          );
+        }
+      } catch (_) {}
+      // Forzar rebuild para refrescar contador vetoed/vetoCount
+      state = state.copyWith();
+      return;
+    }
     final matchId = _matchId;
     final userId = _ref.read(currentUserProvider).value?.id;
     if (matchId == null || matchId.isEmpty || userId == null) return;
@@ -417,13 +749,23 @@ class BastaController extends StateNotifier<BastaState> {
   /// `true` si [voterId] ya impugna la [word] de [ownerId] en [category] en la
   /// foto autoritativa del nodo ([_match]). Igual que la UI, se lee del nodo,
   /// no del estado local: después de una escritura el watcher la refresca.
-  bool _isVetoed(
+  bool isVetoed(
     String ownerId,
     String category,
     String word,
     String voterId,
-  ) =>
-      _match?.vetoes[ownerId]?[category]?[word]?.containsKey(voterId) ?? false;
+  ) {
+    if (_isLan) {
+      return _lanVetoes[ownerId]?[category]?[word]?.containsKey(voterId) ?? false;
+    }
+    return _match?.vetoes[ownerId]?[category]?[word]?.containsKey(voterId) ?? false;
+  }
+
+  bool _isVetoed(String o, String c, String w, String v) => isVetoed(o, c, w, v);
+
+  /// Nº de vetos sobre [word] (para contador X/Y en LAN).
+  int lanVetoCount(String ownerId, String category, String word) =>
+      _lanVetoes[ownerId]?[category]?[word]?.length ?? 0;
 
   /// Termina la CORRECCIÓN PROPIA: pasa al podio de la ronda sin esperar al
   /// host.
@@ -444,6 +786,48 @@ class BastaController extends StateNotifier<BastaState> {
     final userId = _ref.read(currentUserProvider).value?.id;
     final matchId = _matchId;
     final isPractice = matchId == null || matchId.isEmpty;
+
+    if (_isLan) {
+      final myDeviceId = _ref.read(deviceIdentityProvider).value?.deviceId ?? userId ?? 'lan';
+      // Intentar usar respuestas compartidas de la sala LAN (si el host ya difundió)
+      final offlineBasta = _ref.read(offlineRoomControllerProvider).bastaState;
+      Map<String, Map<String, String>> sharedAnswers;
+      if (offlineBasta != null && offlineBasta['answersByPlayer'] is Map) {
+        final raw = offlineBasta['answersByPlayer'] as Map;
+        sharedAnswers = {
+          for (final e in raw.entries)
+            e.key.toString(): Map<String, String>.from((e.value as Map).map((k, v) => MapEntry(k.toString(), v.toString()))),
+        };
+        sharedAnswers[myDeviceId] = Map<String, String>.from(state.answers);
+      } else {
+        sharedAnswers = {myDeviceId: Map<String, String>.from(state.answers)};
+      }
+      final result = scoreRound(
+        answers: sharedAnswers,
+        vetoes: _lanVetoes,
+        playerCount: sharedAnswers.length,
+      );
+      final roundPoints = result.totalByPlayer[myDeviceId] ?? result.totalByPlayer[userId ?? 'lan'] ?? 0;
+      // `state.scores` NO se toca aquí: representa solo lo acumulado de
+      // rondas ANTERIORES (igual que la rama online). La UI del podio suma
+      // `state.scores[uid] + state.score.totalByPlayer[uid]` para mostrar el
+      // total vigente; si aquí también se plegaran los puntos de esta ronda
+      // en `scores`, la ronda actual se contaría dos veces.
+      state = state.copyWith(
+        phase: BastaPhase.results,
+        score: result,
+        corrected: {...state.corrected, myDeviceId},
+        timeLeft: 0,
+      );
+      // Notificar al host que terminó corrección, con los puntos de esta ronda
+      _ref.read(offlineRoomControllerProvider.notifier).sendBasta('basta_correct', {
+        'corrected': true,
+        'playerScore': roundPoints,
+        'deviceId': myDeviceId,
+        'totalScore': (state.scores[myDeviceId] ?? 0) + roundPoints,
+      });
+      return;
+    }
 
     final result = _roundScoreFrom();
 
@@ -490,6 +874,15 @@ class BastaController extends StateNotifier<BastaState> {
   /// No tiene efecto fuera del podio ([BastaPhase.results]).
   Future<void> markReady() async {
     if (state.phase != BastaPhase.results || state.finished) return;
+    if (_isLan) {
+      final myDeviceId = _ref.read(deviceIdentityProvider).value?.deviceId ??
+          _ref.read(currentUserProvider).value?.id ??
+          'lan';
+      if (state.ready.contains(myDeviceId)) return;
+      state = state.copyWith(ready: {...state.ready, myDeviceId});
+      _ref.read(offlineRoomControllerProvider.notifier).sendBasta('basta_ready', {'ready': true});
+      return;
+    }
     final userId = _ref.read(currentUserProvider).value?.id;
     if (userId == null || state.ready.contains(userId)) return;
 
@@ -526,12 +919,19 @@ class BastaController extends StateNotifier<BastaState> {
     if (!_othersReady()) return;
 
     final nextRoundTarget = state.currentRound + 1;
-    final accumulated = _accumulated();
+    final accumulated = _isLan ? state.scores : _accumulated();
     final matchId = _matchId;
-    if (matchId != null && matchId.isNotEmpty) {
+    if (!_isLan && matchId != null && matchId.isNotEmpty) {
       final repo = _ref.read(matchRepositoryProvider);
       await repo.commitBastaScores(matchId, scores: accumulated);
       await repo.nextBastaRound(matchId, currentRound: nextRoundTarget);
+    }
+    if (_isLan) {
+      // `ready`/`corrected` vacíos van EXPLÍCITOS en el payload: tanto el host
+      // como el cliente hacen merge parcial sobre el snapshot anterior, así que
+      // sin estas claves la lista de "Listos" de la ronda que termina sobrevive
+      // al merge y reaparece en la ronda nueva.
+      await _ref.read(offlineRoomControllerProvider.notifier).hostBastaBroadcast('basta_next', {'currentRound': nextRoundTarget, 'phase': 'letter', 'scores': accumulated, 'ready': const <String>[], 'corrected': const <String>[]});
     }
 
     state = state.copyWith(
@@ -544,6 +944,7 @@ class BastaController extends StateNotifier<BastaState> {
       corrected: const <String>{},
       ready: const <String>{},
       scores: accumulated,
+      clearScore: true,
     );
   }
 
@@ -561,8 +962,33 @@ class BastaController extends StateNotifier<BastaState> {
     final matchId = _matchId;
     final userId = _ref.read(currentUserProvider).value?.id;
     final isPractice = matchId == null || matchId.isEmpty;
-    final accumulated = _accumulated();
+    final accumulated = _isLan ? state.scores : _accumulated();
     final winner = _pickWinner(accumulated, fallback: userId);
+
+    if (_isLan) {
+      await _ref.read(offlineRoomControllerProvider.notifier).hostBastaBroadcast('basta_result', {'winnerId': winner, 'finalScores': accumulated, 'finished': true, 'phase': 'results'});
+      state = state.copyWith(phase: BastaPhase.results, scores: accumulated, finished: true, winnerId: winner);
+      // También notificar resultado final LAN general: `LanResultScreen` es
+      // genérica (sprint/duelo/basta) y decide su layout con `mode` +
+      // `winnerName` (sin esto caía a un deviceId crudo).
+      final ctrl = _ref.read(offlineRoomControllerProvider.notifier);
+      final winnerName = winner == null
+          ? null
+          : _ref.read(offlineRoomControllerProvider).room?.players
+                  .where((p) => p.deviceId == winner)
+                  .map((p) => p.displayName)
+                  .firstOrNull ??
+              winner;
+      await ctrl.hostBastaBroadcast('result', {
+        'winnerId': winner,
+        'winnerName': winnerName,
+        'finalScores': accumulated,
+        'mode': 'basta',
+        'reason': 'basta_finished',
+        'serverTimestamp': DateTime.now().millisecondsSinceEpoch,
+      });
+      return;
+    }
 
     if (!isPractice) {
       await _ref.read(matchRepositoryProvider).finishBastaMatch(
@@ -579,6 +1005,23 @@ class BastaController extends StateNotifier<BastaState> {
       finished: true,
       winnerId: winner,
     );
+
+    if (userId != null) {
+      final outcome = winner == null
+          ? MatchOutcome.draw
+          : (winner == userId ? MatchOutcome.win : MatchOutcome.loss);
+      await _ref.read(historyRepositoryProvider).add(
+            MatchRecord(
+              matchId: matchId ?? 'practice',
+              mode: GameMode.basta,
+              outcome: outcome,
+              score: accumulated[userId] ?? 0,
+              wpm: 0,
+              accuracy: 0,
+              playedAt: DateTime.now().millisecondsSinceEpoch,
+            ),
+          );
+    }
   }
 
   /// Puntos de la RONDA actual sobre la foto autoritativa del nodo
@@ -636,6 +1079,15 @@ class BastaController extends StateNotifier<BastaState> {
   /// por respuestas dejaba a esos jugadores (aún sin respuestas en el nodo)
   /// fuera de la espera, y el host podía avanzar sin esperar su "Listo".
   bool _othersReady() {
+    if (_isLan) {
+      final myDeviceId = _ref.read(deviceIdentityProvider).value?.deviceId ??
+          _ref.read(currentUserProvider).value?.id;
+      final room = _ref.read(offlineRoomControllerProvider).room;
+      if (room == null) return true;
+      final others = room.players.map((p) => p.deviceId).where((u) => u != myDeviceId).toSet();
+      if (others.isEmpty) return true;
+      return others.every(state.ready.contains);
+    }
     final match = _match;
     final userId = _ref.read(currentUserProvider).value?.id;
     if (match == null || userId == null) return true;
@@ -644,14 +1096,16 @@ class BastaController extends StateNotifier<BastaState> {
     return others.every(state.ready.contains);
   }
 
-  /// Ganador de la partida: máximo de [accumulated]; con empate se mantiene el
-  /// primero en el orden del mapa (desempate estable, OK para basta).
-  String _pickWinner(Map<String, int> accumulated, {String? fallback}) {
-    if (accumulated.isEmpty) return fallback ?? '';
-    return accumulated.entries.reduce((a, b) {
-      if (b.value != a.value) return b.value > a.value ? b : a;
-      return a; // empate: el primero del orden del mapa.
-    }).key;
+  /// Ganador de la partida: máximo de [accumulated]. Si el primer puesto
+  /// queda empatado tras comparar a todos los jugadores, no hay ganador
+  /// único: devuelve `null` (empate).
+  String? _pickWinner(Map<String, int> accumulated, {String? fallback}) {
+    if (accumulated.isEmpty) return fallback;
+    final rank = rankWithTiebreak<MapEntry<String, int>>(
+      accumulated.entries.toList(),
+      (a, b) => b.value.compareTo(a.value),
+    );
+    return rank.isDraw ? null : rank.ranked.first.key;
   }
 
   /// Observa el nodo de la partida.
@@ -703,13 +1157,22 @@ class BastaController extends StateNotifier<BastaState> {
     }
 
     // El host avanza localmente en setLetterHost; aquí avanza el resto cuando
-    // la letra elegida llega al nodo.
+    // la letra elegida llega al nodo. Fase pasa a `playing` inmediato para
+    // la UI, pero el ticker arranca sincronizado en `roundStartAt`.
     if (localPhase == BastaPhase.letter &&
         nodePhase == 'playing' &&
         match.letter.isNotEmpty) {
-      state = state.copyWith(letter: match.letter);
-      _startTicker();
-      state = state.copyWith(phase: BastaPhase.playing);
+      state = state.copyWith(
+        letter: match.letter,
+        roundStartAt: match.roundStartAt,
+        phase: BastaPhase.playing,
+      );
+      if (match.roundStartAt > 0) {
+        _ticker?.cancel();
+        unawaited(_scheduleTickerAt(match.roundStartAt));
+      } else {
+        _startTicker();
+      }
       return;
     }
 
@@ -760,6 +1223,7 @@ class BastaController extends StateNotifier<BastaState> {
           timeLeft: state.duration,
           currentRound: match.currentRound,
           totalRounds: match.totalRounds,
+          clearScore: true,
         );
       } else {
         state = state.copyWith(
@@ -774,6 +1238,7 @@ class BastaController extends StateNotifier<BastaState> {
           winnerId: null,
           corrected: const <String>{},
           ready: const <String>{},
+          clearScore: true,
         );
       }
       return;
@@ -840,6 +1305,51 @@ class BastaController extends StateNotifier<BastaState> {
     _ticker = Timer.periodic(const Duration(seconds: 1), (_) => _onTick());
   }
 
+  /// Programa solo el ticker para `roundStartAt` (fase ya en `playing`).
+  Future<void> _scheduleTickerAt(int roundStartAt) async {
+    final int wait;
+    if (_isLan) {
+      wait = roundStartAt - DateTime.now().millisecondsSinceEpoch;
+    } else {
+      final serverNow = await _ref.read(matchRepositoryProvider).serverTimeMillis();
+      wait = roundStartAt - serverNow;
+    }
+    if (wait > 0) {
+      await Future<void>.delayed(Duration(milliseconds: wait));
+      if (state.phase != BastaPhase.playing) return;
+    }
+    if (_ticker == null || !_ticker!.isActive) _startTicker();
+  }
+
+  /// Programa el paso a `playing` y el arranque del ticker para el instante
+  /// futuro `roundStartAt` (tiempo de servidor). Ambos dispositivos usan
+  /// `serverTimeMillis()` corregido por el offset, por lo que arrancan en el
+  /// mismo instante absoluto con un pequeño retraso perceptible idéntico.
+  Future<void> _schedulePlayingAt(int roundStartAt) async {
+    if (roundStartAt == 0) {
+      if (state.phase != BastaPhase.playing) {
+        state = state.copyWith(phase: BastaPhase.playing);
+      }
+      _startTicker();
+      return;
+    }
+    final int wait;
+    if (_isLan) {
+      wait = roundStartAt - DateTime.now().millisecondsSinceEpoch;
+    } else {
+      final serverNow = await _ref.read(matchRepositoryProvider).serverTimeMillis();
+      wait = roundStartAt - serverNow;
+    }
+    if (wait > 0) {
+      await Future<void>.delayed(Duration(milliseconds: wait));
+      if (state.phase == BastaPhase.playing) return; // ya arrancó por otro camino
+    }
+    if (state.phase != BastaPhase.playing) {
+      state = state.copyWith(phase: BastaPhase.playing);
+    }
+    _startTicker();
+  }
+
   /// Persiste las respuestas propias no vacías, (opcionalmente) marca el fin
   /// GLOBAL de la ronda y pasa a [correcting]. Compartido por [stop] y la
   /// expiración del timer ([_onTick], `writeGlobalStop: true`) y por la
@@ -847,6 +1357,22 @@ class BastaController extends StateNotifier<BastaState> {
   /// `writeGlobalStop: false`).
   Future<void> _finalizePlay({required bool writeGlobalStop}) async {
     _ticker?.cancel();
+
+    if (_isLan) {
+      final answers = Map<String, String>.from(state.answers);
+      if (state.isHost) {
+        await _ref.read(offlineRoomControllerProvider.notifier).hostRememberBastaAnswers(answers);
+      } else {
+        await _ref.read(offlineRoomControllerProvider.notifier).sendBasta('basta_stop', {'answers': answers, 'phase': 'correcting'});
+      }
+      if (writeGlobalStop && !state.isHost) {
+        // ya enviado arriba
+      } else if (writeGlobalStop && state.isHost) {
+        // host ya difundió via hostRememberBastaAnswers
+      }
+      state = state.copyWith(phase: BastaPhase.correcting, timeLeft: 0);
+      return;
+    }
 
     final matchId = _matchId;
     final userId = _ref.read(currentUserProvider).value?.id;

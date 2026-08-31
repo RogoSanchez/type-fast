@@ -85,9 +85,14 @@ abstract interface class MatchRepository {
   });
 
   /// Fija la letra de la ronda actual de basta (la ruleta la decide) y
-  /// arranca la fase de juego: escribe `letter` y `roundPhase='playing'` en el
-  /// nodo de la partida. La letra llega en mayúscula.
-  Future<void> setBastaLetter(String matchId, String letter);
+  /// arranca la fase de juego: escribe `letter`, `roundPhase='playing'` y
+  /// `roundStartAt` (instante de servidor en que ambos arrancan el timer).
+  /// La letra llega en mayúscula.
+  Future<void> setBastaLetter(
+    String matchId,
+    String letter, {
+    required int roundStartAt,
+  });
 
   /// Publica la semilla de la ruleta de basta (`letterSeed`) junto con el
   /// instante de arranque de la animación en tiempo de SERVIDOR ([startAt],
@@ -109,6 +114,15 @@ abstract interface class MatchRepository {
   /// [serverTimeMillis] sea instantánea en el momento de la ruleta. No-op si
   /// ya está calculado.
   Future<void> prewarmServerTime();
+
+  /// Versión SÍNCRONA de [serverTimeMillis]: hora de servidor corregida con
+  /// el offset ya cacheado por [prewarmServerTime]/[serverTimeMillis]. Para
+  /// UI que necesita leer "la hora común" en cada rebuild (p. ej. una cuenta
+  /// atrás) sin poder esperar un `Future`. Si el offset aún no se cacheó,
+  /// cae al reloj local sin corregir (mismo fallback que [serverTimeMillis]
+  /// antes del primer prewarm) — nunca se usa el reloj local a propósito
+  /// para decidir sincronización entre dispositivos.
+  int correctedNowMillis();
 
   /// Escribe la fase COMPARTIDA de la ronda en el nodo (`roundPhase`):
   /// 'correcting' (quien detiene el reloj, fin GLOBAL de ronda) o 'results'
@@ -171,10 +185,12 @@ abstract interface class MatchRepository {
   /// Cierra la PARTIDA completa de basta (última ronda): escribe
   /// `roundPhase='results'`, `scores` (finales), `status='finished'`,
   /// `winnerId` y `finishedAt`, y elimina la sala asociada si hay [roomId].
+  ///
+  /// [winnerId] es `null` cuando la partida termina en empate.
   Future<void> finishBastaMatch(
     String matchId, {
     String? roomId,
-    required String winnerId,
+    required String? winnerId,
     required Map<String, int> finalScores,
   });
 

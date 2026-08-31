@@ -8,13 +8,10 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/neo_box.dart';
 import '../../../../core/widgets/neo_button.dart';
 import '../../../../core/widgets/neo_hero_text.dart';
-import '../../../duel/application/duel_controller.dart';
-import '../../../history/domain/entities/match_record.dart';
 import '../../../matchmaking/application/matchmaking_controller.dart';
-import '../../../matchmaking/domain/entities/game_mode.dart';
-import '../../../matchmaking/domain/entities/match.dart';
+import '../../../matchmaking/domain/entities/match_outcome.dart';
 import '../../../matchmaking/domain/entities/player_state.dart';
-import '../../application/sprint_controller.dart';
+import '../../application/match_result_controller.dart';
 import '../widgets/result_podium_row.dart';
 import '../widgets/stat_tile.dart';
 
@@ -30,109 +27,30 @@ class ResultScreen extends ConsumerStatefulWidget {
 }
 
 class _ResultScreenState extends ConsumerState<ResultScreen> {
-  bool _saved = false;
-
   @override
   void initState() {
     super.initState();
-    Future.microtask(_saveToHistory);
-  }
-
-  Future<void> _saveToHistory() async {
-    if (_saved) return;
-    _saved = true;
-
-    final match = ref.read(activeMatchProvider).value;
-    final user = ref.read(currentUserProvider).value;
-    if (match == null || user == null) return;
-
-    final mode = match.mode;
-    final isDuel = mode == GameMode.duel;
-    final game = isDuel
-        ? ref.read(duelControllerProvider)
-        : ref.read(sprintControllerProvider);
-
-    final score = isDuel
-        ? (game as DuelState).score
-        : (game as SprintState).currentWordIndex;
-    final wpm = game is DuelState ? game.wpm : (game as SprintState).wpm;
-    final accuracy = game is DuelState
-        ? game.accuracy
-        : (game as SprintState).accuracy;
-
-    final won = _isWinner(match, user.id, isDuel: isDuel);
-
-    await ref
-        .read(historyRepositoryProvider)
-        .add(
-          MatchRecord(
-            matchId: match.matchId,
-            mode: mode,
-            won: won,
-            score: score,
-            wpm: wpm,
-            accuracy: accuracy,
-            playedAt: DateTime.now().millisecondsSinceEpoch,
-          ),
-        );
-  }
-
-  bool _isWinner(Match match, String userId, {required bool isDuel}) {
-    if (match.winnerId != null) return match.winnerId == userId;
-    final ranked = _rankedPlayers(match, isDuel: isDuel);
-    if (ranked.isEmpty) return false;
-    return ranked.first.key == userId;
-  }
-
-  /// Ordena a TODOS los jugadores (podio): mayor `score` primero; en duelo,
-  /// empate por menos `skips` y luego mayor WPM; en sprint por mayor WPM.
-  ///
-  /// Devuelve la lista ordenada para poder renderizar el podio de N jugadores.
-  List<MapEntry<String, PlayerState>> _rankedPlayers(
-    Match match, {
-    required bool isDuel,
-  }) {
-    final ranked = match.players.entries.toList();
-    ranked.sort((a, b) {
-      final aScore = a.value.score;
-      final bScore = b.value.score;
-      if (aScore != bScore) return bScore.compareTo(aScore);
-      if (isDuel) {
-        final aSkips = a.value.skips;
-        final bSkips = b.value.skips;
-        if (aSkips != bSkips) return aSkips.compareTo(bSkips);
-      }
-      return b.value.wpm.compareTo(a.value.wpm);
-    });
-    return ranked;
+    // Guardar en historial y premiar al ganador es responsabilidad del
+    // controller, que además garantiza que ocurra una sola vez por partida.
+    Future.microtask(
+      () => ref.read(matchResultControllerProvider).saveResult(),
+    );
+    Future.microtask(
+      () => ref.read(interstitialAdControllerProvider).showIfDue(),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final match = ref.watch(activeMatchProvider).value;
-    final user = ref.watch(currentUserProvider).value;
-    final mode = match?.mode ?? GameMode.sprint;
-    final isDuel = mode == GameMode.duel;
-    final game = isDuel
-        ? ref.watch(duelControllerProvider)
-        : ref.watch(sprintControllerProvider);
-
-    List<MapEntry<String, PlayerState>> ranked = const [];
-    if (match != null && user != null) {
-      ranked = _rankedPlayers(match, isDuel: isDuel);
-    }
-
-    // El ganador del podio (nombre), para el resumen textual.
-    final winnerName = ranked.isEmpty ? null : ranked.first.value.displayName;
-
-    final won = match == null || user == null
-        ? false
-        : _isWinner(match, user.id, isDuel: isDuel);
-    final myScore = isDuel
-        ? (game as DuelState).score
-        : (game as SprintState).currentWordIndex;
-    final myWpm = (game as dynamic).wpm;
-    final myAccuracy = (game as dynamic).accuracy;
+    // Podio, ganador y métricas ya vienen calculados del provider.
+    final result = ref.watch(matchResultViewProvider)!;
+    final ranked = result.ranked;
+    final winnerName = result.winnerName;
+    final outcome = result.outcome;
+    final myScore = result.myScore;
+    final myWpm = result.myWpm;
+    final myAccuracy = result.myAccuracy;
+    final isDuel = result.isDuel;
 
     final scoreLabel = isDuel
         ? context.l10n.sprintResultHitsLabel
@@ -151,13 +69,13 @@ class _ResultScreenState extends ConsumerState<ResultScreen> {
                   child: Column(
                     children: [
                       const SizedBox(height: 8),
-                      _buildTitle(won),
+                      _buildTitle(outcome),
                       const SizedBox(height: 16),
-                      _buildSummary(winnerName ?? "", won),
+                      _buildSummary(winnerName ?? "", outcome),
                       const SizedBox(height: 28),
                       _buildPodiumCard(
                         ranked: ranked,
-                        myUid: user?.id ?? '',
+                        myUid: result.myUid,
                         scoreLabel: scoreLabel,
                         myScore: '$myScore',
                         myWpm: myWpm.toStringAsFixed(1),
@@ -189,23 +107,37 @@ class _ResultScreenState extends ConsumerState<ResultScreen> {
     );
   }
 
-  Widget _buildTitle(bool won) {
+  Widget _buildTitle(MatchOutcome outcome) {
     final width = MediaQuery.sizeOf(context).width;
+    final title = switch (outcome) {
+      MatchOutcome.win => context.l10n.sprintResultVictoryTitle,
+      MatchOutcome.draw => context.l10n.sprintResultDrawTitle,
+      MatchOutcome.loss => context.l10n.sprintResultDefeatTitle,
+    };
+    final color = switch (outcome) {
+      MatchOutcome.win => AppColors.primary,
+      MatchOutcome.draw => AppColors.onSurfaceVariant,
+      MatchOutcome.loss => AppColors.error,
+    };
     return NeoHeroText(
-      won
-          ? context.l10n.sprintResultVictoryTitle
-          : context.l10n.sprintResultDefeatTitle,
+      title,
       fontSize: width < 380 ? 40 : 52,
-      color: won ? AppColors.primary : AppColors.error,
+      color: color,
       shadow: 6,
     );
   }
 
-  Widget _buildSummary(String winner, bool won) {
-    final hero = won
-        ? context.l10n.sprintResultWonSummary
-        : context.l10n.sprintResultLostSummary;
-    // final tail = won ? '. ESTÁS ON FIRE.' : '. EL RIVAL MANDA.';
+  Widget _buildSummary(String user, MatchOutcome outcome) {
+    final hero = switch (outcome) {
+      MatchOutcome.win => context.l10n.sprintResultWonSummary,
+      MatchOutcome.draw => context.l10n.sprintResultDrawSummary,
+      MatchOutcome.loss => context.l10n.sprintResultLostSummary,
+    };
+    final userColor = switch (outcome) {
+      MatchOutcome.win => AppColors.secondary,
+      MatchOutcome.draw => AppColors.onSurfaceVariant,
+      MatchOutcome.loss => AppColors.error,
+    };
     return NeoBox(
       color: AppColors.surfaceContainer,
       offset: 4,
@@ -222,13 +154,12 @@ class _ResultScreenState extends ConsumerState<ResultScreen> {
           children: [
             TextSpan(text: '$hero '),
             TextSpan(
-              text: winner.toUpperCase(),
+              text: user.toUpperCase(),
               style: TextStyle(
-                color: won ? AppColors.secondary : AppColors.error,
+                color: userColor,
                 fontWeight: FontWeight.w800,
               ),
             ),
-            // TextSpan(text: tail),
           ],
         ),
         textAlign: TextAlign.center,

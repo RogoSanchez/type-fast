@@ -5,6 +5,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/neo_badge.dart';
 import '../../../../core/widgets/neo_box.dart';
 import '../../../matchmaking/domain/entities/game_mode.dart';
+import '../../../matchmaking/domain/entities/match_outcome.dart';
 import '../../domain/entities/match_record.dart';
 
 /// Tarjeta de una partida en el historial.
@@ -17,7 +18,7 @@ class MatchCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final won = record.won;
+    final outcome = record.outcome;
     final badgeColor = _isSprint ? AppColors.primary : AppColors.error;
     final badgeText = _isSprint ? AppColors.onPrimary : AppColors.onError;
     final date = DateTime.fromMillisecondsSinceEpoch(record.playedAt);
@@ -62,9 +63,17 @@ class MatchCard extends StatelessWidget {
                 ),
               ),
               Icon(
-                won ? Icons.emoji_events : Icons.sentiment_dissatisfied,
+                switch (outcome) {
+                  MatchOutcome.win => Icons.emoji_events,
+                  MatchOutcome.draw => Icons.handshake,
+                  MatchOutcome.loss => Icons.sentiment_dissatisfied,
+                },
                 size: 36,
-                color: won ? AppColors.idle : AppColors.onSecondary,
+                color: switch (outcome) {
+                  MatchOutcome.win => AppColors.idle,
+                  MatchOutcome.draw => AppColors.outline,
+                  MatchOutcome.loss => AppColors.onSecondary,
+                },
               ),
             ],
           ),
@@ -86,7 +95,9 @@ class MatchCard extends StatelessWidget {
               _miniStat(
                 context.l10n.matchCardStatAcc,
                 '${(record.accuracy * 100).round()}%',
-                color: won ? AppColors.onSurface : AppColors.error,
+                color: outcome == MatchOutcome.loss
+                    ? AppColors.error
+                    : AppColors.onSurface,
               ),
             ],
           ),

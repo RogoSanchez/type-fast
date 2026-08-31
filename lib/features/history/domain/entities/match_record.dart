@@ -1,6 +1,7 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 import '../../../matchmaking/domain/entities/game_mode.dart';
+import '../../../matchmaking/domain/entities/match_outcome.dart';
 
 part 'match_record.freezed.dart';
 part 'match_record.g.dart';
@@ -11,7 +12,7 @@ abstract class MatchRecord with _$MatchRecord {
   const factory MatchRecord({
     required String matchId,
     required GameMode mode,
-    required bool won,
+    required MatchOutcome outcome,
     required int score,
     required double wpm,
     required double accuracy,
