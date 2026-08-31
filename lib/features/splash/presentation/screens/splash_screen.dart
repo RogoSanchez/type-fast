@@ -1,15 +1,12 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../../core/providers.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/neo_box.dart';
 import '../../../../l10n/l10n.dart';
 import '../../../../core/widgets/neo_hero_text.dart';
-import '../../../auth/domain/entities/user_profile.dart';
+import '../../application/splash_controller.dart';
 
 /// Pantalla de carga principal (splash), con el branding brutalista de
 /// TypeFast: logo en caja rotada + título hero cian con sombra dura.
@@ -24,51 +21,26 @@ class SplashScreen extends ConsumerStatefulWidget {
 }
 
 class _SplashScreenState extends ConsumerState<SplashScreen> {
-  static const _delay = Duration(milliseconds: 1200);
   static const _accent = AppColors.primaryContainer;
-
-  Timer? _timer;
-  bool _delayElapsed = false;
-  bool _navigated = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _timer = Timer(_delay, _onDelayElapsed);
-    ref.listenManual(
-      currentUserProvider,
-      (prev, next) => _onAuthStateResolved(next),
-    );
-  }
-
-  @override
-  void dispose() {
-    _timer?.cancel();
-    super.dispose();
-  }
-
-  void _onDelayElapsed() {
-    if (!mounted) return;
-    setState(() => _delayElapsed = true);
-    _onAuthStateResolved(ref.read(currentUserProvider));
-  }
-
-  void _onAuthStateResolved(AsyncValue<UserProfile?> authState) {
-    if (_navigated || !_delayElapsed || !context.mounted) return;
-    if (authState.isLoading || authState.isRefreshing) return;
-
-    _navigated = true;
-    if (authState.valueOrNull != null) {
-      context.go('/home');
-    } else {
-      context.go('/login');
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
-    final authState = ref.watch(currentUserProvider);
-    final showLoader = _delayElapsed && authState.isLoading;
+    // Toda la política de arranque (delay mínimo, timeout de red y destino)
+    // vive en `SplashController`: aquí solo se navega al destino que emite.
+    ref.listen<SplashDestination>(splashControllerProvider, (_, destination) {
+      if (!context.mounted) return;
+      switch (destination) {
+        case SplashDestination.waiting:
+          break;
+        case SplashDestination.home:
+          context.go('/home');
+        case SplashDestination.login:
+          context.go('/login');
+      }
+    });
+
+    final showLoader =
+        ref.watch(splashControllerProvider) == SplashDestination.waiting;
     final width = MediaQuery.sizeOf(context).width;
 
     return Scaffold(

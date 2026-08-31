@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../../core/providers.dart';
 import '../../../../core/l10n/locale_controller.dart';
+import '../../../../core/widgets/app_error_dialog.dart';
+import '../../../../core/widgets/loading_overlay.dart';
 import '../../../../l10n/l10n.dart';
 import '../../../auth/application/auth_controller.dart';
+import '../../application/profile_controller.dart';
 
 /// Ajustes generales del perfil: nombre visible, sonido y sesión.
 ///
@@ -24,6 +26,7 @@ class SettingsScreen extends ConsumerStatefulWidget {
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   final _nameCtrl = TextEditingController();
   bool _initialized = false;
+  bool _saving = false;
 
   @override
   void dispose() {
@@ -35,47 +38,33 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final name = _nameCtrl.text.trim();
     if (name.isEmpty) return;
 
-    final user = ref.read(currentUserProvider).value;
-    if (user != null && !user.isGuest) {
-      // Cuenta conectada → el nombre es un dato de usuario: a la nube.
-      await ref.read(authControllerProvider.notifier).updateDisplayName(name);
-    } else {
-      // Invitado → sin nube, se guarda localmente.
-      await ref.read(userPrefsRepositoryProvider).setDisplayName(name);
-      ref.invalidate(userPrefsProvider);
+    setState(() => _saving = true);
+    try {
+      await ref.read(profileControllerProvider).saveDisplayName(name);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.l10n.settingsNameUpdated)),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      await showAppErrorDialog(
+        context,
+        title: context.l10n.settingsTitle,
+        message: context.l10n.errorNoConnection,
+      );
+    } finally {
+      if (mounted) setState(() => _saving = false);
     }
-
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(context.l10n.settingsNameUpdated)),
-    );
   }
 
-  Future<void> _setSoundEnabled(bool enabled) async {
-    await ref.read(userPrefsRepositoryProvider).setSoundEnabled(enabled);
-    ref.invalidate(userPrefsProvider);
-  }
-
-  /// Siembra el campo de nombre UNA sola vez, en cuanto ya conocemos tanto el
-  /// perfil de auth como las prefs locales. Se llama desde `build`, que se
-  /// re-ejecuta al resolverse cualquiera de los dos providers. Sin esto, el
-  /// campo quedaba vacío (sobre todo para cuentas conectadas).
-  void _seedName() {
-    if (_initialized) return;
-    final u = ref.read(currentUserProvider).value;
-    final p = ref.read(userPrefsProvider).valueOrNull;
-    if (u == null || p == null) return; // aún no están ambas fuentes listas
-
+  /// Siembra el campo de nombre UNA sola vez, en cuanto el perfil resuelto ya
+  /// incluye al usuario. La precedencia nube/local la decide
+  /// `profileViewProvider`; aquí solo se copia al `TextEditingController`,
+  /// que es estado propio del widget.
+  void _seedName(ProfileView profile) {
+    if (_initialized || !profile.userResolved) return;
     _initialized = true;
-    if (!u.isGuest) {
-      // Conectada → nube primero; fallback a la local si la nube está vacía.
-      _nameCtrl.text =
-          u.displayName.trim().isNotEmpty ? u.displayName : p.displayName;
-    } else {
-      // Invitada → local primero; fallback al nombre anónimo.
-      _nameCtrl.text =
-          p.displayName.trim().isNotEmpty ? p.displayName : u.displayName;
-    }
+    _nameCtrl.text = profile.displayName;
   }
 
   Future<void> _signOut() async {
@@ -116,30 +105,24 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final prefsAsync = ref.watch(userPrefsProvider);
-    // Se observa el stream de auth para que `_seedName` pueda ejecutarse en
-    // cuanto el usuario conectado esté disponible (y el build se re-ejecute).
-    ref.watch(currentUserProvider);
-
-    // Copia el nombre al campo solo la primera vez, para no pisar lo que el
-    // usuario esté escribiendo ante refrescos del provider. La fuente es la
-    // nube para cuentas conectadas y Hive para invitados.
-    //
-    // La siembra se hace AQUÍ en build (no con `ref.listen`, que NO se dispara
-    // con el valor actual sino solo ante cambios posteriores). Como ambos
-    // providers ya están resueltos al entrar, el build es el único punto que se
-    // garantiza ejecutar; `_initialized` evita re-sembrar tras editar.
-    _seedName();
+    final profileAsync = ref.watch(profileViewProvider);
 
     // Idioma efectivamente activo (resuelto por la app: dispositivo o elección).
     final activeCode = Localizations.localeOf(context).languageCode;
 
     return Scaffold(
       appBar: AppBar(title: Text(context.l10n.settingsTitle)),
-      body: prefsAsync.when(
+      body: LoadingOverlay(
+        loading: _saving,
+        child: profileAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text(context.l10n.settingsError(e))),
-        data: (prefs) {
+        data: (profile) {
+          // Copia el nombre al campo solo la primera vez, para no pisar lo que
+          // el usuario esté escribiendo ante refrescos del provider. Se hace
+          // AQUÍ y no con `ref.listen`, que no se dispara con el valor actual
+          // sino solo ante cambios posteriores.
+          _seedName(profile);
           final canSave = _nameCtrl.text.trim().isNotEmpty;
           return ListView(
             padding: const EdgeInsets.all(24),
@@ -178,8 +161,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 shape: RoundedRectangleBorder(
                 ),
                 child: SwitchListTile(
-                  value: prefs.soundEnabled,
-                  onChanged: _setSoundEnabled,
+                  value: profile.soundEnabled,
+                  onChanged: (enabled) =>
+                      ref.read(profileControllerProvider).setSoundEnabled(enabled),
                   secondary: const Icon(Icons.volume_up_outlined),
                   title: Text(context.l10n.settingsSoundEffects),
                   subtitle: Text(
@@ -252,6 +236,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ],
           );
         },
+      ),
       ),
     );
   }

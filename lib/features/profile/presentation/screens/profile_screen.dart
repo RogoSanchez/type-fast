@@ -1,13 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-
-import '../../../../core/providers.dart';
+import 'package:type_fast/features/profile/application/profile_controller.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/avatar_icon.dart';
 import '../../../../core/widgets/neo_box.dart';
 import '../../../../l10n/l10n.dart';
-import '../../../auth/domain/entities/user_profile.dart';
 import '../widgets/profile_card.dart';
 
 /// Tab de perfil: avatar actual + nombre y acceso a los 3 submenús
@@ -18,12 +16,11 @@ class ProfileScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final prefsAsync = ref.watch(userPrefsProvider);
-    final user = ref.watch(currentUserProvider).value;
+    final profileAsync = ref.watch(profileViewProvider);
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      body: prefsAsync.when(
+      body: profileAsync.when(
         loading: () => const Center(
           child: CircularProgressIndicator(color: AppColors.primaryContainer),
         ),
@@ -35,25 +32,50 @@ class ProfileScreen extends ConsumerWidget {
               color: AppColors.error,
             ),
           ),
-        ),
-        data: (prefs) {
-          final isConnected = user != null && !user.isGuest;
-          final displayName = isConnected
-              ? (user.displayName.trim().isNotEmpty
-                    ? user.displayName
-                    : prefs.displayName)
-              : _resolveLocalName(context, prefs.displayName, user);
-          final avatarId = isConnected ? user.avatarId : prefs.avatarId;
+        ),  
+        data: (profile) {
+          // El único fallback que queda aquí es el localizado: el resto de la
+          // precedencia nube/local ya la resolvió `profileViewProvider`.
+          final displayName = profile.displayName.trim().isNotEmpty
+              ? profile.displayName
+              : context.l10n.profileDefaultName;
+          final avatarId = profile.avatarId;
+          final coins = profile.coins;
 
           return SafeArea(
             child: ListView(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
               children: [
                 const SizedBox(height: 16),
                 // Cabecera: avatar en caja brutalista + nombre.
                 Center(
                   child: Column(
                     children: [
+                      NeoBox(
+                  color: const Color.fromARGB(255, 27, 26, 25),
+                  offset: 6,
+                  padding: const EdgeInsets.all(24),
+                  width: double.infinity,
+                  child: Column(
+                    children: [
+
+                      Text(
+                        context.l10n.profileTitle,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.onSurface,
+                        ),
+                      ),
+                      
+                  
+                    ],
+                  ),
+                  
+                ),
+                      const SizedBox(height: 16),
+
                       Transform.rotate(
                         angle: -0.03,
                         child: NeoBox(
@@ -65,6 +87,10 @@ class ProfileScreen extends ConsumerWidget {
                           child: AvatarIcon(avatarId: avatarId, size: 56),
                         ),
                       ),
+                      const SizedBox(height: 12),
+                      _CoinsBadge(coins: coins),
+                      // const SizedBox(height: 12),
+                      // const WatchAdCoinsButton(),
                       const SizedBox(height: 16),
                       Text(
                         displayName,
@@ -78,9 +104,9 @@ class ProfileScreen extends ConsumerWidget {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        user == null || user.isGuest
-                            ? context.l10n.profileGuestAccount
-                            : context.l10n.profileConnectedAccount,
+                        profile.isConnected
+                            ? context.l10n.profileConnectedAccount
+                            : context.l10n.profileGuestAccount,
                         style: const TextStyle(
                           fontFamily: 'JetBrains Mono',
                           fontSize: 12,
@@ -134,17 +160,43 @@ class ProfileScreen extends ConsumerWidget {
     );
   }
 
-  /// Nombre para invitados (sin nube): prioriza el local de Hive; si está
-  /// vacío usa el de la cuenta anónima; último recurso: 'Jugador'.
-  String _resolveLocalName(
-    BuildContext context,
-    String prefsName,
-    UserProfile? user,
-  ) {
-    if (prefsName.trim().isNotEmpty) return prefsName;
-    if (user != null && user.displayName.trim().isNotEmpty) {
-      return user.displayName;
-    }
-    return context.l10n.profileDefaultName;
+}
+
+/// Badge con el saldo de monedas del usuario, debajo del avatar.
+class _CoinsBadge extends StatelessWidget {
+  const _CoinsBadge({required this.coins});
+
+  final int coins;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.tertiary, width: 1.5),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(
+            Icons.monetization_on,
+            size: 18,
+            color: AppColors.tertiary,
+          ),
+          const SizedBox(width: 6),
+          Text(
+            '$coins',
+            style: const TextStyle(
+              fontFamily: 'JetBrains Mono',
+              fontSize: 14,
+              fontWeight: FontWeight.w800,
+              color: AppColors.onSurface,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
