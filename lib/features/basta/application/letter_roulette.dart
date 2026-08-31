@@ -32,7 +32,7 @@ const Duration kRoundStartDelay = Duration(seconds: 3);
 
 /// Duración de la animación del giro de la ruleta (idéntica en todos los
 /// dispositivos, igual que la rotación final).
-const Duration kRouletteSpinDuration = Duration(milliseconds: 2500);
+const Duration kRouletteSpinDuration = Duration(milliseconds: 3000);
 
 /// Índice de la letra que aterriza bajo la flecha para una [seed] de tirada.
 ///
