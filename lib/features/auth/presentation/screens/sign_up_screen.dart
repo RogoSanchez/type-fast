@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:type_fast/features/auth/presentation/widgets/login_form_pieces.dart';
 import 'package:type_fast/l10n/l10n.dart';
 
 import '../../../../core/providers.dart';
 import '../../../../core/widgets/app_error_dialog.dart';
 import '../../../auth/domain/entities/user_profile.dart';
 import '../../application/auth_controller.dart';
+import '../../application/auth_form_controllers.dart';
+import '../../domain/inputs/auth_inputs.dart';
 
 /// Pantalla de creación de cuenta: nombre de usuario, correo y contraseña
 /// (repetida para confirmarla).
@@ -30,7 +33,6 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
 
   /// `true` si el usuario ya escribió en el campo de confirmación y las
   /// contraseñas no coinciden; se muestra como error bajo el campo.
-  bool _confirmMismatch = false;
 
   @override
   void initState() {
@@ -59,66 +61,49 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
     super.dispose();
   }
 
-  /// Revalida la coincidencia de contraseñas en cada pulsación.
-  void _onConfirmChanged(String _) {
-    final mismatch =
-        _confirmCtrl.text.isNotEmpty && _confirmCtrl.text != _passCtrl.text;
-    if (mismatch != _confirmMismatch) {
-      setState(() => _confirmMismatch = mismatch);
-    }
-  }
+  /// Revalida la coincidencia de contraseñas en cada pulsación. La regla vive
+  /// en `ConfirmPassword`; aquí solo se notifica el cambio.
+  void _onConfirmChanged(String value) => ref
+      .read(signUpFormControllerProvider.notifier)
+      .onConfirmPasswordChanged(value);
 
+  /// Valida y registra en `SignUpFormController`. Aquí solo se traduce el
+  /// código de error devuelto a su diálogo localizado.
   Future<void> _submit() async {
-    final name = _nameCtrl.text.trim();
-    final email = _emailCtrl.text.trim();
-    final password = _passCtrl.text;
-    final confirm = _confirmCtrl.text;
+    final error = await ref.read(signUpFormControllerProvider.notifier).signUp(
+          displayName: _nameCtrl.text,
+          email: _emailCtrl.text,
+          password: _passCtrl.text,
+          confirmPassword: _confirmCtrl.text,
+        );
 
-    if (name.isEmpty) {
-      await showAppErrorDialog(
-        context,
-        message: context.l10n.authSignUpMissingNameMessage,
-        title: context.l10n.authSignUpMissingDataTitle,
-      );
-      return;
-    }
-    if (email.isEmpty) {
-      await showAppErrorDialog(
-        context,
-        message: context.l10n.authSignUpMissingEmailMessage,
-        title: context.l10n.authSignUpMissingDataTitle,
-      );
-      return;
-    }
-    if (password.length < 6) {
-      await showAppErrorDialog(
-        context,
-        message: context.l10n.authSignUpWeakPasswordMessage,
-        title: context.l10n.authSignUpWeakPasswordTitle,
-      );
-      return;
-    }
-    if (confirm.isEmpty) {
-      await showAppErrorDialog(
-        context,
-        message: context.l10n.authSignUpEmptyConfirmMessage,
-        title: context.l10n.authSignUpMissingDataTitle,
-      );
-      return;
-    }
-    if (password != confirm) {
-      setState(() => _confirmMismatch = true);
-      await showAppErrorDialog(
-        context,
-        message: context.l10n.authSignUpMismatchMessage,
-        title: context.l10n.authSignUpMismatchTitle,
-      );
-      return;
-    }
+    if (error == null || !mounted) return;
 
-    await ref
-        .read(authControllerProvider.notifier)
-        .signUpWithEmail(email, password, name);
+    final l10n = context.l10n;
+    final (String title, String message) = switch (error) {
+      SignUpFormError.emptyName => (
+          l10n.authSignUpMissingDataTitle,
+          l10n.authSignUpMissingNameMessage,
+        ),
+      SignUpFormError.emptyEmail || SignUpFormError.invalidEmail => (
+          l10n.authSignUpMissingDataTitle,
+          l10n.authSignUpMissingEmailMessage,
+        ),
+      SignUpFormError.weakPassword => (
+          l10n.authSignUpWeakPasswordTitle,
+          l10n.authSignUpWeakPasswordMessage,
+        ),
+      SignUpFormError.emptyConfirm => (
+          l10n.authSignUpMissingDataTitle,
+          l10n.authSignUpEmptyConfirmMessage,
+        ),
+      SignUpFormError.mismatch => (
+          l10n.authSignUpMismatchTitle,
+          l10n.authSignUpMismatchMessage,
+        ),
+    };
+
+    await showAppErrorDialog(context, message: message, title: title);
   }
 
   void _showAuthError(String code) {
@@ -216,6 +201,9 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
                             setState(() => _obscure = !_obscure),
                       ),
                     ),
+                    onChanged: (value) => ref
+                        .read(signUpFormControllerProvider.notifier)
+                        .onPasswordChanged(value),
                     onSubmitted: (_) {
                       if (!loading) _submit();
                     },
@@ -233,7 +221,11 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
                     decoration: InputDecoration(
                       hintText: context.l10n.authSignUpConfirmHint,
                       prefixIcon: const Icon(Icons.lock_reset_outlined),
-                      errorText: _confirmMismatch
+                      errorText: ref
+                                  .watch(signUpFormControllerProvider)
+                                  .confirmPassword
+                                  .displayError ==
+                              ConfirmPasswordError.mismatch
                           ? context.l10n.authSignUpMismatchInlineError
                           : null,
                       errorStyle: const TextStyle(color: Color(0xFFFF5E5B)),
@@ -267,6 +259,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
                           },
                     child: Text(context.l10n.authSignUpLoginLink),
                   ),
+                  const LoginTermsFooter()
                 ],
               ),
             ),
