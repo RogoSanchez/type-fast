@@ -260,6 +260,18 @@ abstract class AppLocalizations {
   /// **'Terms and Conditions'**
   String get authLoginTermsLinkLabel;
 
+  /// No description provided for @authLoginTermsAndLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'and'**
+  String get authLoginTermsAndLabel;
+
+  /// No description provided for @authLoginPrivacyLinkLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy Policy'**
+  String get authLoginPrivacyLinkLabel;
+
   /// No description provided for @authForgotPasswordTitle.
   ///
   /// In en, this message translates to:

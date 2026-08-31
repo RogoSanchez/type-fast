@@ -128,20 +128,47 @@ class LoginTermsFooter extends StatelessWidget {
             color: AppColors.onSurfaceVariant,
           ),
         ),
-        InkWell(
+        _LegalLink(
+          label: context.l10n.authLoginTermsLinkLabel,
           onTap: () => context.push('/terms'),
-          child: Text(
-            context.l10n.authLoginTermsLinkLabel,
-            style: const TextStyle(
-              fontFamily: 'JetBrains Mono',
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
-              color: AppColors.primaryContainer,
-              decoration: TextDecoration.underline,
-            ),
+        ),
+        Text(
+          context.l10n.authLoginTermsAndLabel,
+          style: const TextStyle(
+            fontFamily: 'JetBrains Mono',
+            fontSize: 11,
+            color: AppColors.onSurfaceVariant,
           ),
         ),
+        _LegalLink(
+          label: context.l10n.authLoginPrivacyLinkLabel,
+          onTap: () => context.push('/privacy'),
+        ),
       ],
+    );
+  }
+}
+
+class _LegalLink extends StatelessWidget {
+  const _LegalLink({required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      child: Text(
+        label,
+        style: const TextStyle(
+          fontFamily: 'JetBrains Mono',
+          fontSize: 11,
+          fontWeight: FontWeight.w700,
+          color: AppColors.primaryContainer,
+          decoration: TextDecoration.underline,
+        ),
+      ),
     );
   }
 }

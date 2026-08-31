@@ -1,10 +1,12 @@
 import 'package:go_router/go_router.dart';
 import 'package:type_fast/features/history/presentation/screens/history_screen.dart';
+import 'package:type_fast/l10n/l10n.dart';
 
 import 'app_shell.dart';
+import 'core/legal/legal_links.dart';
 import 'features/auth/presentation/screens/login_screen.dart';
+import 'features/auth/presentation/screens/legal_webview_screen.dart';
 import 'features/auth/presentation/screens/sign_up_screen.dart';
-import 'features/auth/presentation/screens/terms_webview_screen.dart';
 import 'features/basta/presentation/screens/basta_screen.dart';
 import 'features/duel/presentation/screens/duel_screen.dart';
 import 'features/feedback/presentation/screens/feedback_screen.dart';
@@ -53,7 +55,20 @@ final appRouter = GoRouter(
     GoRoute(path: '/splash', builder: (context, state) => const SplashScreen()),
     GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
     GoRoute(path: '/signup', builder: (context, state) => const SignUpScreen()),
-    GoRoute(path: '/terms', builder: (context, state) => const TermsWebViewScreen()),
+    GoRoute(
+      path: '/terms',
+      builder: (context, state) => LegalWebViewScreen(
+        url: LegalLinks.kTermsUrl,
+        title: context.l10n.authLoginTermsLinkLabel,
+      ),
+    ),
+    GoRoute(
+      path: '/privacy',
+      builder: (context, state) => LegalWebViewScreen(
+        url: LegalLinks.kPrivacyUrl,
+        title: context.l10n.authLoginPrivacyLinkLabel,
+      ),
+    ),
     // ─────────────────────────────────────────────────────────────────────
     // Modo offline (LAN local, sin backend).
     // ─────────────────────────────────────────────────────────────────────

@@ -6,4 +6,6 @@ class LegalLinks {
   const LegalLinks._();
 
   static const String kTermsUrl = 'https://type-fast-rogo.web.app/terms.html';
+  static const String kPrivacyUrl =
+      'https://type-fast-rogo.web.app/privacy.html';
 }

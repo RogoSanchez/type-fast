@@ -91,6 +91,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get authLoginTermsLinkLabel => 'Terms and Conditions';
 
   @override
+  String get authLoginTermsAndLabel => 'and';
+
+  @override
+  String get authLoginPrivacyLinkLabel => 'Privacy Policy';
+
+  @override
   String get authForgotPasswordTitle => 'Reset password';
 
   @override

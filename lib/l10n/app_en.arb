@@ -32,6 +32,8 @@
   "authLoginForgotPasswordLink": "Forgot your password?",
   "authLoginTermsPrefix": "By continuing you accept the",
   "authLoginTermsLinkLabel": "Terms and Conditions",
+  "authLoginTermsAndLabel": "and",
+  "authLoginPrivacyLinkLabel": "Privacy Policy",
   "authForgotPasswordTitle": "Reset password",
   "authForgotPasswordSubtitle": "Type your email and we'll send you a link to reset your password.",
   "authForgotPasswordEmailHint": "player@domain.com",

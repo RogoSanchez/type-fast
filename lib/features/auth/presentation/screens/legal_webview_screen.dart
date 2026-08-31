@@ -1,19 +1,21 @@
 import 'package:flutter/material.dart';
-import 'package:type_fast/l10n/l10n.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
-import '../../../../core/legal/legal_links.dart';
+/// Muestra una página legal (Términos y Condiciones, Política de Privacidad
+/// — ambas alojadas en Firebase Hosting, ver [LegalLinks]) en un navegador
+/// embebido, sin salir de la app. Genérica para no duplicar el mismo
+/// `WebViewController`/AppBar por cada página legal.
+class LegalWebViewScreen extends StatefulWidget {
+  const LegalWebViewScreen({super.key, required this.url, required this.title});
 
-/// Muestra los Términos y Condiciones ([LegalLinks.kTermsUrl], alojados en
-/// Firebase Hosting) en un navegador embebido, sin salir de la app.
-class TermsWebViewScreen extends StatefulWidget {
-  const TermsWebViewScreen({super.key});
+  final String url;
+  final String title;
 
   @override
-  State<TermsWebViewScreen> createState() => _TermsWebViewScreenState();
+  State<LegalWebViewScreen> createState() => _LegalWebViewScreenState();
 }
 
-class _TermsWebViewScreenState extends State<TermsWebViewScreen> {
+class _LegalWebViewScreenState extends State<LegalWebViewScreen> {
   late final WebViewController _controller;
   bool _loading = true;
 
@@ -28,13 +30,13 @@ class _TermsWebViewScreenState extends State<TermsWebViewScreen> {
           onPageFinished: (_) => setState(() => _loading = false),
         ),
       )
-      ..loadRequest(Uri.parse(LegalLinks.kTermsUrl));
+      ..loadRequest(Uri.parse(widget.url));
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(context.l10n.authLoginTermsLinkLabel)),
+      appBar: AppBar(title: Text(widget.title)),
       body: Stack(
         children: [
           WebViewWidget(controller: _controller),
