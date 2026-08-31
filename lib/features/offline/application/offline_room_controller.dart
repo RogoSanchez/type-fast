@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers.dart';
+import '../../../core/utils/ranking.dart';
 import '../../../core/utils/translation_dictionary.dart';
 import '../../matchmaking/application/room_config.dart';
 import '../../matchmaking/domain/entities/translation_round.dart';
@@ -574,9 +575,11 @@ class OfflineRoomController extends StateNotifier<OfflineRoomState> {
       _broadcastState();
       return;
     }
-    // Todos terminaron → calcular podio
-    final sorted = _playerSnapshots.entries.toList()
-      ..sort((a, b) {
+    // Todos terminaron → calcular podio. Si el primer puesto queda empatado
+    // tras score → WPM → errores, no hay ganador único (empate).
+    final rank = rankWithTiebreak<MapEntry<String, Map<String, dynamic>>>(
+      _playerSnapshots.entries.toList(),
+      (a, b) {
         final sa = (a.value['score'] as num?)?.toInt() ?? 0;
         final sb = (b.value['score'] as num?)?.toInt() ?? 0;
         if (sb != sa) return sb.compareTo(sa);
@@ -586,8 +589,18 @@ class OfflineRoomController extends StateNotifier<OfflineRoomState> {
         final ea = (a.value['errors'] as num?)?.toInt() ?? 999;
         final eb = (b.value['errors'] as num?)?.toInt() ?? 999;
         return ea.compareTo(eb);
-      });
-    final winnerId = sorted.isEmpty ? null : sorted.first.key;
+      },
+    );
+    final sorted = rank.ranked;
+    final winnerId = sorted.isEmpty || rank.isDraw ? null : sorted.first.key;
+    final winnerIds = sorted.isEmpty
+        ? const <String>[]
+        : rank.isDraw
+            ? sorted
+                .where((e) => e.value['score'] == sorted.first.value['score'])
+                .map((e) => e.key)
+                .toList()
+            : [sorted.first.key];
     String? winnerName;
     if (winnerId != null) {
       try {
@@ -605,6 +618,7 @@ class OfflineRoomController extends StateNotifier<OfflineRoomState> {
     final result = {
       'matchId': matchId,
       'winnerId': winnerId,
+      'winnerIds': winnerIds,
       'winnerName': winnerName,
       'reason': 'all_finished',
       'finalScores': finalScores,

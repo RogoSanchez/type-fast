@@ -9,10 +9,10 @@ void main() {
         'a': <Object?, Object?>{'finished': true, 'score': 7},
         'b': <Object?, Object?>{'finished': true, 'score': 9},
       };
-      expect(
-        FirebaseMatchRepository.computeWinner(players, GameMode.duel),
-        'b',
-      );
+      final result =
+          FirebaseMatchRepository.computeWinner(players, GameMode.duel);
+      expect(result.resolved, isTrue);
+      expect(result.winnerId, 'b');
     });
 
     test('duel: desempata por WPM con score igual', () {
@@ -21,7 +21,8 @@ void main() {
         'b': <Object?, Object?>{'finished': true, 'score': 7, 'wpm': 72},
       };
       expect(
-        FirebaseMatchRepository.computeWinner(players, GameMode.duel),
+        FirebaseMatchRepository.computeWinner(players, GameMode.duel)
+            .winnerId,
         'b',
       );
     });
@@ -32,7 +33,8 @@ void main() {
         'b': <Object?, Object?>{'finished': true, 'score': 7, 'skips': 1},
       };
       expect(
-        FirebaseMatchRepository.computeWinner(players, GameMode.duel),
+        FirebaseMatchRepository.computeWinner(players, GameMode.duel)
+            .winnerId,
         'b',
       );
     });
@@ -53,9 +55,31 @@ void main() {
         },
       };
       expect(
-        FirebaseMatchRepository.computeWinner(players, GameMode.duel),
+        FirebaseMatchRepository.computeWinner(players, GameMode.duel)
+            .winnerId,
         'b',
       );
+    });
+
+    test('duel: score, skips y WPM iguales → empate (winnerId null)', () {
+      final players = <Object?, Object?>{
+        'a': <Object?, Object?>{
+          'finished': true,
+          'score': 7,
+          'skips': 2,
+          'wpm': 60,
+        },
+        'b': <Object?, Object?>{
+          'finished': true,
+          'score': 7,
+          'skips': 2,
+          'wpm': 60,
+        },
+      };
+      final result =
+          FirebaseMatchRepository.computeWinner(players, GameMode.duel);
+      expect(result.resolved, isTrue);
+      expect(result.winnerId, isNull);
     });
 
     test('duel: el score manda sobre los cambios', () {
@@ -65,7 +89,8 @@ void main() {
         'b': <Object?, Object?>{'finished': true, 'score': 9, 'skips': 6},
       };
       expect(
-        FirebaseMatchRepository.computeWinner(players, GameMode.duel),
+        FirebaseMatchRepository.computeWinner(players, GameMode.duel)
+            .winnerId,
         'b',
       );
     });
@@ -80,7 +105,7 @@ void main() {
         FirebaseMatchRepository.computeWinner(
           players,
           GameMode.duel,
-        ),
+        ).winnerId,
         // Mayor score (b). Aunque 'c' cambió menos, el score manda.
         'b',
       );
@@ -93,7 +118,8 @@ void main() {
         'c': <Object?, Object?>{'finished': true, 'score': 8, 'skips': 5},
       };
       expect(
-        FirebaseMatchRepository.computeWinner(players, GameMode.duel),
+        FirebaseMatchRepository.computeWinner(players, GameMode.duel)
+            .winnerId,
         'b',
       );
     });
@@ -105,8 +131,9 @@ void main() {
         'c': <Object?, Object?>{'finished': true, 'score': 9},
       };
       expect(
-        FirebaseMatchRepository.computeWinner(players, GameMode.duel),
-        isNull,
+        FirebaseMatchRepository.computeWinner(players, GameMode.duel)
+            .resolved,
+        isFalse,
       );
     });
 
@@ -116,8 +143,9 @@ void main() {
         'b': <Object?, Object?>{'finished': false},
       };
       expect(
-        FirebaseMatchRepository.computeWinner(players, GameMode.duel),
-        isNull,
+        FirebaseMatchRepository.computeWinner(players, GameMode.duel)
+            .resolved,
+        isFalse,
       );
     });
 
@@ -127,7 +155,8 @@ void main() {
         'b': <Object?, Object?>{'finished': true, 'score': 30},
       };
       expect(
-        FirebaseMatchRepository.computeWinner(players, GameMode.sprint),
+        FirebaseMatchRepository.computeWinner(players, GameMode.sprint)
+            .winnerId,
         'b',
       );
     });
@@ -138,9 +167,21 @@ void main() {
         'b': <Object?, Object?>{'finished': true, 'score': 20, 'wpm': 70},
       };
       expect(
-        FirebaseMatchRepository.computeWinner(players, GameMode.sprint),
+        FirebaseMatchRepository.computeWinner(players, GameMode.sprint)
+            .winnerId,
         'b',
       );
+    });
+
+    test('sprint: score y WPM iguales → empate (winnerId null)', () {
+      final players = <Object?, Object?>{
+        'a': <Object?, Object?>{'finished': true, 'score': 20, 'wpm': 60},
+        'b': <Object?, Object?>{'finished': true, 'score': 20, 'wpm': 60},
+      };
+      final result =
+          FirebaseMatchRepository.computeWinner(players, GameMode.sprint);
+      expect(result.resolved, isTrue);
+      expect(result.winnerId, isNull);
     });
 
     test('sprint: no resuelve hasta que ambos terminan', () {
@@ -149,8 +190,9 @@ void main() {
         'b': <Object?, Object?>{'finished': false},
       };
       expect(
-        FirebaseMatchRepository.computeWinner(players, GameMode.sprint),
-        isNull,
+        FirebaseMatchRepository.computeWinner(players, GameMode.sprint)
+            .resolved,
+        isFalse,
       );
     });
 
@@ -167,7 +209,7 @@ void main() {
           players,
           GameMode.sprint,
           allowUnfinished: true,
-        ),
+        ).winnerId,
         'c',
       );
     });
@@ -183,8 +225,8 @@ void main() {
         FirebaseMatchRepository.computeWinner(
           players,
           GameMode.sprint,
-        ),
-        isNull,
+        ).resolved,
+        isFalse,
       );
     });
 
@@ -199,7 +241,7 @@ void main() {
           players,
           GameMode.duel,
           allowUnfinished: true,
-        ),
+        ).winnerId,
         'c',
       );
     });

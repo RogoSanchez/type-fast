@@ -979,8 +979,23 @@ class BastaController extends StateNotifier<BastaState> {
                   .map((p) => p.displayName)
                   .firstOrNull ??
               winner;
+      // En empate (`winner == null`), todos los que comparten el puntaje
+      // máximo son "ganadores" a efectos de mostrarlos y premiarlos.
+      final winnerIds = winner != null
+          ? [winner]
+          : accumulated.isEmpty
+              ? const <String>[]
+              : (() {
+                  final maxScore =
+                      accumulated.values.reduce((a, b) => a > b ? a : b);
+                  return accumulated.entries
+                      .where((e) => e.value == maxScore)
+                      .map((e) => e.key)
+                      .toList();
+                })();
       await ctrl.hostBastaBroadcast('result', {
         'winnerId': winner,
+        'winnerIds': winnerIds,
         'winnerName': winnerName,
         'finalScores': accumulated,
         'mode': 'basta',

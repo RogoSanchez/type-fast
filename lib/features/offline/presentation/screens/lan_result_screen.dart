@@ -65,7 +65,12 @@ class _LanResultScreenState extends ConsumerState<LanResultScreen> {
     // El mensaje crudo del host ya viene decodificado y ordenado.
     final view = ref.watch(lanResultViewProvider)!;
     final isBasta = view.isBasta;
-    final winnerName = view.winnerName;
+    final winnerName = view.isDraw
+        ? view.entries
+            .where((e) => e.isWinner)
+            .map((e) => e.displayName)
+            .join(' / ')
+        : view.winnerName;
 
     // Colores de podio: 1º con el acento hero de la app, 2º/3º un escalón
     // más apagado, el resto en superficie neutra.
@@ -97,7 +102,11 @@ class _LanResultScreenState extends ConsumerState<LanResultScreen> {
                 borderWidth: 4,
                 padding: const EdgeInsets.all(20),
                 child: Column(children: [
-                  const Icon(Icons.emoji_events, size: 48, color: Colors.white),
+                  Icon(
+                    view.isDraw ? Icons.handshake : Icons.emoji_events,
+                    size: 48,
+                    color: Colors.white,
+                  ),
                   const SizedBox(height: 10),
                   NeoBadge(
                     label: winnerName,

@@ -30,6 +30,8 @@ Room _room({
   int maxPlayers = 2,
   int timerSeconds = 60,
   RoomVisibility visibility = RoomVisibility.public,
+  String status = 'lobby',
+  int? hostDisconnectedAt,
   List<RoomPlayer>? players,
 }) {
   final members = players ??
@@ -37,18 +39,51 @@ Room _room({
         _player(hostId, isHost: true, ready: true),
         _player('u2', isHost: false, ready: false),
       ];
-  return Room(
-    id: id,
-    hostId: hostId,
-    hostName: 'Ana',
-    mode: mode,
-    code: code,
-    visibility: visibility,
-    maxPlayers: maxPlayers,
-    timerSeconds: timerSeconds,
-    createdAt: 1,
-    players: {for (final p in members) p.uid: p},
-  );
+  final playersById = {for (final p in members) p.uid: p};
+  return switch (mode) {
+    GameMode.sprint => Room.sprint(
+        id: id,
+        hostId: hostId,
+        hostName: 'Ana',
+        mode: mode,
+        code: code,
+        visibility: visibility,
+        maxPlayers: maxPlayers,
+        timerSeconds: timerSeconds,
+        status: status,
+        hostDisconnectedAt: hostDisconnectedAt,
+        createdAt: 1,
+        players: playersById,
+      ),
+    GameMode.duel => Room.duel(
+        id: id,
+        hostId: hostId,
+        hostName: 'Ana',
+        mode: mode,
+        code: code,
+        visibility: visibility,
+        maxPlayers: maxPlayers,
+        timerSeconds: timerSeconds,
+        status: status,
+        hostDisconnectedAt: hostDisconnectedAt,
+        createdAt: 1,
+        players: playersById,
+      ),
+    GameMode.basta => Room.basta(
+        id: id,
+        hostId: hostId,
+        hostName: 'Ana',
+        mode: mode,
+        code: code,
+        visibility: visibility,
+        maxPlayers: maxPlayers,
+        timerSeconds: timerSeconds,
+        status: status,
+        hostDisconnectedAt: hostDisconnectedAt,
+        createdAt: 1,
+        players: playersById,
+      ),
+  };
 }
 
 void main() {
@@ -696,6 +731,328 @@ void main() {
         expect(state.status, RoomStatus.idle);
         expect(state.room, isNull);
         expect(fake.leaveRoomCalls.single, (roomId: 'room-1', uid: 'u1'));
+
+        container.dispose();
+      });
+    });
+  });
+
+  group('RoomController.recuperación del host (Camino A)', () {
+    test('room: el host dispara recoverHostRoom al detectar su sala en paused', () {
+      fakeAsync((async) {
+        final now = DateTime.now().millisecondsSinceEpoch;
+        final fake = FakeRoomRepository()
+          ..roomToCreate = _room(
+            status: 'paused',
+            hostDisconnectedAt: now - 5000, // desconexión reciente (< 30s)
+          );
+        final container = makeRoomContainer(fake);
+        container.read(currentUserProvider);
+        async.flushMicrotasks();
+
+        final ctrl = container.read(roomControllerProvider.notifier);
+        ctrl.createRoom(GameMode.sprint);
+        async.flushMicrotasks();
+
+        // La UI replica la sala 'paused' al RoomState y el controlador pide la
+        // recuperación al repositorio.
+        expect(fake.recoverHostRoomCalls, ['room-1']);
+        // El fake (como el repo real) restaura la sala a lobby.
+        expect(fake.currentRoom?.status, 'lobby');
+        expect(fake.currentRoom?.hostDisconnectedAt, isNull);
+
+        container.dispose();
+      });
+    });
+
+    test('room: un invitado NO dispara recoverHostRoom (solo el host puede', () {
+      fakeAsync((async) {
+        final now = DateTime.now().millisecondsSinceEpoch;
+        final fake = FakeRoomRepository()
+          ..currentRoom = _room(
+            hostId: 'host1',
+            status: 'paused',
+            hostDisconnectedAt: now - 5000,
+          );
+        final container = makeRoomContainer(fake);
+        container.read(currentUserProvider);
+        async.flushMicrotasks();
+
+        final ctrl = container.read(roomControllerProvider.notifier);
+        ctrl.joinByCode('ABCD');
+        async.flushMicrotasks();
+
+        expect(fake.recoverHostRoomCalls, isEmpty);
+        // La sala sigue en pausa para el invitado (la gestiona la UI con el
+        // countdown de reconexión).
+        expect(fake.currentRoom?.status, 'paused');
+
+        container.dispose();
+      });
+    });
+  });
+
+  group('RoomController.persistencia del roomId del host (Camino A)', () {
+    test('room: crear sala guarda el roomId del host en prefs', () {
+      fakeAsync((async) {
+        final fake = FakeRoomRepository();
+        final prefs = FakeUserPrefsRepository();
+        final container = makeRoomContainer(fake, prefs: prefs);
+        container.read(currentUserProvider);
+        async.flushMicrotasks();
+
+        final ctrl = container.read(roomControllerProvider.notifier);
+        ctrl.createRoom(GameMode.sprint);
+        async.flushMicrotasks();
+
+        expect(prefs.lastHostedRoomId, 'room-1');
+        expect(prefs.setLastHostedRoomCalls, ['room-1']);
+
+        container.dispose();
+      });
+    });
+
+    test('room: leaveRoom limpia el roomId guardado del host', () {
+      fakeAsync((async) {
+        final fake = FakeRoomRepository();
+        final prefs = FakeUserPrefsRepository();
+        final container = makeRoomContainer(fake, prefs: prefs);
+        container.read(currentUserProvider);
+        async.flushMicrotasks();
+
+        final ctrl = container.read(roomControllerProvider.notifier);
+        ctrl.createRoom(GameMode.sprint);
+        async.flushMicrotasks();
+        expect(prefs.lastHostedRoomId, 'room-1');
+
+        ctrl.leaveRoom();
+        async.flushMicrotasks();
+
+        expect(prefs.lastHostedRoomId, isNull);
+        expect(prefs.clearLastHostedRoomCalls, greaterThan(0));
+
+        container.dispose();
+      });
+    });
+
+    test('room: startGame limpia el roomId guardado del host', () {
+      fakeAsync((async) {
+        final fake = FakeRoomRepository()
+          ..roomToCreate = _room(
+            players: [
+              _player('u1', isHost: true, ready: true),
+              _player('u2', isHost: false, ready: true),
+            ],
+          )
+          ..startMatchResult = 'match-x';
+        final prefs = FakeUserPrefsRepository();
+        final container = makeRoomContainer(fake, prefs: prefs);
+        container.read(currentUserProvider);
+        async.flushMicrotasks();
+
+        final ctrl = container.read(roomControllerProvider.notifier);
+        ctrl.createRoom(GameMode.sprint);
+        async.flushMicrotasks();
+        expect(prefs.lastHostedRoomId, 'room-1');
+
+        ctrl.startGame();
+        async.flushMicrotasks();
+
+        expect(prefs.lastHostedRoomId, isNull);
+        expect(prefs.clearLastHostedRoomCalls, 1);
+
+        container.dispose();
+      });
+    });
+
+    test('room: reset limpia el roomId guardado del host', () {
+      fakeAsync((async) {
+        final fake = FakeRoomRepository();
+        final prefs = FakeUserPrefsRepository();
+        final container = makeRoomContainer(fake, prefs: prefs);
+        container.read(currentUserProvider);
+        async.flushMicrotasks();
+
+        final ctrl = container.read(roomControllerProvider.notifier);
+        ctrl.createRoom(GameMode.sprint);
+        async.flushMicrotasks();
+        expect(prefs.lastHostedRoomId, 'room-1');
+
+        ctrl.reset();
+        async.flushMicrotasks();
+
+        expect(prefs.lastHostedRoomId, isNull);
+        expect(prefs.clearLastHostedRoomCalls, greaterThan(0));
+
+        container.dispose();
+      });
+    });
+
+    test('room: enterRecoveredRoom deja al host en lobby sin limpiar el roomId', () {
+      fakeAsync((async) {
+        final fake = FakeRoomRepository();
+        final prefs = FakeUserPrefsRepository()..lastHostedRoomId = 'room-9';
+        final container = makeRoomContainer(fake, prefs: prefs);
+        container.read(currentUserProvider);
+        async.flushMicrotasks();
+
+        final ctrl = container.read(roomControllerProvider.notifier);
+        ctrl.enterRecoveredRoom(_room(id: 'room-9', status: 'lobby'));
+        async.flushMicrotasks();
+
+        final state = container.read(roomControllerProvider);
+        expect(state.status, RoomStatus.inLobby);
+        expect(state.isHost, isTrue);
+        // No se limpia: la sala sigue siendo recuperable si el host vuelve a
+        // caer antes de iniciar la partida.
+        expect(prefs.lastHostedRoomId, 'room-9');
+        expect(prefs.clearLastHostedRoomCalls, 0);
+
+        // Las acciones del lobby (abandonar) funcionan con el estado restaurado.
+        ctrl.leaveRoom();
+        async.flushMicrotasks();
+        expect(fake.leaveRoomCalls.single, (roomId: 'room-9', uid: 'u1'));
+
+        container.dispose();
+      });
+    });
+  });
+
+  group('recoverMyRoomProvider (detección previa a la notificación flotante)', () {
+    test('devuelve la sala del host en paused dentro de la gracia (< 30s)', () {
+      fakeAsync((async) {
+        final now = DateTime.now().millisecondsSinceEpoch;
+        final fake = FakeRoomRepository()
+          ..currentRoom = _room(
+            status: 'paused',
+            hostDisconnectedAt: now - 5000,
+          );
+        final prefs = FakeUserPrefsRepository()..lastHostedRoomId = 'room-1';
+        final container = makeRoomContainer(fake, prefs: prefs);
+        container.read(currentUserProvider);
+        async.flushMicrotasks();
+
+        Room? result;
+        container.read(recoverMyRoomProvider.future).then((r) => result = r);
+        async.flushMicrotasks();
+
+        expect(result?.id, 'room-1');
+        expect(result?.status, 'paused');
+
+        container.dispose();
+      });
+    });
+
+    test('devuelve null si la sala venció la gracia y limpia el roomId', () {
+      fakeAsync((async) {
+        final now = DateTime.now().millisecondsSinceEpoch;
+        final fake = FakeRoomRepository()
+          ..currentRoom = _room(
+            status: 'paused',
+            hostDisconnectedAt: now - 61000, // > 1 min: ya no es recuperable
+          );
+        final prefs = FakeUserPrefsRepository()..lastHostedRoomId = 'room-1';
+        final container = makeRoomContainer(fake, prefs: prefs);
+        container.read(currentUserProvider);
+        async.flushMicrotasks();
+
+        Room? result;
+        container.read(recoverMyRoomProvider.future).then((r) => result = r);
+        async.flushMicrotasks();
+
+        expect(result, isNull);
+        expect(prefs.lastHostedRoomId, isNull);
+        expect(prefs.clearLastHostedRoomCalls, 1);
+
+        container.dispose();
+      });
+    });
+
+    test('devuelve null si la sala no está en paused (ya se recuperó o cerró)', () {
+      fakeAsync((async) {
+        final fake = FakeRoomRepository()
+          ..currentRoom = _room(status: 'lobby');
+        final prefs = FakeUserPrefsRepository()..lastHostedRoomId = 'room-1';
+        final container = makeRoomContainer(fake, prefs: prefs);
+        container.read(currentUserProvider);
+        async.flushMicrotasks();
+
+        Room? result;
+        container.read(recoverMyRoomProvider.future).then((r) => result = r);
+        async.flushMicrotasks();
+
+        expect(result, isNull);
+        expect(prefs.lastHostedRoomId, 'room-1'); // no se toca: no es el caso
+
+        container.dispose();
+      });
+    });
+
+    test('recoverHostRoom purga la sala vencida (> 1 min) en vez de restaurarla', () {
+      fakeAsync((async) {
+        final now = DateTime.now().millisecondsSinceEpoch;
+        final fake = FakeRoomRepository()
+          ..currentRoom = _room(
+            status: 'paused',
+            hostDisconnectedAt: now - 61000,
+          );
+        final prefs = FakeUserPrefsRepository()..lastHostedRoomId = 'room-1';
+        final container = makeRoomContainer(fake, prefs: prefs);
+        container.read(currentUserProvider);
+        async.flushMicrotasks();
+
+        // La sala ya venció el plazo: la recuperación debe purgarla.
+        container.read(roomRepositoryProvider).recoverHostRoom('room-1');
+        async.flushMicrotasks();
+
+        expect(fake.deleteHostRoomCalls, ['room-1']);
+        expect(fake.currentRoom, isNull);
+
+        container.dispose();
+      });
+    });
+
+    test('recoverHostRoom restaura la sala dentro de la gracia (< 1 min)', () {
+      fakeAsync((async) {
+        final now = DateTime.now().millisecondsSinceEpoch;
+        final fake = FakeRoomRepository()
+          ..currentRoom = _room(
+            status: 'paused',
+            hostDisconnectedAt: now - 5000,
+          );
+        final prefs = FakeUserPrefsRepository()..lastHostedRoomId = 'room-1';
+        final container = makeRoomContainer(fake, prefs: prefs);
+        container.read(currentUserProvider);
+        async.flushMicrotasks();
+
+        container.read(roomRepositoryProvider).recoverHostRoom('room-1');
+        async.flushMicrotasks();
+
+        expect(fake.deleteHostRoomCalls, isEmpty);
+        expect(fake.currentRoom?.status, 'lobby');
+        expect(fake.currentRoom?.hostDisconnectedAt, isNull);
+
+        container.dispose();
+      });
+    });
+
+    test('recoverMyRoomProvider devuelve null sin roomId guardado (aunque haya sesión)', () {
+      fakeAsync((async) {
+        final now = DateTime.now().millisecondsSinceEpoch;
+        final fake = FakeRoomRepository()
+          ..currentRoom = _room(
+            status: 'paused',
+            hostDisconnectedAt: now - 5000,
+          );
+        final container = makeRoomContainer(fake, userId: 'u1');
+        container.read(currentUserProvider);
+        async.flushMicrotasks();
+
+        Room? result;
+        container.read(recoverMyRoomProvider.future).then((r) => result = r);
+        async.flushMicrotasks();
+
+        expect(result, isNull); // sin roomId guardado
 
         container.dispose();
       });

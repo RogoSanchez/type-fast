@@ -31,6 +31,7 @@ class LanResultView {
   const LanResultView({
     required this.entries,
     required this.isBasta,
+    required this.isDraw,
     required this.winnerName,
     required this.winnerScore,
     required this.winnerWpm,
@@ -41,6 +42,9 @@ class LanResultView {
 
   /// Basta no tiene WPM ni errores: el podio muestra solo puntos.
   final bool isBasta;
+
+  /// `true` cuando el primer puesto quedó empatado (dos o más `isWinner`).
+  final bool isDraw;
 
   final String winnerName;
   final int winnerScore;
@@ -63,6 +67,8 @@ final lanResultViewProvider = Provider<LanResultView?>((ref) {
       result['mode'] == 'basta' || offline.matchSession?.mode == 'basta';
 
   final winnerId = result['winnerId'] as String?;
+  final winnerIds = (result['winnerIds'] as List?)?.cast<String>() ??
+      (winnerId == null ? const <String>[] : [winnerId]);
   final players = offline.room?.players;
 
   final finalScores = (result['finalScores'] as Map?)
@@ -97,7 +103,7 @@ final lanResultViewProvider = Provider<LanResultView?>((ref) {
           score: e.value,
           wpm: (stats['wpm'] as num?)?.toDouble() ?? 0,
           errors: (stats['errors'] as num?)?.toInt() ?? 0,
-          isWinner: e.key == winnerId,
+          isWinner: winnerIds.contains(e.key),
         );
       }(),
   ];
@@ -108,6 +114,7 @@ final lanResultViewProvider = Provider<LanResultView?>((ref) {
   return LanResultView(
     entries: entries,
     isBasta: isBasta,
+    isDraw: winnerIds.length > 1,
     winnerName: result['winnerName'] as String? ??
         (winnerId == null ? null : nameFor(winnerId)) ??
         '—',
