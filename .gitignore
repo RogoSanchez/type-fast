@@ -43,3 +43,13 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+/ia
+.opencode
+repomix-output.xml
+shell
+repomix.config.json
+
+#CLAUDE
+CLAUDE.md
+PLAN.md
+android/build/reports/problems/problems-report.html

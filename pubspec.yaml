@@ -1,12 +1,14 @@
 name: type_fast
 description: "A new Flutter project."
 publish_to: 'none'
-version: 0.1.0+1
+version: 0.2.0
 
 environment:
   sdk: ^3.11.5
 
 dependencies:
+  bonsoir: ^5.1.5
+  device_info_plus: ^12.0.0
   dicebear_core: ^10.5.0
   dicebear_styles: ^10.4.0
   firebase_auth: ^6.5.7
@@ -20,13 +22,19 @@ dependencies:
   freezed_annotation: ^3.1.0
   go_router: ^17.4.0
   google_fonts: ^8.2.1
+  google_mobile_ads: ^9.1.0
   google_sign_in: ^7.2.0
   hive: ^2.2.3
   hive_flutter: ^1.1.0
   intl: ^0.20.2
   json_annotation: ^4.12.0
+  network_info_plus: ^6.1.4
+  permission_handler: ^11.3.1
+  web_socket_channel: ^3.0.3
   flutter_localizations:
     sdk: flutter
+  flame_audio: ^2.12.2
+  formz: ^0.8.0
 
 dev_dependencies:
   flutter_test:
@@ -41,11 +49,12 @@ flutter:
   uses-material-design: true
   generate: true
   assets:
-    - lib/core/utils/spanish.json
-    - lib/core/utils/es-en.json
-    - lib/core/utils/en-es.json
+    - assets/dictionary/spanish.json
+    - assets/dictionary/es-en.json
+    - assets/dictionary/en-es.json
     - assets/google_icon/google_ico.png
     - assets/typefast.png
+    - assets/sounds/tick.wav
     - assets/flags/USA.jpg
     - assets/flags/SPAIN.jpg
     

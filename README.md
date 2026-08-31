@@ -1,6 +1,6 @@
-# ⚡ Type Fást
+# ⚡ Type Fast
 
-**Type Fást** es un juego de mecanografía y traducción en tiempo real hecho con Flutter. Reta a tus amigos (o a cualquiera en una sala pública) a escribir rápido y traducir mejor, y mide quién teclea con más velocidad y precisión.
+**Type Fast** es un juego de mecanografía y traducción en tiempo real hecho con Flutter. Reta a tus amigos (o a cualquiera en una sala pública) a escribir rápido y traducir mejor, y mide quién teclea con más velocidad y precisión.
 
 No es "otro" test de mecanografía: es un juego multijugador, con salas, códigos de invitación, historial de partidas y estadísticas globales, corriendo sobre Firebase en tiempo real.
 

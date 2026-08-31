@@ -1,0 +1,55 @@
+{
+  "project_info": {
+    "project_number": "1002851251686",
+    "firebase_url": "https://type-fast-rogo-default-rtdb.firebaseio.com",
+    "project_id": "type-fast-rogo",
+    "storage_bucket": "type-fast-rogo.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1002851251686:android:80261b9e95f1e0c2749227",
+        "android_client_info": {
+          "package_name": "com.example.type_fast"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "1002851251686-g6vr3ign55pqt4fefjk0j8bnnkkjh2bd.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.type_fast",
+            "certificate_hash": "7c960661b74e5e5deaa11760c20f536ac6ab621e"
+          }
+        },
+        {
+          "client_id": "1002851251686-p31budesp8cv0ortuv7eptkgv8evg32s.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD2pK31RSm4htbzaeHTTnJreZZ834DZiGA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1002851251686-p31budesp8cv0ortuv7eptkgv8evg32s.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "1002851251686-2pmr0od39kso5s3ltphqcdauvj90b0hu.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.typeFast"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

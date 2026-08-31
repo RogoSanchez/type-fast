@@ -4,7 +4,12 @@
       ".read": "auth.uid != null",
       "$uid": {
         ".write": "auth.uid == $uid",
-        ".validate": "newData.isObject() && (!newData.hasChildren(['displayName', 'avatarId']) || (newData.child('displayName').isString() && newData.child('avatarId').isString()))"
+        ".validate": "newData.isObject() && (!newData.hasChildren(['displayName', 'avatarId']) || (newData.child('displayName').isString() && newData.child('avatarId').isString())) && (!newData.hasChild('coins') || (newData.child('coins').isNumber() && newData.child('coins').val() >= 0))",
+        "unlockedAvatars": {
+          "$avatarId": {
+            ".validate": "newData.isBoolean()"
+          }
+        }
       }
     },
     "rooms": {
@@ -37,7 +42,7 @@
         },
         "status": {
           ".write": "auth.uid == data.parent().child('host').val()",
-          ".validate": "newData.val() == 'lobby' || newData.val() == 'starting' || newData.val() == 'closed'"
+          ".validate": "newData.val() == 'lobby' || newData.val() == 'starting' || newData.val() == 'closed' || newData.val() == 'paused'"
         },
         "createdAt": {
           ".validate": "newData.isNumber()"
@@ -82,6 +87,9 @@
           ".write": "auth.uid == data.parent().child('hostId').val()"
         },
         "finishedAt": {
+          ".write": "auth.uid == data.parent().child('hostId').val()"
+        },
+        "hostDisconnectedAt": {
           ".write": "auth.uid == data.parent().child('hostId').val()"
         }
       }

@@ -1,0 +1,19 @@
+# Carpetas de construcción y dependencias
+node_modules/
+dist/
+.next/
+
+# Archivos específicos o extensiones
+*.log
+*.svg
+package-lock.json
+
+# Rutas específicas
+/assets/
+/ia
+/ios
+/android
+README.md
+LICENSE.md
+.dart_tool
+pubspec.lock
