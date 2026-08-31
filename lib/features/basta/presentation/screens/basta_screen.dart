@@ -6,11 +6,12 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/neo_background.dart';
 import '../../../matchmaking/application/matchmaking_controller.dart';
 import '../../../matchmaking/application/practice_config.dart';
-import '../../../matchmaking/application/room_controller.dart';
-import '../../../matchmaking/domain/entities/game_mode.dart';
 import '../../../matchmaking/domain/entities/match.dart';
+import '../../../matchmaking/presentation/widgets/host_disconnect_guard.dart';
+import '../../../offline/application/offline_room_controller.dart';
+import '../../application/basta_boot_controller.dart';
 import '../../application/basta_controller.dart';
-import '../../application/basta_defaults.dart';
+import '../../application/basta_round_start_gate.dart';
 import 'basta_game_screen.dart';
 import 'correction_screen.dart';
 import 'letter_roulette_screen.dart';
@@ -46,47 +47,39 @@ class _BastaScreenState extends ConsumerState<BastaScreen> {
   }
 
   Future<void> _boot() async {
-    // Reinicia el estado por si quedó en `results` de una ronda anterior.
-    final notifier = ref.read(bastaControllerProvider.notifier);
-    notifier.reset();
+    final outcome = await ref
+        .read(bastaBootControllerProvider)
+        .boot(practice: widget.practice, practiceConfig: widget.practiceConfig);
 
-    if (widget.practice) {
-      final cfg =
-          widget.practiceConfig ?? PracticeConfig.forMode(GameMode.basta);
-      if (!mounted) return;
-      notifier.start(
-        buildPracticeBastaMatch(
-          durationSeconds: cfg.timerSeconds,
-          categories: cfg.categories,
-        ),
-        isHost: true,
-      );
-      return;
-    }
-
-    final match = await ref.read(activeMatchProvider.future).then((m) => m);
     if (!mounted) return;
-    if (match is! BastaMatch || match.isFinished) {
-      context.go('/');
-      return;
-    }
-
-    final isHost = ref.read(roomControllerProvider).isHost ||
-        ref.read(matchmakingControllerProvider).isHost;
-    notifier.start(match, isHost: isHost);
-    // Avance inmediato si la letra ya está en el nodo (entrada a ronda en
-    // curso): el no-host pasa de `letter` a `playing` sin esperar al stream.
-    notifier.watchMatch(match);
+    if (outcome == BastaBootOutcome.invalidMatch) context.go('/');
   }
 
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(bastaControllerProvider);
+    // ¿Llegó ya el instante compartido de arranque? Lo resuelve el gate contra
+    // la hora de servidor, para que todos cambien de pantalla a la vez.
+    final roundStartReached = ref.watch(bastaRoundStartGateProvider);
+    final lanSession = ref.watch(offlineRoomControllerProvider).matchSession;
+    final isLan = lanSession != null && !widget.practice;
+
+    if (isLan) {
+      ref.listen(offlineRoomControllerProvider.select((s) => s.bastaState), (prev, next) {
+        if (next == null) return;
+        ref.read(bastaControllerProvider.notifier).applyLanMessage(next);
+      });
+      // Si hay resultado LAN, navegar al podio offline
+      final lanResult = ref.watch(offlineRoomControllerProvider.select((s) => s.gameResult));
+      if (state.finished && lanResult != null) {
+        Future.microtask(() { if (context.mounted) context.go('/offline/result', extra: lanResult); });
+      }
+    }
 
     // Práctica: sin red, no se observa el nodo (evita rivales fantasma de una
     // partida online anterior, igual que sprint/duel).
     BastaMatch? liveMatch;
-    if (!widget.practice) {
+    if (!widget.practice && !isLan) {
       final matchValue = ref.watch(activeMatchProvider).value;
       if (matchValue is BastaMatch) liveMatch = matchValue;
       // Alimentar el watcher del controlador (letra del host → `playing`,
@@ -106,24 +99,33 @@ class _BastaScreenState extends ConsumerState<BastaScreen> {
       }
     });
 
-    return Scaffold(
-      body: Stack(
-        children: [
-          const Positioned.fill(child: ColoredBox(color: AppColors.background)),
-          const Positioned.fill(child: ScanlineOverlay(opacity: 0.4)),
-          SafeArea(
-            child: switch (state.phase) {
-              BastaPhase.letter => const LetterRouletteScreen(),
-              BastaPhase.playing => const BastaGameScreen(),
-              BastaPhase.correcting => CorrectionScreen(match: liveMatch),
-              BastaPhase.results => RoundResultScreen(
-                  practiceConfig:
-                      widget.practice ? widget.practiceConfig : null,
-                ),
-            },
-          ),
-        ],
+    return HostDisconnectGuard(
+      enabled: !widget.practice && !isLan,
+      child: Scaffold(
+        body: Stack(
+          children: [
+            const Positioned.fill(child: ColoredBox(color: AppColors.background)),
+            const Positioned.fill(child: ScanlineOverlay(opacity: 0.4)),
+            SafeArea(
+              child: switch (state.phase) {
+                BastaPhase.letter => const LetterRouletteScreen(),
+                // Letra ya fijada pero aún esperando el instante compartido
+                // de arranque (`roundStartAt`): seguir en la ruleta (Paso 5
+                // del plan añade ahí la cuenta atrás 3-2-1).
+                BastaPhase.playing when !roundStartReached =>
+                  const LetterRouletteScreen(),
+                BastaPhase.playing => const BastaGameScreen(),
+                BastaPhase.correcting => CorrectionScreen(match: liveMatch),
+                BastaPhase.results => RoundResultScreen(
+                    practiceConfig:
+                        widget.practice ? widget.practiceConfig : null,
+                  ),
+              },
+            ),
+          ],
+        ),
       ),
     );
   }
+
 }

@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:type_fast/core/providers.dart';
 import 'package:type_fast/core/audio/tick_player.dart';
 import 'package:type_fast/core/utils/translation_dictionary.dart';
+import 'package:type_fast/features/auth/data/repositories/user_prefs_repository.dart';
+import 'package:type_fast/features/auth/domain/avatar_purchase_exception.dart';
 import 'package:type_fast/features/auth/domain/entities/user_profile.dart';
 import 'package:type_fast/features/history/domain/entities/match_record.dart';
 import 'package:type_fast/features/history/domain/repositories/history_repository.dart';
@@ -25,6 +27,25 @@ class FakeTickPlayer extends TickPlayer {
   }
 }
 
+// /// Intersticial NO-op para tests (sin SDK de AdMob en flutter_test).
+// class FakeInterstitialAdController implements InterstitialAdController {
+//   int showIfDueCalls = 0;
+
+//   @override
+//   void load() {}
+
+//   @override
+//   Future<void> showIfDue() async {
+//     showIfDueCalls++;
+//   }
+  
+//   @override
+//   void dispose() {
+//     _ad?.dispose();
+//     _ad = null;
+//   }
+// }
+
 /// Repositorio en memoria para tests. Graba las actualizaciones de estado
 /// y las asignaciones de ganador, y deja configurable el comportamiento de
 /// matchmaking.
@@ -39,6 +60,9 @@ class FixedClockMatchRepository extends FakeMatchRepository {
 
   @override
   Future<int> serverTimeMillis() async => serverTime;
+
+  @override
+  int correctedNowMillis() => serverTime;
 }
 
 class FakeMatchRepository implements MatchRepository {
@@ -137,7 +161,7 @@ class FakeMatchRepository implements MatchRepository {
   }) async {}
 
   @override
-  Future<void> setBastaLetter(String matchId, String letter) async {}
+  Future<void> setBastaLetter(String matchId, String letter,{required int roundStartAt } ) async {}
 
   @override
   Future<void> setBastaLetterSeed(
@@ -152,6 +176,9 @@ class FakeMatchRepository implements MatchRepository {
 
   @override
   Future<void> prewarmServerTime() async {}
+
+  @override
+  int correctedNowMillis() => DateTime.now().millisecondsSinceEpoch;
 
   @override
   Future<void> setBastaPhase(String matchId, String roundPhase) async {}
@@ -202,7 +229,7 @@ class FakeMatchRepository implements MatchRepository {
   Future<void> finishBastaMatch(
     String matchId, {
     String? roomId,
-    required String winnerId,
+    required String? winnerId,
     required Map<String, int> finalScores,
   }) async {}
 
@@ -278,6 +305,8 @@ class FakeRoomRepository implements RoomRepository {
   final List<String> startMatchCalls = [];
   final List<Map<String, Object?>> updateSettingsCalls = [];
   final List<({String roomId, String uid})> leaveRoomCalls = [];
+  final List<String> deleteHostRoomCalls = [];
+  final List<String> recoverHostRoomCalls = [];
 
   @override
   Future<Room> createRoom({
@@ -306,31 +335,58 @@ class FakeRoomRepository implements RoomRepository {
       'rounds': rounds,
       'categories': categories,
     });
+    final hostPlayer = RoomPlayer(
+      uid: hostId,
+      displayName: hostName,
+      avatarId: avatarId,
+      isHost: true,
+      ready: true,
+      joinedAt: 1,
+    );
     final room = roomToCreate ??
         currentRoom ??
-        Room(
-          id: 'room-1',
-          hostId: hostId,
-          hostName: hostName,
-          mode: mode,
-          code: 'ABCD',
-          visibility: visibility,
-          maxPlayers: maxPlayers,
-          timerSeconds: timerSeconds,
-          dictDirection: dictDirection ?? 'es-en',
-          category: category ?? '',
-          createdAt: 1,
-          players: {
-            hostId: RoomPlayer(
-              uid: hostId,
-              displayName: hostName,
-              avatarId: avatarId,
-              isHost: true,
-              ready: true,
-              joinedAt: 1,
+        switch (mode) {
+          GameMode.sprint => Room.sprint(
+              id: 'room-1',
+              hostId: hostId,
+              hostName: hostName,
+              mode: mode,
+              code: 'ABCD',
+              visibility: visibility,
+              maxPlayers: maxPlayers,
+              timerSeconds: timerSeconds,
+              createdAt: 1,
+              players: {hostId: hostPlayer},
             ),
-          },
-        );
+          GameMode.duel => Room.duel(
+              id: 'room-1',
+              hostId: hostId,
+              hostName: hostName,
+              mode: mode,
+              code: 'ABCD',
+              visibility: visibility,
+              maxPlayers: maxPlayers,
+              timerSeconds: timerSeconds,
+              dictDirection: dictDirection ?? 'es-en',
+              category: category ?? '',
+              createdAt: 1,
+              players: {hostId: hostPlayer},
+            ),
+          GameMode.basta => Room.basta(
+              id: 'room-1',
+              hostId: hostId,
+              hostName: hostName,
+              mode: mode,
+              code: 'ABCD',
+              visibility: visibility,
+              maxPlayers: maxPlayers,
+              timerSeconds: timerSeconds,
+              rounds: rounds ?? 5,
+              categories: categories ?? const <String>[],
+              createdAt: 1,
+              players: {hostId: hostPlayer},
+            ),
+        };
     currentRoom = room;
     return room;
   }
@@ -418,6 +474,127 @@ class FakeRoomRepository implements RoomRepository {
   Future<void> leaveRoom(String roomId, String uid) async {
     leaveRoomCalls.add((roomId: roomId, uid: uid));
   }
+
+  @override
+  Future<void> deleteHostRoom(String roomId) async {
+    deleteHostRoomCalls.add(roomId);
+    currentRoom = null; // la sala se purga
+  }
+
+  @override
+  Future<void> recoverHostRoom(String roomId) async {
+    recoverHostRoomCalls.add(roomId);
+    // Mimifica el flujo real: si la sala está en pausa la restaura al lobby
+    // si sigue dentro de la gracia, o la purga si ya venció.
+    final room = currentRoom;
+    if (room != null && room.status == 'paused') {
+      final at = room.hostDisconnectedAt ?? 0;
+      final age = DateTime.now().millisecondsSinceEpoch - at;
+      if (age >= 0 && age < 60000) {
+        currentRoom = room.copyWith(status: 'lobby', hostDisconnectedAt: null);
+      } else {
+        deleteHostRoomCalls.add(roomId);
+        currentRoom = null;
+      }
+    }
+  }
+}
+
+/// Preferencias de usuario en memoria para tests (sin Hive). Registra las
+/// escrituras del roomId del host para verificar el flujo de recuperación
+/// (Camino A).
+class FakeUserPrefsRepository implements UserPrefsRepository {
+  String? lastHostedRoomId;
+  final List<String> setLastHostedRoomCalls = [];
+  int clearLastHostedRoomCalls = 0;
+
+  @override
+  Future<UserPrefs> load() async => const UserPrefs();
+
+  @override
+  Future<void> save(UserPrefs prefs) async {}
+
+  @override
+  Future<void> setAvatarId(String avatarId) async {}
+
+  @override
+  Future<void> setDisplayName(String displayName) async {}
+
+  @override
+  Future<void> setSoundEnabled(bool soundEnabled) async {}
+
+  @override
+  Future<String?> readLastHostedRoomId() async => lastHostedRoomId;
+
+  @override
+  Future<void> setLastHostedRoomId(String roomId) async {
+    lastHostedRoomId = roomId;
+    setLastHostedRoomCalls.add(roomId);
+  }
+
+  @override
+  Future<void> clearLastHostedRoomId() async {
+    lastHostedRoomId = null;
+    clearLastHostedRoomCalls++;
+  }
+
+  int matchesPlayedCount = 0;
+
+  @override
+  Future<int> readMatchesPlayedCount() async => matchesPlayedCount;
+
+  @override
+  Future<int> incrementMatchesPlayedCount() async => ++matchesPlayedCount;
+
+  int coins = 0;
+
+  @override
+  Future<int> readCoins() async => coins;
+
+  @override
+  Future<void> setCoins(int value) async {
+    coins = value;
+  }
+
+  @override
+  Future<int> addCoins(int delta) async {
+    coins = (coins + delta).clamp(0, 1 << 31);
+    return coins;
+  }
+
+  Set<String> unlockedAvatarIds = {'default'};
+
+  CachedCloudProfile? cachedCloudProfile;
+
+  @override
+  Future<void> cacheCloudProfile({
+    required String avatarId,
+    required String displayName,
+    required int coins,
+    required Set<String> unlockedAvatarIds,
+  }) async {
+    cachedCloudProfile = CachedCloudProfile(
+      avatarId: avatarId,
+      displayName: displayName,
+      coins: coins,
+      unlockedAvatarIds: unlockedAvatarIds,
+    );
+  }
+
+  @override
+  CachedCloudProfile? readCachedCloudProfile() => cachedCloudProfile;
+
+  @override
+  Future<void> unlockAvatarLocally(String avatarId, int price) async {
+    if (unlockedAvatarIds.contains(avatarId)) {
+      throw const AvatarAlreadyOwnedException();
+    }
+    if (coins < price) {
+      throw const InsufficientCoinsException();
+    }
+    coins -= price;
+    unlockedAvatarIds = {...unlockedAvatarIds, avatarId};
+  }
 }
 
 /// Construye un [ProviderContainer] con el usuario y los repositorios
@@ -432,6 +609,8 @@ ProviderContainer makeContainer(FakeMatchRepository repo, {String userId = 'u1'}
       ),
       matchRepositoryProvider.overrideWithValue(repo),
       roomRepositoryProvider.overrideWithValue(FakeRoomRepository()),
+      userPrefsRepositoryProvider.overrideWithValue(FakeUserPrefsRepository()),
+      historyRepositoryProvider.overrideWithValue(FakeHistoryRepository()),
     ],
   );
 }
@@ -461,6 +640,7 @@ class FakeHistoryRepository implements HistoryRepository {
 ProviderContainer makeRoomContainer(
   FakeRoomRepository roomRepo, {
   String userId = 'u1',
+  FakeUserPrefsRepository? prefs,
 }) {
   return ProviderContainer(
     overrides: [
@@ -470,6 +650,9 @@ ProviderContainer makeRoomContainer(
         ),
       ),
       roomRepositoryProvider.overrideWithValue(roomRepo),
+      userPrefsRepositoryProvider.overrideWithValue(
+        prefs ?? FakeUserPrefsRepository(),
+      ),
     ],
   );
 }

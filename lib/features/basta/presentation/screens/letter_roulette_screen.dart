@@ -3,12 +3,12 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../core/providers.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/neo_box.dart';
-import '../../../../core/widgets/neo_button.dart';
 import '../../../../l10n/l10n.dart';
 import '../../application/basta_controller.dart';
+import '../../application/basta_countdown.dart';
+import '../../application/basta_spin_controller.dart';
 import '../../application/letter_roulette.dart';
 
 /// Vista de la fase [BastaPhase.letter]: la ruleta que elige la letra.
@@ -33,20 +33,6 @@ class LetterRouletteScreen extends ConsumerStatefulWidget {
 class _LetterRouletteScreenState extends ConsumerState<LetterRouletteScreen>
     with SingleTickerProviderStateMixin {
   late final AnimationController _spinCtrl;
-  bool _spinning = false;
-  bool _oneTime = false;
-
-  /// Última letra sobre la que ya se reprodujo el "tick" de la ruleta.
-  /// Evita repetir el sonido en cada frame mientras la misma letra está bajo
-  /// la flecha; suena una vez por cada letra nueva que se detiene.
-  String _lastTickLetter = '';
-  /// Semilla de la tirada en curso (host: la que generó; no-host: la que llegó
-  /// por la red). Determina la rotación final y la letra de aterrizaje.
-  int _spinSeed = 0;
-
-  /// Semilla que este dispositivo ya animó (evita repetir la animación remota
-  /// en cada rebuild mientras el watcher refresca).
-  int _playedSeed = 0;
 
   @override
   void initState() {
@@ -56,11 +42,22 @@ class _LetterRouletteScreenState extends ConsumerState<LetterRouletteScreen>
       duration: kRouletteSpinDuration,
     );
     _spinCtrl.addStatusListener((status) {
-      if (status == AnimationStatus.completed && mounted && _spinning) {
-        setState(() => _spinning = false);
-      }
+      if (status != AnimationStatus.completed || !mounted) return;
+      // Terminó la animación: el controller decide qué hacer con la letra.
+      ref.read(bastaSpinControllerProvider.notifier).onAnimationFinished();
     });
   }
+
+  // /// Reproduce el "tick" (`assets/sounds/tick.wav`) cada vez que una letra
+  // /// NUEVA se detiene bajo la flecha mientras la rueda gira (efecto ruleta).
+  // void _onAnimationTick() {
+  //   if (!_spinning || _spinCtrl.value <= 0) return;
+  //   final letter = _letterAt(_rotationRadians);
+  //   if (letter.isEmpty || letter == _lastTickLetter) return;
+  //   _lastTickLetter = letter;
+  //   // Suena UNA vez por cada letra nueva que se detiene bajo la flecha.
+  //   ref.read(tickPlayerProvider).play();
+  // }
 
   @override
   void dispose() {
@@ -68,123 +65,51 @@ class _LetterRouletteScreenState extends ConsumerState<LetterRouletteScreen>
     super.dispose();
   }
 
-  /// Letra bajo la flecha para una rotación dada (función determinista).
-  String _letterAt(double rotationRadians) {
-    const anglePer = 2 * math.pi / kRouletteAlphabet.length;
-    final raw = (-rotationRadians / anglePer - 0.5).floor();
-    final idx =
-        ((raw % kRouletteAlphabet.length) + kRouletteAlphabet.length) %
-            kRouletteAlphabet.length;
-    return kRouletteAlphabet[idx];
-  }
-
   /// Rotación de la rueda en cada frame (solo la animación hace girar; en
   /// reposo la rueda se queda posada sobre la letra elegida).
-  double get _rotationRadians {
-    final seed = _spinning ? _spinSeed : state.letterSeed;
+  double _rotationRadians(BastaSpinState spin) {
+    final seed = spin.isSpinning ? spin.seed : state.letterSeed;
     if (seed <= 0) return 0;
     final target = landingRotationRadians(seed);
-    if (!_spinning) return target;
+    if (!spin.isSpinning) return target;
     return target * Curves.easeOutCubic.transform(_spinCtrl.value);
   }
 
   BastaState get state => ref.watch(bastaControllerProvider);
 
+  /// Valor mostrado en el primer frame, antes de que
+  /// `bastaCountdownProvider` emita: la cuenta atrás completa.
+  static final int _initialCountdownSeconds = kRoundStartDelay.inSeconds;
+
   /// Letra que se muestra en el centro de la rueda (la que está bajo la
   /// flecha mientras gira; al parar, la letra elegida de la ronda).
-  String _hubLetter() {
-    if (_spinning) {
+  String _hubLetter(BastaSpinState spin) {
+    if (spin.isSpinning) {
       // Durante la espera sincronizada el giro aún no ha arrancado (no se
       // revela la letra antes de tiempo): se muestra el marcador neutro.
       if (_spinCtrl.value <= 0) return '?';
-      return _letterAt(_rotationRadians);
+      return letterAtRotation(_rotationRadians(spin));
     }
     if (state.letter.isNotEmpty) return state.letter;
     if (state.letterSeed > 0) return letterFromSeed(state.letterSeed);
     return '?';
   }
 
-  /// Espera hasta el instante [targetMs] medido en HORA DE SERVIDOR: adapta el
-  /// arranque del giro al momento compartido por todos los dispositivos, de
-  /// modo que arranquen a la vez aunque reciban la semilla por la red en
-  /// momentos distintos.
-  Future<void> _waitUntilServer(int targetMs) async {
-    final repo = ref.read(matchRepositoryProvider);
-    final now = await repo.serverTimeMillis();
-    final delay = targetMs - now;
-    if (delay > 0) {
-      await Future<void>.delayed(Duration(milliseconds: delay));
-    }
-  }
-
-  Future<void> _spin() async {
-    final current = ref.read(bastaControllerProvider);
-    if (!current.isHost ||
-        current.phase != BastaPhase.letter ||
-        _spinning) {
-      return;
-    }
-
-    final result = LetterRoulette().spin();
-    setState(() {
-      _spinning = true;
-      _spinSeed = result.seed;
-      _oneTime = true;
-      _lastTickLetter = '';
-    });
-
-    // Publica la semilla + el instante de arranque (hora de servidor) para
-    // que el resto de dispositivos anime lo mismo y a la vez.
-    await ref.read(bastaControllerProvider.notifier).spinRoulette(result.seed);
-    if (!mounted) return;
-
-    // Arranca el giro en el mismo instante de servidor que el resto.
-    final startAt = ref.read(bastaControllerProvider).spinStartAt;
-    await _waitUntilServer(startAt);
-    if (!mounted) return;
-
-    await _spinCtrl.forward(from: 0);
-    if (!mounted) return;
-    await ref
-        .read(bastaControllerProvider.notifier)
-        .setLetterHost(result.letter);
-  }
-
-  Future<void> _playRemoteSpin(int seed, int startAt) async {
-    setState(() {
-      _spinning = true;
-      _spinSeed = seed;
-      _oneTime = true;
-      _lastTickLetter = '';
-    });
-    await _waitUntilServer(startAt);
-    if (!mounted) return;
-    _spinCtrl.forward(from: 0);
-  }
 
   @override
   Widget build(BuildContext context) {
     final error = state.error;
 
-    // No-host: semilla + instante de arranque llegaron por la red → reproducir
-    // la MISMA animación en el mismo instante de servidor.
-    final seed = state.letterSeed;
-    final startAt = state.spinStartAt;
-    if (!state.isHost &&
-        seed > 0 &&
-        startAt > 0 &&
-        seed != _playedSeed &&
-        !_spinning) {
-      _playedSeed = seed;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && !_spinning) _playRemoteSpin(seed, startAt);
-      });
-    }
-    // Nueva ronda: la semilla se reinició (0) → lista para volver a animar.
-    if (seed == 0 && _playedSeed != 0) {
-      _playedSeed = 0;
-      if (_spinSeed != 0) _spinSeed = 0;
-    }
+    // Toda la orquestación del giro (auto-tirada, reproducción del giro
+    // remoto y fijado de la letra) vive en `BastaSpinController`. Aquí solo
+    // se arranca la animación cuando el controller pasa a `animating`, con un
+    // listener y no dentro del build, para no lanzar efectos al construir.
+    ref.listen<BastaSpinState>(bastaSpinControllerProvider, (previous, next) {
+      final empezoAAnimar = next.status == SpinStatus.animating &&
+          previous?.status != SpinStatus.animating;
+      if (empezoAAnimar) _spinCtrl.forward(from: 0);
+    });
+    final spin = ref.watch(bastaSpinControllerProvider);
 
     return ListView(
       padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 16),
@@ -232,71 +157,46 @@ class _LetterRouletteScreenState extends ConsumerState<LetterRouletteScreen>
           builder: (context, _) {
             return _RouletteWheel(
               size: 282,
-              rotationRadians: _rotationRadians,
-              spinning: _spinning,
-              visibleLetter: _hubLetter(),
+              rotationRadians: _rotationRadians(spin),
+              spinning: spin.isSpinning,
+              visibleLetter: _hubLetter(spin),
             );
           },
         ),
         const SizedBox(height: 30),
-        // Tarjeta de estado inferior (amarilla, girada, "late").
+        // Letra ya fijada, esperando el instante compartido de arranque
+        // (`BastaScreen` retiene esta pantalla hasta entonces): sello de
+        // cuenta atrás en vez de la tarjeta "gira la ruleta".
         Center(
-          child: Transform.rotate(
-            angle: 0.02,
-            child: NeoBox(
-              color: AppColors.tertiary,
-              offset: 6,
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-              child: Text(
-                context.l10n.bastaLetterSpinPrompt.toUpperCase(),
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontFamily: 'JetBrains Mono',
-                  fontSize: 13,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 0.5,
-                  color: AppColors.onTertiary,
+          child: state.phase == BastaPhase.playing
+              ? _CountdownStamp(
+                  seconds: ref.watch(bastaCountdownProvider).valueOrNull ??
+                      _initialCountdownSeconds,
+                )
+              : Transform.rotate(
+                  angle: 0.02,
+                  child: NeoBox(
+                    color: AppColors.tertiary,
+                    offset: 6,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 24,
+                      vertical: 12,
+                    ),
+                    child: Text(
+                      context.l10n.bastaLetterSpinPrompt.toUpperCase(),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontFamily: 'JetBrains Mono',
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.5,
+                        color: AppColors.onTertiary,
+                      ),
+                    ),
+                  ),
                 ),
-              ),
-            ),
-          ),
         ),
         const SizedBox(height: 28),
-        if (state.isHost)
-          NeoButton(
-            label: context.l10n.bastaLetterSpin,
-            icon: Icons.play_arrow,
-            expand: true,
-            onPressed: _spinning || _oneTime ? null : _spin,
-          )
-        else
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 12),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2.5,
-                    color: AppColors.outline,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Text(
-                  context.l10n.bastaLetterWaiting,
-                  style: const TextStyle(
-                    fontFamily: 'JetBrains Mono',
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.5,
-                    color: AppColors.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
-          ),
         if (error != null) ...[
           const SizedBox(height: 12),
           Text(
@@ -311,6 +211,44 @@ class _LetterRouletteScreenState extends ConsumerState<LetterRouletteScreen>
           ),
         ],
       ],
+    );
+  }
+}
+
+/// Sello numérico de la cuenta atrás "3-2-1" previa al arranque de la ronda:
+/// mismo lenguaje visual que el sello de posición de `ResultPodiumRow`
+/// (caja de acento con número mono itálico y sombra dura comic).
+class _CountdownStamp extends StatelessWidget {
+  const _CountdownStamp({required this.seconds});
+
+  final int seconds;
+
+  @override
+  Widget build(BuildContext context) {
+    return NeoBox(
+      color: AppColors.primaryContainer,
+      offset: 5,
+      borderWidth: 4,
+      width: 76,
+      height: 76,
+      alignment: Alignment.center,
+      child: Text(
+        '$seconds',
+        style: const TextStyle(
+          fontFamily: 'JetBrains Mono',
+          fontSize: 40,
+          fontWeight: FontWeight.w800,
+          fontStyle: FontStyle.italic,
+          color: AppColors.background,
+          shadows: [
+            Shadow(
+              color: AppColors.shadow,
+              offset: Offset(2, 2),
+              blurRadius: 0,
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

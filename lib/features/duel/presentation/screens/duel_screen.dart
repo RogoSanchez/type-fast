@@ -4,18 +4,20 @@ import 'package:go_router/go_router.dart';
 import 'package:type_fast/l10n/l10n.dart';
 
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/providers.dart';
 import '../../../../core/utils/translation_dictionary.dart';
 import '../../../../core/widgets/neo_box.dart';
 import '../../../../core/widgets/neo_button.dart';
 import '../../../../core/widgets/neo_hero_text.dart';
 import '../../../matchmaking/application/matchmaking_controller.dart';
 import '../../../matchmaking/application/practice_config.dart';
-import '../../../matchmaking/application/practice_launcher.dart';
 import '../../../matchmaking/domain/entities/game_mode.dart';
-import '../../../matchmaking/domain/entities/match.dart';
 import '../../../matchmaking/presentation/widgets/glitch_title.dart';
+import '../../../matchmaking/presentation/widgets/host_disconnect_guard.dart';
+import '../../../offline/application/offline_room_controller.dart';
+import '../../../offline/application/offline_providers.dart';
+import '../../application/duel_boot_controller.dart';
 import '../../application/duel_controller.dart';
+import '../../application/duel_result_gate.dart';
 
 /// Pantalla de juego del modo Duelo de Traducción.
 
@@ -33,8 +35,15 @@ class DuelScreen extends ConsumerStatefulWidget {
 class _DuelScreenState extends ConsumerState<DuelScreen> {
   final _inputCtrl = TextEditingController();
   final _focusNode = FocusNode();
-  bool _started = false;
-  TranslationDirection _direction = TranslationDirection.esToEn;
+
+  /// `true` en cuanto el arranque de ESTA pantalla terminó.
+  ///
+  /// No puede vivir en `DuelState`: el controller es global y sobrevive a la
+  /// partida anterior, así que al entrar a una nueva su estado sigue diciendo
+  /// `finished` hasta que el arranque (asíncrono, por microtask) lo reinicia.
+  /// Sin este flag el PRIMER build ya saltaría a `/result` con el resultado
+  /// viejo, en vez de jugar la partida nueva.
+  bool _booted = false;
 
   @override
   void initState() {
@@ -43,29 +52,17 @@ class _DuelScreenState extends ConsumerState<DuelScreen> {
   }
 
   Future<void> _boot() async {
-    final notifier = ref.read(duelControllerProvider.notifier);
-    notifier.reset();
+    final outcome = await ref.read(duelBootControllerProvider).boot(
+          practice: widget.practice,
+          practiceConfig: widget.practiceConfig,
+        );
 
-    if (widget.practice) {
-      final cfg = widget.practiceConfig ?? PracticeConfig.forMode(GameMode.duel);
-      final rounds =
-          await buildDuelRounds(ref.read(translationDictionaryProvider), cfg);
-      if (!mounted) return;
-      _direction = cfg.direction;
-      _started = true;
-      notifier.startPractice(rounds, cfg.timerSeconds);
-      return;
-    }
-
-    final match = await ref.read(activeMatchProvider.future).then((m) => m);
     if (!mounted) return;
-    if (match == null || match.isFinished || match.rounds.isEmpty) {
+    if (outcome == DuelBootOutcome.invalidMatch) {
       context.go('/');
       return;
     }
-    _direction = match.direction;
-    _started = true;
-    notifier.start(match);
+    setState(() => _booted = true);
   }
 
   void _submit(String raw) {
@@ -95,22 +92,48 @@ class _DuelScreenState extends ConsumerState<DuelScreen> {
   Widget build(BuildContext context) {
     final game = ref.watch(duelControllerProvider);
     final isPractice = widget.practice;
+    final lanSession = ref.watch(offlineRoomControllerProvider).matchSession;
+    final isLan = lanSession != null && !isPractice;
+
+    if (isLan) {
+      final myDeviceId = ref.watch(deviceIdentityProvider).value?.deviceId;
+      ref.listen(offlineRoomControllerProvider.select((s) => s.liveState), (prev, next) {
+        if (myDeviceId != null) ref.read(duelControllerProvider.notifier).watchLanState(next, myDeviceId);
+      });
+      final lanResult = ref.watch(offlineRoomControllerProvider.select((s) => s.gameResult));
+      if (game.phase == DuelPhase.finished && _booted) {
+        if (lanResult != null) {
+          Future.microtask(() { if (context.mounted) context.go('/offline/result', extra: lanResult); });
+          return const Scaffold(body: Center(child: CircularProgressIndicator()));
+        }
+        // Reutiliza la pantalla de esperando jugadores del modo online.
+        return Scaffold(
+          backgroundColor: AppColors.surfaceContainerLowest,
+          body: SafeArea(
+            child: Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: GlitchTitle(label: context.l10n.duelWaitingPlayers),
+              ),
+            ),
+          ),
+        );
+      }
+    }
 
     // En práctica no hay rivales ni partida en red: se neutraliza la
     // dependencia de `activeMatchProvider` (evita rivales fantasma y bloqueos
     // de espera de una partida online anterior).
-    Match? liveMatch;
-    String? myUid;
-    if (!isPractice) {
-      liveMatch = ref.watch(activeMatchProvider).value;
-      myUid = ref.watch(currentUserProvider).value?.id;
+    var canShowResult = false;
+    if (!isPractice && !isLan) {
+      canShowResult = ref.watch(duelCanShowResultProvider);
 
       ref.listen(activeMatchProvider, (prev, next) {
         ref.read(duelControllerProvider.notifier).watchRival(next.value);
       });
     }
 
-    if (game.phase == DuelPhase.finished && _started) {
+    if (game.phase == DuelPhase.finished && _booted && !isLan) {
       // En práctica cerramos directo al resultado local, sin esperar rivales.
       if (isPractice) {
         Future.microtask(() {
@@ -124,7 +147,7 @@ class _DuelScreenState extends ConsumerState<DuelScreen> {
       }
       // Solo navegamos al resultado cuando todos los jugadores terminaron
       // (o ya hay ganador resuelto). Si el rival sigue jugando, esperamos.
-      if (_canShowResult(liveMatch, myUid)) {
+      if (canShowResult) {
         Future.microtask(() {
           if (context.mounted) context.go('/result');
         });
@@ -143,38 +166,30 @@ class _DuelScreenState extends ConsumerState<DuelScreen> {
       );
     }
 
-    return Scaffold(
-      backgroundColor: AppColors.surfaceContainerLowest,
-      body: SafeArea(
-        top: false,
-        child: Column(
-          children: [
-            _buildHeader(game),
-            Expanded(
-              child: game.phase == DuelPhase.countdown
-                  ? _buildCountdown(game)
-                  : _buildPlayfield(game),
-            ),
-            const SizedBox(height: 8),
-            // _buildStats(game, match: liveMatch, myUid: myUid),
-            const SizedBox(height: 16),
-            _buildInputField(),
-            const SizedBox(height: 16),
-          ],
+    return HostDisconnectGuard(
+      enabled: !widget.practice && !isLan,
+      child: Scaffold(
+        backgroundColor: AppColors.surfaceContainerLowest,
+        body: SafeArea(
+          top: false,
+          child: Column(
+            children: [
+              _buildHeader(game),
+              Expanded(
+                child: game.phase == DuelPhase.countdown
+                    ? _buildCountdown(game)
+                    : _buildPlayfield(game),
+              ),
+              const SizedBox(height: 8),
+              // _buildStats(game, match: liveMatch, myUid: myUid),
+              const SizedBox(height: 16),
+              _buildInputField(),
+              const SizedBox(height: 16),
+            ],
+          ),
         ),
       ),
     );
-  }
-
-  /// `true` cuando ya se puede mostrar el resultado: hay ganador resuelto
-  /// (lo puso el servidor) o todos los demás jugadores reportaron `finished`.
-  /// Mientras un rival siga jugando, el duelo muestra la pantalla de espera.
-  bool _canShowResult(Match? match, String? myUid) {
-    if (match == null || myUid == null) return false;
-    if (match.winnerId != null) return true;
-    final others = match.players.entries.where((e) => e.key != myUid).toList();
-    if (others.isEmpty) return true;
-    return others.every((e) => e.value.finished);
   }
 
   /// Carga útil de la práctica para pasar al resultado (re-play / volver).
@@ -326,7 +341,7 @@ class _DuelScreenState extends ConsumerState<DuelScreen> {
                         ),
                   const SizedBox(height: 16),
                   Text(
-                    _direction.instruction,
+                    game.direction.instruction,
                     style: TextStyle(
                       fontFamily: 'JetBrains Mono',
                       fontSize: 13,

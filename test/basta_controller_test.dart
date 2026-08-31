@@ -7,10 +7,41 @@ import 'package:type_fast/features/basta/application/basta_controller.dart';
 import 'package:type_fast/features/matchmaking/application/matchmaking_controller.dart';
 import 'package:type_fast/features/matchmaking/domain/entities/game_mode.dart';
 import 'package:type_fast/features/matchmaking/domain/entities/match.dart';
+import 'package:type_fast/features/matchmaking/domain/entities/match_outcome.dart';
 import 'package:type_fast/features/matchmaking/domain/entities/player_state.dart';
 import 'package:type_fast/features/matchmaking/domain/repositories/match_repository.dart';
+import 'package:type_fast/features/offline/application/offline_room_controller.dart';
+import 'package:type_fast/features/offline/domain/entities/lan_match_session.dart';
 
 import 'helpers/fakes.dart';
+
+/// Espía del canal LAN: sustituye al [OfflineRoomController] real (que sin host
+/// ni cliente conectado descartaría los envíos en silencio) para comprobar QUÉ
+/// publica el controlador de Basta al terminar la fase de juego.
+class RecordingOfflineRoom extends OfflineRoomController {
+  RecordingOfflineRoom() : super(_NullRef());
+
+  final List<Map<String, String>> rememberedAnswers = [];
+  final List<({String type, Map<String, dynamic> data})> sent = [];
+
+  @override
+  Future<void> hostRememberBastaAnswers(Map<String, String> answers) async {
+    rememberedAnswers.add(Map<String, String>.from(answers));
+  }
+
+  @override
+  Future<void> sendBasta(String type, Map<String, dynamic> data) async {
+    sent.add((type: type, data: Map<String, dynamic>.from(data)));
+  }
+}
+
+/// El [Ref] solo lo usa el controlador real (identidad del dispositivo, red);
+/// el espía sobrescribe todo lo que lo tocaría, así que nunca se invoca.
+class _NullRef implements Ref {
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnsupportedError('RecordingOfflineRoom no usa el Ref');
+}
 
 /// Extiende el [FakeMatchRepository] compartido grabando SOLO las llamadas
 /// específicas de basta (letra, fases, respuestas, vetos, scores y cierre de
@@ -43,7 +74,7 @@ class RecordingBastaRepo extends FakeMatchRepository {
       ({
         String matchId,
         String? roomId,
-        String winnerId,
+        String? winnerId,
         Map<String, int> finalScores
       })> finishBastaMatchCalls = [];
 
@@ -52,7 +83,7 @@ class RecordingBastaRepo extends FakeMatchRepository {
   void Function()? onNextBastaRound;
 
   @override
-  Future<void> setBastaLetter(String matchId, String letter) async {
+  Future<void> setBastaLetter(String matchId, String letter, {required int roundStartAt}) async {
     setBastaLetterCalls.add(letter);
     lastMatchId = matchId;
   }
@@ -150,7 +181,7 @@ class RecordingBastaRepo extends FakeMatchRepository {
   Future<void> finishBastaMatch(
     String matchId, {
     String? roomId,
-    required String winnerId,
+    required String? winnerId,
     required Map<String, int> finalScores,
   }) async {
     finishBastaMatchCalls.add((
@@ -283,9 +314,10 @@ void main() {
       expect(ctrl.state.letter, 'M');
       expect(ctrl.state.timeLeft, 30);
 
-      // El ticking descuenta desde duration.
-      async.elapse(const Duration(seconds: 3));
-      expect(ctrl.state.timeLeft, 27);
+      // El ticking descuenta desde duration (con margen sincronizado 3000ms:
+      // el ticker arranca a los 3s y de ahí tiquea cada segundo).
+      async.elapse(const Duration(seconds: 5));
+      expect(ctrl.state.timeLeft, 28);
 
       container.dispose();
     });
@@ -506,6 +538,14 @@ void main() {
       ctrl.submitAnswer('animales', 'perro'); // solo 1 de 3 → no completa
       expect(ctrl.state.timeLeft, 3);
 
+      // El ticker no arranca hasta el margen sincronizado (3000ms): los 3
+      // primeros elapses de 1s no descuentan nada todavía.
+      async.elapse(const Duration(seconds: 1));
+      expect(ctrl.state.timeLeft, 3);
+      async.elapse(const Duration(seconds: 1));
+      expect(ctrl.state.timeLeft, 3);
+      async.elapse(const Duration(seconds: 1));
+      expect(ctrl.state.timeLeft, 3);
       async.elapse(const Duration(seconds: 1));
       expect(ctrl.state.timeLeft, 2);
       async.elapse(const Duration(seconds: 1));
@@ -716,6 +756,7 @@ void main() {
           ),
           matchRepositoryProvider.overrideWithValue(fake),
           roomRepositoryProvider.overrideWithValue(FakeRoomRepository()),
+          historyRepositoryProvider.overrideWithValue(FakeHistoryRepository()),
           // Sala en curso (flujo de salas): se verifica que se borra al final.
           matchmakingControllerProvider.overrideWith(
             (ref) => _PrefilledMatchmaking(fake, ref),
@@ -755,11 +796,11 @@ void main() {
       async.flushMicrotasks();
       expect(closed, isTrue);
 
-      // Podio FINAL: partida completa terminada con ganador.
+      // Podio FINAL: partida completa terminada, sin ganador único.
       expect(ctrl.state.finished, isTrue);
       expect(ctrl.state.phase, BastaPhase.results);
-      // Empate a 30 → gana el primero del orden del mapa (u1, el host).
-      expect(ctrl.state.winnerId, 'u1');
+      // Empate a 30 → sin ganador único (empate).
+      expect(ctrl.state.winnerId, isNull);
       expect(ctrl.state.scores, {'u1': 30, 'guest1': 30});
 
       // Se cierra la PARTIDA completa: finishBastaMatch con winnerId,
@@ -768,11 +809,18 @@ void main() {
       final finishCall = fake.finishBastaMatchCalls.single;
       expect(finishCall.matchId, 'match-test');
       expect(finishCall.roomId, 'room-final');
-      expect(finishCall.winnerId, 'u1');
+      expect(finishCall.winnerId, isNull);
       expect(finishCall.finalScores, {'u1': 30, 'guest1': 30});
       // En la última ronda NO hay commit intermedio: todo lo hace
       // finishBastaMatch.
       expect(fake.commitBastaScoresCalls, isEmpty);
+
+      // Guarda el resultado en el historial personal como empate.
+      final history =
+          container.read(historyRepositoryProvider) as FakeHistoryRepository;
+      expect(history.added, hasLength(1));
+      expect(history.added.single.outcome, MatchOutcome.draw);
+      expect(history.added.single.score, 30);
 
       container.dispose();
     });
@@ -813,7 +861,8 @@ void main() {
       // Cierra la partida aunque el rival no esté listo.
       expect(fake.finishBastaMatchCalls, hasLength(1));
       expect(ctrl.state.finished, isTrue);
-      expect(ctrl.state.winnerId, 'u1');
+      // Empate a 30 → sin ganador único (empate).
+      expect(ctrl.state.winnerId, isNull);
 
       container.dispose();
     });
@@ -1438,6 +1487,337 @@ void main() {
       expect(ctrl.state.phase, BastaPhase.letter);
 
       container.dispose();
+    });
+  });
+
+  group('Basta LAN: vetos y avance de ronda (bug reportado por el usuario)', () {
+    test(
+        'applyLanVeto es idempotente: aplicar el mismo payload varias veces '
+        '(mensajes duplicados / disparos espurios del listener) no invierte '
+        'el veto', () {
+      fakeAsync((async) {
+        final fake = RecordingBastaRepo();
+        final container = makeContainer(fake);
+        container.read(currentUserProvider);
+        async.flushMicrotasks();
+
+        final ctrl = container.read(bastaControllerProvider.notifier);
+        ctrl.startLan(
+          const LanMatchSession(
+            matchId: 'm-lan',
+            mode: 'basta',
+            durationSeconds: 60,
+            categories: ['animales', 'cosas', 'nombres'],
+            rounds: 3,
+          ),
+          isHost: true,
+        );
+        async.flushMicrotasks();
+
+        final vetoPayload = {
+          'ownerId': 'guest1',
+          'category': 'animales',
+          'word': 'perro',
+          'voterId': 'u1',
+          'vetoed': true,
+        };
+        // El host reenvía el evento específico + un eco 'basta_phase' con el
+        // mismo dato, y una vez que la clave queda en el snapshot acumulado
+        // el listener de la pantalla puede volver a llamar aquí en cada
+        // actualización posterior no relacionada: simula 3 aplicaciones.
+        ctrl.applyLanVeto(vetoPayload);
+        ctrl.applyLanVeto(vetoPayload);
+        ctrl.applyLanVeto(vetoPayload);
+
+        expect(ctrl.lanVetoCount('guest1', 'animales', 'perro'), 1);
+        expect(ctrl.isVetoed('guest1', 'animales', 'perro', 'u1'), isTrue);
+
+        // Retirar el veto (vetoed: false) también es idempotente.
+        final unvetoPayload = {...vetoPayload, 'vetoed': false};
+        ctrl.applyLanVeto(unvetoPayload);
+        ctrl.applyLanVeto(unvetoPayload);
+
+        expect(ctrl.lanVetoCount('guest1', 'animales', 'perro'), 0);
+        expect(ctrl.isVetoed('guest1', 'animales', 'perro', 'u1'), isFalse);
+
+        container.dispose();
+      });
+    });
+
+    test(
+        'applyLanBastaState solo actualiza ready/corrected cuando el dato es '
+        'una List (guarda el contrato del que depende el fix de orden del '
+        'merge en offline_room_controller)', () {
+      fakeAsync((async) {
+        final fake = RecordingBastaRepo();
+        final container = makeContainer(fake);
+        container.read(currentUserProvider);
+        async.flushMicrotasks();
+
+        final ctrl = container.read(bastaControllerProvider.notifier);
+        ctrl.startLan(
+          const LanMatchSession(
+            matchId: 'm-lan',
+            mode: 'basta',
+            durationSeconds: 60,
+            categories: ['animales', 'cosas', 'nombres'],
+            rounds: 3,
+          ),
+          isHost: true,
+        );
+        async.flushMicrotasks();
+
+        // Snapshot correcto (post-fix): 'ready' es la lista autoritativa.
+        ctrl.applyLanBastaState({'ready': ['guest1']});
+        expect(ctrl.state.ready, {'guest1'});
+
+        // Snapshot corrupto (el bug reportado): la bandera cruda del cliente
+        // ('ready': true) sobrescribía la lista antes del fix de orden del
+        // merge. El guard de tipo debe ignorarlo sin borrar lo ya sincronizado.
+        ctrl.applyLanBastaState({'ready': true});
+        expect(ctrl.state.ready, {'guest1'});
+
+        // Mismo contrato para 'corrected'.
+        ctrl.applyLanBastaState({'corrected': ['guest1']});
+        expect(ctrl.state.corrected, {'guest1'});
+        ctrl.applyLanBastaState({'corrected': true});
+        expect(ctrl.state.corrected, {'guest1'});
+
+        container.dispose();
+      });
+    });
+  });
+
+  group('Basta LAN: puntaje duplicado y palabras que no se limpian '
+      '(bug reportado por el usuario)', () {
+    test(
+        'finishCorrection (LAN) NO duplica el puntaje: state.scores queda '
+        'como estaba (solo rondas anteriores) y el total real vive en '
+        'state.score.totalByPlayer', () {
+      fakeAsync((async) {
+        final fake = RecordingBastaRepo();
+        final container = makeContainer(fake);
+        container.read(currentUserProvider);
+        async.flushMicrotasks();
+
+        final ctrl = container.read(bastaControllerProvider.notifier);
+        ctrl.startLan(
+          const LanMatchSession(
+            matchId: 'm-lan',
+            mode: 'basta',
+            durationSeconds: 60,
+            categories: ['animales', 'cosas', 'nombres'],
+            rounds: 3,
+          ),
+          isHost: true,
+        );
+        async.flushMicrotasks();
+
+        ctrl.lanSetLetter('p');
+        async.flushMicrotasks();
+        ctrl.submitAnswer('animales', 'perro');
+        ctrl.submitAnswer('cosas', 'pelota');
+        ctrl.submitAnswer('nombres', 'pedro');
+        var done = false;
+        ctrl.stop().then((_) => done = true);
+        async.flushMicrotasks();
+        expect(done, isTrue);
+        expect(ctrl.state.phase, BastaPhase.correcting);
+
+        ctrl.finishCorrection();
+        async.flushMicrotasks();
+
+        expect(ctrl.state.phase, BastaPhase.results);
+        // 3 categorías, único jugador -> únicas (10 c/u) = 30 pts de RONDA.
+        expect(ctrl.state.score?.totalByPlayer['u1'], 30);
+        // `scores` NO debe incluir la ronda actual (sigue en 0, como antes
+        // de corregir): antes del fix quedaba en 30, duplicando el total
+        // mostrado por la pantalla del podio (scores + score.totalByPlayer).
+        expect(ctrl.state.scores['u1'] ?? 0, 0);
+
+        container.dispose();
+      });
+    });
+
+    test(
+        "applyLanBastaState ignora data['playerScores'] para state.scores: "
+        'solo cambia con data["scores"] (evita el segundo camino de '
+        'duplicado, para quien observa al rival)', () {
+      fakeAsync((async) {
+        final fake = RecordingBastaRepo();
+        final container = makeContainer(fake);
+        container.read(currentUserProvider);
+        async.flushMicrotasks();
+
+        final ctrl = container.read(bastaControllerProvider.notifier);
+        ctrl.startLan(
+          const LanMatchSession(
+            matchId: 'm-lan',
+            mode: 'basta',
+            durationSeconds: 60,
+            categories: ['animales', 'cosas', 'nombres'],
+            rounds: 3,
+          ),
+          isHost: true,
+        );
+        async.flushMicrotasks();
+
+        // Snapshot con SOLO 'playerScores' (puntos de LA RONDA, no
+        // acumulados): antes del fix esto pisaba `state.scores` entero.
+        ctrl.applyLanBastaState({
+          'playerScores': {'guest1': 30},
+        });
+        expect(ctrl.state.scores, isEmpty);
+
+        // El acumulado real SOLO llega con 'scores' (lo que envían
+        // nextRound/closeMatch).
+        ctrl.applyLanBastaState({
+          'scores': {'guest1': 30},
+        });
+        expect(ctrl.state.scores, {'guest1': 30});
+
+        container.dispose();
+      });
+    });
+
+    test(
+        "applyLanBastaState con phase:'letter' (ronda nueva) limpia los "
+        'vetos de la ronda anterior', () {
+      fakeAsync((async) {
+        final fake = RecordingBastaRepo();
+        final container = makeContainer(fake);
+        container.read(currentUserProvider);
+        async.flushMicrotasks();
+
+        final ctrl = container.read(bastaControllerProvider.notifier);
+        ctrl.startLan(
+          const LanMatchSession(
+            matchId: 'm-lan',
+            mode: 'basta',
+            durationSeconds: 60,
+            categories: ['animales', 'cosas', 'nombres'],
+            rounds: 3,
+          ),
+          isHost: true,
+        );
+        async.flushMicrotasks();
+
+        ctrl.applyLanVeto({
+          'ownerId': 'guest1',
+          'category': 'animales',
+          'word': 'perro',
+          'voterId': 'u1',
+          'vetoed': true,
+        });
+        expect(ctrl.lanVetoCount('guest1', 'animales', 'perro'), 1);
+
+        ctrl.applyLanBastaState({'phase': 'letter'});
+
+        expect(ctrl.lanVetoCount('guest1', 'animales', 'perro'), 0);
+        expect(ctrl.isVetoed('guest1', 'animales', 'perro', 'u1'), isFalse);
+
+        container.dispose();
+      });
+    });
+  });
+
+  group('Basta LAN: las palabras de quien NO paró el reloj no puntuaban '
+      '(bug reportado por el usuario)', () {
+    /// Arranca una ronda LAN en `playing` con una respuesta escrita y devuelve
+    /// el controlador junto al espía del canal LAN.
+    ({BastaController ctrl, RecordingOfflineRoom lan, ProviderContainer c})
+        setUpPlaying(FakeAsync async, {required bool isHost}) {
+      final lan = RecordingOfflineRoom();
+      final container = ProviderContainer(
+        overrides: [
+          currentUserProvider.overrideWith(
+            (ref) => Stream.value(
+              const UserProfile(id: 'u1', displayName: 'Ana'),
+            ),
+          ),
+          matchRepositoryProvider.overrideWithValue(RecordingBastaRepo()),
+          roomRepositoryProvider.overrideWithValue(FakeRoomRepository()),
+          userPrefsRepositoryProvider
+              .overrideWithValue(FakeUserPrefsRepository()),
+          offlineRoomControllerProvider.overrideWith((ref) => lan),
+        ],
+      );
+      container.read(currentUserProvider);
+      async.flushMicrotasks();
+
+      final ctrl = container.read(bastaControllerProvider.notifier);
+      ctrl.startLan(
+        const LanMatchSession(
+          matchId: 'm-lan',
+          mode: 'basta',
+          durationSeconds: 60,
+          categories: ['animales', 'cosas', 'nombres'],
+          rounds: 3,
+        ),
+        isHost: isHost,
+      );
+      async.flushMicrotasks();
+
+      // El host difunde la letra: entramos en `playing` y escribimos algo.
+      ctrl.applyLanBastaState({'phase': 'playing', 'letter': 'A'});
+      async.flushMicrotasks();
+      expect(ctrl.state.phase, BastaPhase.playing);
+      ctrl.submitAnswer('animales', 'ardilla');
+
+      return (ctrl: ctrl, lan: lan, c: container);
+    }
+
+    test(
+        'el jugador que NO paró publica sus respuestas al entrar en '
+        'correcting (host: las recuerda localmente)', () {
+      fakeAsync((async) {
+        final t = setUpPlaying(async, isHost: true);
+
+        // El rival paró el reloj: nos llega la fase, no la pulsamos nosotros.
+        t.ctrl.applyLanBastaState({'phase': 'correcting'});
+        async.flushMicrotasks();
+
+        expect(t.ctrl.state.phase, BastaPhase.correcting);
+        // Antes del fix esta lista quedaba vacía: las respuestas nunca salían
+        // del dispositivo y `scoreRound` daba 0 puntos a este jugador.
+        expect(t.lan.rememberedAnswers, [
+          {'animales': 'ardilla'}
+        ]);
+
+        t.c.dispose();
+      });
+    });
+
+    test('el cliente que NO paró envía basta_stop con sus respuestas', () {
+      fakeAsync((async) {
+        final t = setUpPlaying(async, isHost: false);
+
+        t.ctrl.applyLanBastaState({'phase': 'correcting'});
+        async.flushMicrotasks();
+
+        expect(t.lan.sent.length, 1);
+        expect(t.lan.sent.single.type, 'basta_stop');
+        expect(t.lan.sent.single.data['answers'], {'animales': 'ardilla'});
+
+        t.c.dispose();
+      });
+    });
+
+    test('el eco de correcting no vuelve a publicar las respuestas', () {
+      fakeAsync((async) {
+        final t = setUpPlaying(async, isHost: true);
+
+        t.ctrl.applyLanBastaState({'phase': 'correcting'});
+        async.flushMicrotasks();
+        // El host re-difunde `basta_phase` tras agregar las respuestas: ese
+        // eco llega de vuelta y NO debe disparar una segunda publicación.
+        t.ctrl.applyLanBastaState({'phase': 'correcting', 'answersByPlayer': {}});
+        async.flushMicrotasks();
+
+        expect(t.lan.rememberedAnswers.length, 1);
+
+        t.c.dispose();
+      });
     });
   });
 }

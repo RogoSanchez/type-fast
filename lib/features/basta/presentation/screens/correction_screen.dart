@@ -1,14 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../core/providers.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/neo_button.dart';
 import '../../../../core/widgets/neo_hero_text.dart';
 import '../../../../l10n/l10n.dart';
 import '../../../matchmaking/domain/entities/match.dart';
-import '../../../matchmaking/domain/entities/player_state.dart';
 import '../../application/basta_controller.dart';
+import '../../application/basta_correction_rows.dart';
 import '../widgets/correction_row.dart';
 
 /// Vista de la fase [BastaPhase.correcting] (mockup "word_review_compact"):
@@ -30,22 +29,11 @@ class CorrectionScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(bastaControllerProvider);
-    final myUid = ref.watch(currentUserProvider).value?.id;
-    final isPractice = state.isPractice;
-    final bMatch = match;
-
-    // En práctica la "tabla" es de un solo jugador (uno mismo).
-    final entries = isPractice
-        ? <MapEntry<String, PlayerState>>[
-            MapEntry(
-              myUid ?? 'local',
-              PlayerState(displayName: context.l10n.bastaYouLabel),
-            ),
-          ]
-        : bMatch?.players.entries.toList() ??
-            const <MapEntry<String, PlayerState>>[];
-
-    final playerCount = bMatch?.players.length ?? 0;
+    // La tabla (jugadores, palabras y estado de veto) llega ya resuelta para
+    // práctica, LAN y online. El nombre del jugador local es localizado, así
+    // que lo aporta la UI.
+    final correction =
+        ref.watch(bastaCorrectionRowsProvider(context.l10n.bastaYouLabel));
 
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -135,18 +123,23 @@ class CorrectionScreen extends ConsumerWidget {
           ],
         ),
         const SizedBox(height: 20),
-        for (final category in state.categories) ...[
+        for (final category in correction.categories) ...[
           _buildCategoryHeader(context, category),
-          for (final entry in entries)
-            _buildRow(
-              ref,
-              state: state,
-              entry: entry,
-              category: category,
-              myUid: myUid,
-              bMatch: bMatch,
-              isPractice: isPractice,
-              playerCount: playerCount,
+          for (final row in correction.rowsByCategory[category] ?? const [])
+            CorrectionRow(
+              playerName: row.playerName,
+              word: row.hasWord ? row.word : _emptyWord,
+              isMe: row.isMe,
+              vetoed: row.vetoed,
+              vetoCount: row.vetoCount,
+              playerCount: correction.playerCount,
+              onVeto: row.canVeto
+                  ? () => ref.read(bastaControllerProvider.notifier).vetoWord(
+                        ownerId: row.playerId,
+                        category: category,
+                        word: row.word,
+                      )
+                  : null,
             ),
           const SizedBox(height: 10),
         ],
@@ -210,54 +203,6 @@ class CorrectionScreen extends ConsumerWidget {
           ),
         ),
       ),
-    );
-  }
-
-  Widget _buildRow(
-    WidgetRef ref, {
-    required BastaState state,
-    required MapEntry<String, PlayerState> entry,
-    required String category,
-    required String? myUid,
-    required BastaMatch? bMatch,
-    required bool isPractice,
-    required int playerCount,
-  }) {
-    final words = isPractice
-        ? state.answers
-        : bMatch?.answers[entry.key] ?? const <String, String>{};
-    final word = words[category] ?? '';
-    final hasWord = word.trim().isNotEmpty;
-
-    final vetoed = !isPractice &&
-        bMatch?.vetoes[entry.key]?[category]?[word]?.containsKey(myUid) == true;
-    // Cualquier jugador puede vetar cuantas palabras quiera, incluidas las
-    // propias (el toggle lo gestiona BastaController.vetoWord). En práctica no
-    // hay nada que vetar (un solo jugador, sin nodo).
-    final canVeto = !isPractice && hasWord;
-
-    // Nº de votantes actuales de esta palabra (contador "X/Y" del mockup).
-    final vetoCount = isPractice
-        ? 0
-        : (bMatch?.vetoes[entry.key]?[category]?[word]?.length ?? 0);
-
-    return CorrectionRow(
-      playerName:
-          entry.value.displayName.isEmpty ? entry.key : entry.value.displayName,
-      word: hasWord ? word : _emptyWord,
-      isMe: entry.key == myUid,
-      vetoed: vetoed,
-      vetoCount: vetoCount,
-      playerCount: playerCount,
-      onVeto: canVeto
-          ? () {
-              ref.read(bastaControllerProvider.notifier).vetoWord(
-                    ownerId: entry.key,
-                    category: category,
-                    word: word,
-                  );
-            }
-          : null,
     );
   }
 }

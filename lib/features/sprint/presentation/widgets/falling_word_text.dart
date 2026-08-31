@@ -24,7 +24,7 @@ class FallingWordText extends StatelessWidget {
           fontFamily: 'JetBrains Mono',
           fontSize: 22,
           fontWeight: FontWeight.w700,
-          color: AppColors.surfaceBright,
+          color: Color.fromARGB(255, 106, 110, 119),
         ),
       );
     }

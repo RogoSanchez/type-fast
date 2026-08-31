@@ -10,10 +10,11 @@ import '../../matchmaking/domain/entities/game_mode.dart';
 import '../../matchmaking/domain/entities/match.dart';
 import '../../matchmaking/domain/entities/player_state.dart';
 import '../../matchmaking/domain/repositories/match_repository.dart';
+import '../../offline/application/offline_room_controller.dart';
+import '../../offline/domain/entities/lan_match_session.dart';
 
 enum SprintPhase { countdown, playing, finished }
 
-/// Una palabra cayendo por la pantalla.
 class FallingWord {
   FallingWord({
     required this.text,
@@ -22,11 +23,11 @@ class FallingWord {
   });
 
   final String text;
-  final double x; // posición horizontal 0..1
-  final double speed; // fracción de pantalla recorrida por segundo
-  double y = 0; // posición vertical 0..1
-  int typed = 0; // caracteres correctos tecleados
-  bool active = false; // es la palabra objetivo actual
+  final double x;
+  final double speed;
+  double y = 0;
+  int typed = 0;
+  bool active = false;
 
   bool get complete => typed >= text.length;
 }
@@ -51,17 +52,15 @@ class SprintState {
   final SprintPhase phase;
   final List<FallingWord> words;
   final String inputBuffer;
-  final int currentWordIndex; // palabras completadas
+  final int currentWordIndex;
   final int totalChars;
   final int errors;
   final double wpm;
-  final double accuracy; // 0.0 - 1.0
+  final double accuracy;
   final int timeLeft;
   final int duration;
   final double rivalProgress;
   final bool finished;
-
-  /// `true` cuando la partida es una práctica local (1 jugador, sin red).
   final bool isPractice;
 
   bool get isPlaying => phase == SprintPhase.playing;
@@ -110,43 +109,45 @@ class SprintController extends StateNotifier<SprintState> {
   Timer? _frameTimer;
   int _elapsedSeconds = 0;
   String? _matchId;
+  bool _isLan = false;
 
   List<String> _pool = [];
   int _spawnIndex = 0;
   double _elapsedFrames = 0;
   double _nextSpawnAt = 0.8;
 
-  /// Reinicia el controlador a un estado de partida nueva (countdown).
-  /// Evita que el `finished` de una partida anterior provoque redirecciones
-  /// espurias al resultado cuando aún no ha empezado la siguiente.
+  /// Último texto visto en el campo de captura, para reconstruir por
+  /// diferencia qué tecleó el jugador (ver [onRawInput]).
+  String _rawText = '';
+
+  bool get isLan => _isLan;
+
+  /// Id de la partida que este controller está jugando (`null` en práctica).
+  /// La pantalla de resultado lo usa para no premiar una partida ajena.
+  String? get playedMatchId => _matchId;
+
   void reset() {
     _ticker?.cancel();
     _frameTimer?.cancel();
     _matchId = null;
+    _isLan = false;
     _pool = [];
     _spawnIndex = 0;
     _elapsedSeconds = 0;
     _elapsedFrames = 0;
+    _rawText = '';
     state = const SprintState(phase: SprintPhase.countdown);
   }
 
-  /// Arranca la partida con la lista de palabras del nodo `activeMatches`.
   Future<void> start(Match match) async {
     final userId = _ref.read(currentUserProvider).value?.id;
     if (userId == null) return;
-
-    // Este controlador SOLO maneja la variante sellada de sprint: cualquier
-    // otro modo (duel/basta) no puede arrancar aquí.
     if (match is! SprintMatch) return;
-
-    // Nunca iniciar sobre una partida ya terminada.
     if (match.isFinished) return;
 
     _matchId = match.matchId;
-    // El `wordList` viene del nodo `activeMatches` (compartido por ambos
-    // jugadores) y ya es aleatorio de origen. NO se debe re-mezclar en el
-    // cliente: un shuffle local haría que cada jugador recibiera las mismas
-    // palabras pero en distinto orden, rompiendo la paridad del modo Sprint.
+    _isLan = false;
+    _rawText = '';
     _pool = List.of(match.wordList);
     if (_pool.isEmpty) _pool = const ['hola', 'mundo', 'tecla', 'veloz'];
 
@@ -161,34 +162,50 @@ class SprintController extends StateNotifier<SprintState> {
       duration: match.durationSeconds,
     );
 
-    // Countdown de 3s para que ambos jugadores empiecen juntos.
     _ticker?.cancel();
     _elapsedSeconds = 0;
     _ticker = Timer.periodic(const Duration(seconds: 1), (t) => _onTick());
   }
 
-  /// Arranca una sesión de práctica local (1 jugador, sin Firebase).
-  ///
-  /// Replica el arranque de [start] con las [words] recibidas, pero fuerza
-  /// `_matchId = null`: así `_reportProgress`, `_finish`, `resolveWinner` y
-  /// `_closeRoom` quedan inactivos (todos guardan con `_matchId == null`) y la
-  /// práctica nunca escribe en red, aunque el jugador venga de una partida
-  /// online con `_matchId` stale.
   void startPractice(List<String> words, int duration) {
     _ticker?.cancel();
     _frameTimer?.cancel();
-    _matchId = null; // garantía anti-fuga: nunca escribir a una partida previa.
+    _matchId = null;
+    _isLan = false;
     _pool = List.of(words);
     if (_pool.isEmpty) _pool = const ['hola', 'mundo', 'tecla', 'veloz'];
     _spawnIndex = 0;
     _elapsedSeconds = 0;
     _elapsedFrames = 0;
+    _rawText = '';
 
     state = SprintState(
       phase: SprintPhase.countdown,
       isPractice: true,
       timeLeft: duration,
       duration: duration,
+    );
+
+    _ticker = Timer.periodic(const Duration(seconds: 1), (t) => _onTick());
+  }
+
+  Future<void> startLan(LanMatchSession session, [Ref? refOverride]) async {
+    _ticker?.cancel();
+    _frameTimer?.cancel();
+    _matchId = session.matchId;
+    _isLan = true;
+    _pool = List.of(session.wordList);
+    if (_pool.isEmpty) _pool = const ['hola', 'mundo', 'tecla', 'veloz'];
+    _spawnIndex = 0;
+    _elapsedSeconds = 0;
+    _elapsedFrames = 0;
+    _rawText = '';
+
+    state = SprintState(
+      phase: SprintPhase.countdown,
+      isPractice: false,
+      timeLeft: session.durationSeconds,
+      duration: session.durationSeconds,
     );
 
     _ticker = Timer.periodic(const Duration(seconds: 1), (t) => _onTick());
@@ -233,21 +250,17 @@ class SprintController extends StateNotifier<SprintState> {
 
     final words = [...state.words];
 
-    // Mover hacia abajo.
     for (final w in words) {
       w.y += w.speed * dt;
     }
-    // Eliminar las que llegaron al fondo o se completaron.
     words.removeWhere((w) => w.y >= 1.0 || w.complete);
 
-    // Spawn programado.
     if (_elapsedFrames >= _nextSpawnAt) {
       final word = _nextWord();
       if (word != null) words.add(word);
       _nextSpawnAt += 1.4;
     }
 
-    // Si la palabra activa desapareció (se cayó), limpiar buffer.
     if (!words.any((w) => w.active)) {
       state = state.copyWith(words: words, inputBuffer: '');
     } else {
@@ -259,9 +272,6 @@ class SprintController extends StateNotifier<SprintState> {
     if (_pool.isEmpty) return null;
     final text = _pool[_spawnIndex % _pool.length];
     _spawnIndex++;
-    // El `x` se acota según la longitud de la palabra para que el chip
-    // nunca se salga por el borde derecho de la pantalla: las palabras
-    // largas arrancan más a la izquierda.
     final safeX = 0.05 + _rand.nextDouble() * (0.90 - 0.045 * text.length);
     return FallingWord(
       text: text,
@@ -270,7 +280,40 @@ class SprintController extends StateNotifier<SprintState> {
     );
   }
 
-  /// Procesa un carácter tecleado por el jugador.
+  /// Procesa el texto **completo** del campo de captura y sintetiza a partir
+  /// de él las pulsaciones ([typeCharacter] / [deleteChar]).
+  ///
+  /// Compara contra el texto anterior por prefijo común en vez de asumir que
+  /// solo cambió el último carácter: así funciona igual con teclas sueltas,
+  /// borrados múltiples, pegado y con las reescrituras del IME (que sustituyen
+  /// el texto entero de golpe).
+  ///
+  /// Devuelve `true` cuando el campo debe vaciarse — el buffer quedó vacío
+  /// porque la palabra se completó o se reinició tras un error—; es la única
+  /// responsabilidad que le queda al widget.
+  bool onRawInput(String text) {
+    var common = 0;
+    while (common < text.length &&
+        common < _rawText.length &&
+        text[common] == _rawText[common]) {
+      common++;
+    }
+
+    for (var i = _rawText.length; i > common; i--) {
+      deleteChar();
+    }
+    for (final ch in text.substring(common).split('')) {
+      typeCharacter(ch);
+    }
+
+    if (state.inputBuffer.isEmpty && text.isNotEmpty) {
+      _rawText = '';
+      return true;
+    }
+    _rawText = text;
+    return false;
+  }
+
   void typeCharacter(String ch) {
     if (!state.isPlaying || state.finished) return;
     if (ch == ' ') return;
@@ -284,7 +327,6 @@ class SprintController extends StateNotifier<SprintState> {
       return;
     }
 
-    // Activar la palabra candidata más cercana al fondo.
     for (final w in words) {
       w.active = false;
     }
@@ -313,7 +355,6 @@ class SprintController extends StateNotifier<SprintState> {
   }
 
   void _registerError(List<FallingWord> words, String buffer) {
-    // Colapsar el buffer al mayor prefijo coincidente con alguna palabra.
     var bestLen = 0;
     for (final w in state.words) {
       var i = 0;
@@ -347,7 +388,6 @@ class SprintController extends StateNotifier<SprintState> {
     );
   }
 
-  /// Backspace: borra el último carácter del buffer.
   void deleteChar() {
     if (!state.isPlaying || state.finished) return;
     if (state.inputBuffer.isEmpty) return;
@@ -374,19 +414,39 @@ class SprintController extends StateNotifier<SprintState> {
   }
 
   void _reportProgress() {
+    final minutes = _elapsedSeconds / 60.0;
+    final wpm = minutes <= 0 ? 0.0 : (state.totalChars / 5.0) / minutes;
+    final displayName = _ref.read(currentUserProvider).value?.displayName ?? '';
+    final snapshot = <String, dynamic>{
+      'progress': state.progress,
+      'currentIndex': state.currentWordIndex,
+      'wpm': wpm,
+      'score': state.currentWordIndex,
+      'errors': state.errors,
+      'finished': state.finished,
+      'displayName': displayName,
+    };
+
+    if (_isLan && _ref.read(offlineRoomControllerProvider).matchSession != null) {
+      final isHost = _ref.read(offlineRoomControllerProvider).isHost;
+      final notifier = _ref.read(offlineRoomControllerProvider.notifier);
+      if (isHost) {
+        unawaited(notifier.hostReportProgress(snapshot));
+      } else {
+        unawaited(notifier.sendProgress(snapshot));
+      }
+      return;
+    }
+
     final matchRepo = _ref.read(matchRepositoryProvider);
     final userId = _ref.read(currentUserProvider).value?.id;
     if (_matchId == null || userId == null) return;
-
-    // WPM estándar: 5 caracteres = 1 palabra, proyectado a 60s.
-    final minutes = _elapsedSeconds / 60.0;
-    final wpm = minutes <= 0 ? 0.0 : (state.totalChars / 5.0) / minutes;
 
     matchRepo.updatePlayerState(
       _matchId!,
       userId: userId,
       snapshot: MatchSnapshot(
-        displayName: _ref.read(currentUserProvider).value?.displayName ?? '',
+        displayName: displayName,
         progress: state.progress,
         currentIndex: state.currentWordIndex,
         errors: state.errors,
@@ -397,9 +457,6 @@ class SprintController extends StateNotifier<SprintState> {
     );
   }
 
-  /// Observa el nodo de la partida para ver al rival más fuerte (el líder).
-  /// Con varios jugadores, elige al de mayor progreso (no al primero que
-  /// aparezca) para mostrar el oponente a batir.
   void watchRival(Match? match) {
     if (match == null) return;
     final userId = _ref.read(currentUserProvider).value?.id;
@@ -416,18 +473,23 @@ class SprintController extends StateNotifier<SprintState> {
     }
   }
 
-  /// Id de la sala a cerrar al terminar la partida.
-  ///
-  /// ACOPLAMIENTO lobby → partida: el `roomId` puede venir de dos flujos.
-  ///  - Flujo viejo (auto-matchmaking): `matchmakingControllerProvider.roomId`,
-  ///    donde `findMatch()` guarda la sala efímera que emparejó a los rivales.
-  ///  - Flujo nuevo (salas del lobby): `roomControllerProvider.room?.id`, que
-  ///    es la sala persistente donde el host pulsó "Iniciar partida". Aquí el
-  ///    `MatchmakingController` nunca llega a enterarse de la sala, así que su
-  ///    `roomId` es siempre null y se cae al id de la sala actual.
-  /// Es solo una limpieza (borrar `rooms/{roomId}` tras marcar la partida como
-  /// `finished`); si ambos son null no se borra nada y la partida se cierra
-  /// igualmente.
+  void watchLanState(Map<String, Map<String, dynamic>> liveState, String myDeviceId) {
+    if (liveState.isEmpty) return;
+    double best = 0;
+    bool found = false;
+    for (final entry in liveState.entries) {
+      if (entry.key == myDeviceId) continue;
+      final progress = (entry.value['progress'] as num?)?.toDouble() ?? 0.0;
+      if (!found || progress > best) {
+        best = progress;
+        found = true;
+      }
+    }
+    if (found) {
+      state = state.copyWith(rivalProgress: best);
+    }
+  }
+
   String? _roomIdToClose() =>
       _ref.read(matchmakingControllerProvider).roomId ??
       _ref.read(roomControllerProvider).room?.id;
@@ -446,11 +508,31 @@ class SprintController extends StateNotifier<SprintState> {
           : (total / 5.0) / (_elapsedSeconds / 60.0),
     );
 
+    if (_isLan && _ref.read(offlineRoomControllerProvider).matchSession != null) {
+      final isHost = _ref.read(offlineRoomControllerProvider).isHost;
+      final notifier = _ref.read(offlineRoomControllerProvider.notifier);
+      final displayName = _ref.read(currentUserProvider).value?.displayName ?? '';
+      final snapshot = <String, dynamic>{
+        'progress': state.progress,
+        'currentIndex': state.currentWordIndex,
+        'wpm': state.wpm,
+        'score': state.currentWordIndex,
+        'errors': state.errors,
+        'finished': true,
+        'displayName': displayName,
+        'finishTimestamp': DateTime.now().millisecondsSinceEpoch,
+      };
+      if (isHost) {
+        unawaited(notifier.hostReportFinish(snapshot));
+      } else {
+        unawaited(notifier.sendFinish(snapshot));
+      }
+      return;
+    }
+
     final userId = _ref.read(currentUserProvider).value?.id;
     final matchRepo = _ref.read(matchRepositoryProvider);
     if (_matchId != null && userId != null) {
-      // Reportar el estado final (finished: true, WPM/errores reales) para
-      // que el rival vea el resultado definitivo y pueda resolverse el ganador.
       matchRepo.updatePlayerState(
         _matchId!,
         userId: userId,
@@ -465,7 +547,6 @@ class SprintController extends StateNotifier<SprintState> {
           score: state.currentWordIndex,
         ),
       );
-      // Determinar el ganador de forma autoritativa (transacción).
       unawaited(matchRepo.resolveWinner(
         _matchId!,
         userId: userId,
@@ -474,15 +555,22 @@ class SprintController extends StateNotifier<SprintState> {
     }
 
     if (_matchId != null) {
-      // Cerrar también la sala asociada para que el matchmaking no la reencuentre.
       matchRepo.finishMatch(_matchId!, roomId: _roomIdToClose());
     }
   }
 
-  /// Abandona la partida de forma limpia (cierra timers y la sala).
   void quit() {
     _ticker?.cancel();
     _frameTimer?.cancel();
+    if (_isLan && _ref.read(offlineRoomControllerProvider).matchSession != null) {
+      final notifier = _ref.read(offlineRoomControllerProvider.notifier);
+      final isHost = _ref.read(offlineRoomControllerProvider).isHost;
+      if (!isHost) {
+        unawaited(notifier.sendQuit());
+      }
+      state = state.copyWith(phase: SprintPhase.finished, finished: true);
+      return;
+    }
     final matchRepo = _ref.read(matchRepositoryProvider);
     final userId = _ref.read(currentUserProvider).value?.id;
     if (_matchId != null) {

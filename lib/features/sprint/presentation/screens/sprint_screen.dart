@@ -4,21 +4,23 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:type_fast/l10n/l10n.dart';
 
-import '../../../../core/providers.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/widgets/neo_background.dart';
 import '../../../../core/widgets/neo_bar.dart';
+import '../../../../core/widgets/neo_button.dart';
 import '../../../../core/widgets/neo_hero_text.dart';
+import '../../application/sprint_boot_controller.dart';
 import '../../application/sprint_controller.dart';
+import '../../application/sprint_leaderboard.dart';
 import '../../../matchmaking/application/practice_config.dart';
-import '../../../matchmaking/application/practice_launcher.dart';
 import '../../../matchmaking/application/matchmaking_controller.dart';
 import '../../../matchmaking/domain/entities/game_mode.dart';
-import '../../../matchmaking/domain/entities/match.dart';
 import '../../../matchmaking/domain/entities/player_state.dart';
+import '../../../offline/application/offline_room_controller.dart';
+import '../../../offline/application/offline_providers.dart';
 import '../widgets/danger_zone_line.dart';
 import '../widgets/falling_word_text.dart';
 import '../widgets/live_opponent_row.dart';
+import '../../../matchmaking/presentation/widgets/host_disconnect_guard.dart';
 
 /// Pantalla de juego del modo Contrarreloj (Sprint 60s) con palabras cayendo,
 /// rediseñada según `sprint_gameplay/code.html`:
@@ -45,8 +47,15 @@ class SprintScreen extends ConsumerStatefulWidget {
 class _SprintScreenState extends ConsumerState<SprintScreen> {
   final _inputCtrl = TextEditingController();
   final _focusNode = FocusNode();
-  String _lastText = '';
-  bool _started = false;
+
+  /// `true` en cuanto el arranque de ESTA pantalla terminó.
+  ///
+  /// No puede vivir en `SprintState`: el controller es global y sobrevive a la
+  /// partida anterior, así que al entrar a una nueva su estado sigue diciendo
+  /// `finished` hasta que el arranque (asíncrono, por microtask) lo reinicia.
+  /// Sin este flag el PRIMER build ya saltaría a `/result` con el resultado
+  /// viejo, en vez de jugar la partida nueva.
+  bool _booted = false;
 
   @override
   void initState() {
@@ -55,60 +64,82 @@ class _SprintScreenState extends ConsumerState<SprintScreen> {
   }
 
   Future<void> _boot() async {
-    // Reinicia el estado del juego por si quedó en "finished" de la partida
-    // anterior; de lo contrario el primer build redirigiría al resultado.
-    final notifier = ref.read(sprintControllerProvider.notifier);
-    notifier.reset();
+    final outcome = await ref.read(sprintBootControllerProvider).boot(
+          practice: widget.practice,
+          practiceConfig: widget.practiceConfig,
+        );
 
-    if (widget.practice) {
-      final cfg =
-          widget.practiceConfig ?? PracticeConfig.forMode(GameMode.sprint);
-      final words = await buildSprintWords(ref.read(wordBankProvider), cfg);
-      if (!mounted) return;
-      _started = true;
-      notifier.startPractice(words, cfg.timerSeconds);
-      return;
-    }
-
-    final match = await ref.read(activeMatchProvider.future).then((m) => m);
     if (!mounted) return;
-    if (match == null || match.isFinished) {
+    if (outcome == SprintBootOutcome.invalidMatch) {
       context.go('/');
       return;
     }
-    _started = true;
-    notifier.start(match);
+    setState(() => _booted = true);
   }
 
+  /// El campo de captura solo entrega su texto al controller; este sintetiza
+  /// las pulsaciones y responde si hay que vaciarlo (palabra completada o
+  /// buffer reiniciado tras un error).
   void _onInputChanged(String text) {
-    final ctrl = ref.read(sprintControllerProvider.notifier);
-    if (text.length > _lastText.length) {
-      ctrl.typeCharacter(text[_lastText.length]);
-    } else if (text.length < _lastText.length) {
-      ctrl.deleteChar();
-    }
-    _lastText = text;
+    final clear = ref.read(sprintControllerProvider.notifier).onRawInput(text);
+    if (clear) _inputCtrl.clear();
+  }
 
-    final game = ref.read(sprintControllerProvider);
-    if (game.inputBuffer.isEmpty && text.isNotEmpty) {
-      _inputCtrl.clear();
-      _lastText = '';
+  /// Vuelve a levantar el teclado tras cerrarlo por accidente.
+  ///
+  /// Cerrar el teclado NO siempre le quita el foco al campo: cuando lo
+  /// conserva, `requestFocus` es un no-op y hay que pedirle al motor que lo
+  /// muestre otra vez; si además perdió el foco, basta con recuperarlo.
+  void _reopenKeyboard() {
+    if (_focusNode.hasFocus) {
+      SystemChannels.textInput.invokeMethod<void>('TextInput.show');
+    } else {
+      _focusNode.requestFocus();
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    // El campo que captura las pulsaciones es invisible: si el teclado se
+    // cierra (gesto de retroceso, botón "ocultar"…) no queda NADA que tocar
+    // para reabrirlo y la partida se vuelve injugable. `viewInsets.bottom` es
+    // 0 solo cuando el teclado está totalmente recogido.
+    final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
     final game = ref.watch(sprintControllerProvider);
     final isPractice = widget.practice;
+    final lanSession = ref.watch(offlineRoomControllerProvider).matchSession;
+    final isLan = lanSession != null && !isPractice;
+
+    // LAN offline: usa liveState del host, no Firebase
+    if (isLan) {
+      final myDeviceId = ref.watch(deviceIdentityProvider).value?.deviceId;
+      ref.listen(offlineRoomControllerProvider.select((s) => s.liveState), (prev, next) {
+        if (myDeviceId != null) ref.read(sprintControllerProvider.notifier).watchLanState(next, myDeviceId);
+      });
+      // Resultado autoritativo LAN
+      final lanResult = ref.watch(offlineRoomControllerProvider.select((s) => s.gameResult));
+      if (game.phase == SprintPhase.finished && _booted) {
+        if (lanResult != null) {
+          Future.microtask(() { if (context.mounted) context.go('/offline/result', extra: lanResult); });
+        } else {
+          // Espera al host (evita navegar antes del veredicto)
+          return const Scaffold(body: Center(child: CircularProgressIndicator()));
+        }
+        return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      }
+      // Conexión perdida LAN
+      final connectionLost = ref.watch(offlineRoomControllerProvider.select((s) => s.connectionLost));
+      if (connectionLost) {
+        return Scaffold(body: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [const Icon(Icons.cloud_off, size:48), const SizedBox(height:16), Text(context.l10n.lanConnectionLost) ])));
+      }
+    }
 
     // En práctica no hay rivales ni partida en red: se neutraliza la
     // dependencia de `activeMatchProvider` (evita rivales fantasma de una
     // partida online anterior y redirecciones espurias).
-    Match? liveMatch;
-    String? myUid;
-    if (!isPractice) {
-      liveMatch = ref.watch(activeMatchProvider).value;
-      myUid = ref.watch(currentUserProvider).value?.id;
+    var opponents = const <PlayerState>[];
+    if (!isPractice && !isLan) {
+      opponents = ref.watch(sprintLeaderboardProvider);
 
       // Actualizar progreso del rival en cada snapshot.
       ref.listen(activeMatchProvider, (prev, next) {
@@ -116,7 +147,7 @@ class _SprintScreenState extends ConsumerState<SprintScreen> {
       });
     }
 
-    if (game.phase == SprintPhase.finished && _started) {
+    if (game.phase == SprintPhase.finished && _booted && !isLan) {
       Future.microtask(() {
         if (!context.mounted) return;
         if (isPractice) {
@@ -128,15 +159,24 @@ class _SprintScreenState extends ConsumerState<SprintScreen> {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
 
-    return Scaffold(
-      body: NeoBackground(
-        mode: NeoBgMode.dots,
-        spacing: 20,
-        color: AppColors.outlineVariant,
-        child: SafeArea(
+    return HostDisconnectGuard(
+      enabled: !isPractice && !isLan,
+      child: Scaffold(
+        floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
+        floatingActionButton: keyboardOpen
+            ? null
+            : NeoButton(
+                label: "",
+                icon: Icons.keyboard_alt_outlined,
+                backgroundColor: AppColors.primaryContainer,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                onPressed: _reopenKeyboard,
+              ),
+        body:  SafeArea(
           child: Column(
             children: [
-              _buildRivalSection(game, match: liveMatch, myUid: myUid),
+              _buildRivalSection(game, opponents: opponents),
               const SizedBox(height: 8),
               Expanded(
                 child: game.phase == SprintPhase.countdown
@@ -149,6 +189,7 @@ class _SprintScreenState extends ConsumerState<SprintScreen> {
                 child: Opacity(
                   opacity: 0,
                   child: TextField(
+      
                     controller: _inputCtrl,
                     focusNode: _focusNode,
                     autofocus: true,
@@ -172,11 +213,9 @@ class _SprintScreenState extends ConsumerState<SprintScreen> {
   // ── Clasificación en vivo de los rivales (quita la barra única "1 vs 1") ─
   Widget _buildRivalSection(
     SprintState game, {
-    required Match? match,
-    required String? myUid,
+    required List<PlayerState> opponents,
   }) {
     final timeLeft = game.timeLeft;
-    final opponents = _opponents(match, myUid);
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
@@ -208,7 +247,7 @@ class _SprintScreenState extends ConsumerState<SprintScreen> {
           ),
           const SizedBox(height: 8),
           for (final opp in opponents) ...[
-            LiveOpponentRow(player: opp.value, name: opp.value.displayName),
+            LiveOpponentRow(player: opp, name: opp.displayName),
             const SizedBox(height: 6),
           ],
           if (opponents.isEmpty)
@@ -227,14 +266,6 @@ class _SprintScreenState extends ConsumerState<SprintScreen> {
         ],
       ),
     );
-  }
-
-  /// Los rivales con mayor progreso (Top 3), para alimentar la clasificación.
-  List<MapEntry<String, PlayerState>> _opponents(Match? match, String? myUid) {
-    if (match == null) return const [];
-    final list = match.players.entries.where((e) => e.key != myUid).toList()
-      ..sort((a, b) => b.value.progress.compareTo(a.value.progress));
-    return list.take(3).toList();
   }
 
   Widget _buildCountdown(SprintState game) {

@@ -18,11 +18,21 @@ const String kRouletteAlphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 /// Margen que el host deja entre publicar la semilla y el arranque del giro:
 /// da tiempo a que el no-host la reciba por la red y arranque a la vez (en el
 /// mismo instante de servidor).
-const Duration kRouletteSpinDelay = Duration(milliseconds: 0);
+const Duration kRouletteSpinDelay = Duration(milliseconds: 600);
+
+/// Margen para el arranque de la ronda tras fijar la letra (Basta).
+/// El host publica `roundStartAt = serverTime + kRoundStartDelay` y programa
+/// su ticker para ese instante; los no-host hacen lo mismo al ver el nodo.
+///
+/// 3000ms (1s por número) deja hueco visible para la cuenta atrás "3-2-1" que
+/// muestra la pantalla de la ruleta mientras espera ese instante compartido:
+/// así todos los dispositivos (host incluido) cambian a la pantalla de juego
+/// en el MISMO instante de servidor, sin que el host la vea/arranque antes.
+const Duration kRoundStartDelay = Duration(seconds: 3);
 
 /// Duración de la animación del giro de la ruleta (idéntica en todos los
 /// dispositivos, igual que la rotación final).
-const Duration kRouletteSpinDuration = Duration(milliseconds: 2600);
+const Duration kRouletteSpinDuration = Duration(milliseconds: 2500);
 
 /// Índice de la letra que aterriza bajo la flecha para una [seed] de tirada.
 ///
@@ -46,6 +56,23 @@ double landingRotationRadians(int seed) {
   // Rotación R tal que letter_i quede en la parte de arriba:
   //   R ≡ -(i + 0.5) * anglePer  (mod 2π)
   return 2 * pi * turns - (li + 0.5) * anglePer;
+}
+
+/// Letra que queda bajo la flecha superior para una rotación arbitraria.
+///
+/// Es la inversa de [landingRotationRadians]: mientras la rueda gira, dice qué
+/// letra se está mostrando en ese frame. Pura y determinista.
+String letterAtRotation(double rotationRadians) {
+  const anglePer = 2 * pi / kRouletteAlphabet.length;
+  // El épsilon corrige el redondeo binario: en la rotación exacta de
+  // aterrizaje el cálculo da un entero teórico, pero puede llegar como
+  // `n - 1e-16` y el `floor` devolvería la letra ANTERIOR — un parpadeo de la
+  // letra equivocada en el último frame del giro.
+  const epsilon = 1e-9;
+  final raw = (-rotationRadians / anglePer - 0.5 + epsilon).floor();
+  final idx = ((raw % kRouletteAlphabet.length) + kRouletteAlphabet.length) %
+      kRouletteAlphabet.length;
+  return kRouletteAlphabet[idx];
 }
 
 /// Devuelve una letra aleatoria dentro de [kRouletteAlphabet] (siempre

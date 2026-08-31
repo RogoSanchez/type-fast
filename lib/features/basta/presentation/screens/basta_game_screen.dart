@@ -115,7 +115,7 @@ class BastaGameScreen extends ConsumerWidget {
     return Row(
       children: [
         Text(
-          'TYPE FAST',
+          'BASTA',
           style: const TextStyle(
             fontFamily: 'JetBrains Mono',
             fontSize: 16,

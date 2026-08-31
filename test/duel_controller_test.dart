@@ -6,6 +6,7 @@ import 'package:type_fast/features/matchmaking/domain/entities/game_mode.dart';
 import 'package:type_fast/features/matchmaking/domain/entities/match.dart';
 import 'package:type_fast/features/matchmaking/domain/entities/player_state.dart';
 import 'package:type_fast/features/matchmaking/domain/entities/translation_round.dart';
+import 'package:type_fast/features/offline/domain/entities/lan_match_session.dart';
 
 import 'helpers/fakes.dart';
 
@@ -201,6 +202,47 @@ void main() {
       expect(ctrl.state.finished, isTrue);
       expect(fake.lastUpdate?.finished, isTrue);
       expect(fake.winnerResolutions, isNotEmpty);
+      container.dispose();
+    });
+  });
+
+  test(
+      'duelo LAN: startLan usa session.duelRounds tal cual (paridad host/invitado), sin consultar el diccionario',
+      () {
+    fakeAsync((async) {
+      final fake = FakeMatchRepository();
+      final container = makeContainer(fake);
+      container.read(currentUserProvider);
+      async.flushMicrotasks();
+
+      final sharedRounds = const [
+        TranslationRound(
+          prompt: 'correr',
+          answers: ['run'],
+          category: 'verbos',
+        ),
+        TranslationRound(
+          prompt: 'casa',
+          answers: ['house', 'home'],
+          category: 'sustantivos',
+        ),
+      ];
+
+      final ctrl = container.read(duelControllerProvider.notifier);
+      ctrl.startLan(
+        LanMatchSession(
+          matchId: 'm-lan',
+          mode: 'duel',
+          durationSeconds: 20,
+          duelRounds: sharedRounds.map((r) => r.toJson()).toList(),
+        ),
+      );
+      async.flushMicrotasks();
+
+      // Las rondas del estado son EXACTAMENTE las de la sesión (mismo
+      // prompt/answers/category y mismo orden), no una generación local.
+      expect(ctrl.state.rounds, equals(sharedRounds));
+
       container.dispose();
     });
   });
