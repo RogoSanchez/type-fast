@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:type_fast/core/providers.dart';
-import 'package:type_fast/core/audio/tick_player.dart';
 import 'package:type_fast/core/utils/translation_dictionary.dart';
 import 'package:type_fast/features/auth/data/repositories/user_prefs_repository.dart';
 import 'package:type_fast/features/auth/domain/avatar_purchase_exception.dart';
@@ -16,16 +15,6 @@ import 'package:type_fast/features/matchmaking/domain/entities/room_visibility.d
 import 'package:type_fast/features/matchmaking/domain/entities/translation_round.dart';
 import 'package:type_fast/features/matchmaking/domain/repositories/match_repository.dart';
 import 'package:type_fast/features/matchmaking/domain/repositories/room_repository.dart';
-
-/// Tick de ruleta NO-op para tests (sin plataforma de audio en flutter_test).
-class FakeTickPlayer extends TickPlayer {
-  int playCount = 0;
-
-  @override
-  void play() {
-    playCount++;
-  }
-}
 
 // /// Intersticial NO-op para tests (sin SDK de AdMob en flutter_test).
 // class FakeInterstitialAdController implements InterstitialAdController {
