@@ -48,6 +48,9 @@ class _NeverResolvingAuthRepository implements AuthRepository {
   Future<void> updateDisplayName(String displayName) async {}
 
   @override
+  Future<void> sendPasswordResetEmail(String email) async {}
+
+  @override
   Future<void> signOut() async {
     signOutCalled = true;
   }

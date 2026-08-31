@@ -83,6 +83,42 @@ class AppLocalizationsEs extends AppLocalizations {
   String get authLoginBrandTitle => 'TYPE FAST';
 
   @override
+  String get authLoginForgotPasswordLink => '¿Olvidaste tu contraseña?';
+
+  @override
+  String get authLoginTermsPrefix => 'Al continuar aceptas los';
+
+  @override
+  String get authLoginTermsLinkLabel => 'Términos y Condiciones';
+
+  @override
+  String get authForgotPasswordTitle => 'Recuperar contraseña';
+
+  @override
+  String get authForgotPasswordSubtitle =>
+      'Escribe tu correo y te enviaremos un enlace para restablecer tu contraseña.';
+
+  @override
+  String get authForgotPasswordEmailHint => 'player@domain.com';
+
+  @override
+  String get authForgotPasswordEmptyEmailMessage => 'Escribe tu correo.';
+
+  @override
+  String get authForgotPasswordInvalidEmailMessage =>
+      'Ese correo no tiene un formato válido.';
+
+  @override
+  String get authForgotPasswordSubmitButton => 'Enviar';
+
+  @override
+  String get authForgotPasswordSuccessTitle => 'Correo enviado';
+
+  @override
+  String get authForgotPasswordSuccessMessage =>
+      'Revisa tu bandeja de entrada para restablecer tu contraseña.';
+
+  @override
   String get authSignUpMissingNameMessage => 'Escribe un nombre de usuario.';
 
   @override

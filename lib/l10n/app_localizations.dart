@@ -233,7 +233,7 @@ abstract class AppLocalizations {
   /// No description provided for @authLoginCreateAccountLink.
   ///
   /// In en, this message translates to:
-  /// **'Create account'**
+  /// **'Don\'t have an account? Sign Up'**
   String get authLoginCreateAccountLink;
 
   /// No description provided for @authLoginBrandTitle.
@@ -241,6 +241,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'TYPE FAST'**
   String get authLoginBrandTitle;
+
+  /// No description provided for @authLoginForgotPasswordLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Forgot your password?'**
+  String get authLoginForgotPasswordLink;
+
+  /// No description provided for @authLoginTermsPrefix.
+  ///
+  /// In en, this message translates to:
+  /// **'By continuing you accept the'**
+  String get authLoginTermsPrefix;
+
+  /// No description provided for @authLoginTermsLinkLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Terms and Conditions'**
+  String get authLoginTermsLinkLabel;
+
+  /// No description provided for @authForgotPasswordTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset password'**
+  String get authForgotPasswordTitle;
+
+  /// No description provided for @authForgotPasswordSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Type your email and we\'ll send you a link to reset your password.'**
+  String get authForgotPasswordSubtitle;
+
+  /// No description provided for @authForgotPasswordEmailHint.
+  ///
+  /// In en, this message translates to:
+  /// **'player@domain.com'**
+  String get authForgotPasswordEmailHint;
+
+  /// No description provided for @authForgotPasswordEmptyEmailMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Type your email.'**
+  String get authForgotPasswordEmptyEmailMessage;
+
+  /// No description provided for @authForgotPasswordInvalidEmailMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'That email isn\'t in a valid format.'**
+  String get authForgotPasswordInvalidEmailMessage;
+
+  /// No description provided for @authForgotPasswordSubmitButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get authForgotPasswordSubmitButton;
+
+  /// No description provided for @authForgotPasswordSuccessTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Email sent'**
+  String get authForgotPasswordSuccessTitle;
+
+  /// No description provided for @authForgotPasswordSuccessMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your inbox to reset your password.'**
+  String get authForgotPasswordSuccessMessage;
 
   /// No description provided for @authSignUpMissingNameMessage.
   ///

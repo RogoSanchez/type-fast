@@ -1,4 +1,5 @@
 import 'package:firebase_auth/firebase_auth.dart' as fa;
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
@@ -51,6 +52,22 @@ class AuthController extends StateNotifier<AuthState> {
     await _run(() => _ref.read(authRepositoryProvider).signInAsGuest());
   }
 
+  /// A diferencia del resto de acciones, NO pasa por [_run]: el estado
+  /// (`AuthState`) es global y lo observa [LoginScreen] tanto para su
+  /// indicador de "Autenticando..." como para su dialog de error — si esta
+  /// acción lo tocara, un fallo al recuperar contraseña dispararía también
+  /// el dialog de error del login por encima del propio dialog de
+  /// recuperación. En su lugar, devuelve directamente el código de error
+  /// (o `null` si se envió bien) para que el dialog lo muestre inline.
+  Future<String?> sendPasswordResetEmail(String email) async {
+    try {
+      await _ref.read(authRepositoryProvider).sendPasswordResetEmail(email);
+      return null;
+    } catch (e) {
+      return _friendlyError(e);
+    }
+  }
+
   /// Actualiza el nombre de usuario en la nube y refresca el perfil actual.
   Future<void> updateDisplayName(String displayName) async {
     try {
@@ -94,6 +111,8 @@ class AuthController extends StateNotifier<AuthState> {
   /// mensaje localizado vía [authErrorMessage]. Devuelve `null` cuando no
   /// hay que mostrar nada (p. ej. el usuario canceló el flujo de Google).
   static String? _friendlyError(Object e) {
+    // TODO(debug): quitar una vez diagnosticado el error de login con Google.
+    debugPrint('AuthController error: $e');
     if (e is fa.FirebaseAuthException) {
       return switch (e.code) {
         'user-not-found' || 'invalid-credential' => 'invalid-credential',

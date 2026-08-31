@@ -12,6 +12,9 @@
 .swiftpm/
 migrate_working_dir/
 
+# Firebase CLI local cache (deploy hashes, no aporta nada versionado)
+.firebase/
+
 # IntelliJ related
 *.iml
 *.ipr

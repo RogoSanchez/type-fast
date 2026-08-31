@@ -21,5 +21,10 @@
   },
   "database": {
     "rules": "database.rules.json"
+  },
+  "hosting": {
+    "site": "type-fast-rogo",
+    "public": "public",
+    "ignore": ["firebase.json", "**/.*"]
   }
 }

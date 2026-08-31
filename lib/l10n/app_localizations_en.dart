@@ -76,10 +76,46 @@ class AppLocalizationsEn extends AppLocalizations {
   String get authLoginGuestLink => 'Play as guest';
 
   @override
-  String get authLoginCreateAccountLink => 'Create account';
+  String get authLoginCreateAccountLink => 'Don\'t have an account? Sign Up';
 
   @override
   String get authLoginBrandTitle => 'TYPE FAST';
+
+  @override
+  String get authLoginForgotPasswordLink => 'Forgot your password?';
+
+  @override
+  String get authLoginTermsPrefix => 'By continuing you accept the';
+
+  @override
+  String get authLoginTermsLinkLabel => 'Terms and Conditions';
+
+  @override
+  String get authForgotPasswordTitle => 'Reset password';
+
+  @override
+  String get authForgotPasswordSubtitle =>
+      'Type your email and we\'ll send you a link to reset your password.';
+
+  @override
+  String get authForgotPasswordEmailHint => 'player@domain.com';
+
+  @override
+  String get authForgotPasswordEmptyEmailMessage => 'Type your email.';
+
+  @override
+  String get authForgotPasswordInvalidEmailMessage =>
+      'That email isn\'t in a valid format.';
+
+  @override
+  String get authForgotPasswordSubmitButton => 'Send';
+
+  @override
+  String get authForgotPasswordSuccessTitle => 'Email sent';
+
+  @override
+  String get authForgotPasswordSuccessMessage =>
+      'Check your inbox to reset your password.';
 
   @override
   String get authSignUpMissingNameMessage => 'Type a username.';
