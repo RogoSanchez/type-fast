@@ -525,8 +525,12 @@ class FirebaseMatchRepository implements MatchRepository {
 
   Future<int> _loadServerOffset() async {
     try {
-      final snap = await _db.ref('.info/serverTimeOffset').get();
-      final value = (snap.value as num?)?.toInt() ?? 0;
+      // `.info/serverTimeOffset` es un nodo sintético que resuelve el propio
+      // SDK cliente (nunca existe en el servidor real): `.get()` fuerza una
+      // consulta al servidor y este la rechaza con "Invalid token in path".
+      // `.once()` sí respeta el manejo local especial de `.info/*`.
+      final snap = await _db.ref('.info/serverTimeOffset').once();
+      final value = (snap.snapshot.value as num?)?.toInt() ?? 0;
       // ignore: avoid_print
       print('[SYNC-DEBUG] _loadServerOffset OK -> $value ms');
       return value;
