@@ -27,8 +27,11 @@ import 'package:type_fast/features/matchmaking/domain/repositories/room_reposito
 /// **Web** de tu proyecto Firebase (Firebase console → Project settings →
 /// tus apps → Web app → Web client ID), que es la cadena terminada en
 /// `.apps.googleusercontent.com`. Tiene que estar en el `google-services.json`
-/// del proyecto (sección `oauth_client` con `client_type` Web).
-const String kGoogleWebClientId = '1002851251686-g6vr3ign55pqt4fefjk0j8bnnkkjh2bd.apps.googleusercontent.com';
+/// del proyecto, en la sección `oauth_client` con `client_type: 3` (Web) —
+/// NO el de `client_type: 1` (Android, trae `android_info` con el SHA-1):
+/// pasarle ese por error produce el error en runtime "[28444] Developer
+/// console is not set up correctly".
+const String kGoogleWebClientId = '1002851251686-p31budesp8cv0ortuv7eptkgv8evg32s.apps.googleusercontent.com';
 
 /// Repositorios base. Se pueden sustituir por mocks en tests.
 final authRepositoryProvider = Provider<AuthRepository>(
