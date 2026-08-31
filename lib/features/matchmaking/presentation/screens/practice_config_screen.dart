@@ -2,14 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../../core/providers.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/translation_dictionary.dart';
 import '../../../../core/widgets/neo_button.dart';
 import '../../../../core/widgets/neo_box.dart';
 import '../../../../l10n/l10n.dart';
 import '../../../basta/application/basta_defaults.dart';
+import '../../application/dictionary_categories.dart';
 import '../../application/practice_config.dart';
+import '../../application/practice_config_controller.dart';
 import '../../domain/entities/game_mode.dart';
 import '../widgets/option_row.dart';
 import '../widgets/setting_box.dart';
@@ -31,14 +32,8 @@ class PracticeConfigScreen extends ConsumerStatefulWidget {
 }
 
 class _PracticeConfigScreenState extends ConsumerState<PracticeConfigScreen> {
-  late int _timerSeconds = PracticeConfig.forMode(_mode).timerSeconds;
-
-  TranslationDirection _direction = TranslationDirection.esToEn;
-  String _category = ''; // '' = todas las categorías
-  List<String> _categories = const [];
-
-  /// Editor de categorías del modo basta (misma lógica que la creación de
-  /// sala): el jugador puede añadir/quitar las categorías de la ronda.
+  /// Campo del editor de categorías del modo basta: es estado visual, el resto
+  /// vive en [practiceConfigControllerProvider].
   final TextEditingController _newCategoryCtrl = TextEditingController();
 
   GameMode get _mode => widget.mode ?? GameMode.sprint;
@@ -53,23 +48,23 @@ class _PracticeConfigScreenState extends ConsumerState<PracticeConfigScreen> {
   Color get _accentForeground =>
       _isDuel ? AppColors.onSecondary : AppColors.onPrimaryContainer;
 
-  bool _bastaSeeded = false;
+  /// Clave del editor. Lleva las categorías por defecto del basta ya
+  /// localizadas: van en la clave y no en una llamada de siembra porque
+  /// Riverpod prohíbe modificar un provider durante `didChangeDependencies`.
+  late PracticeConfigKey _key;
 
-  @override
-  void initState() {
-    super.initState();
-    if (_isDuel) _loadCategories();
-  }
+  PracticeConfigController get _config =>
+      ref.read(practiceConfigControllerProvider(_key).notifier);
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    // `context.l10n` no es accesible en initState; sembramos las categorías
-    // por defecto localizadas aquí (una sola vez).
-    if (_isBasta && !_bastaSeeded) {
-      _bastaSeeded = true;
-      _categories = defaultBastaCategories(context.l10n);
-    }
+    // `context.l10n` no es accesible en initState: la clave se arma aquí.
+    _key = PracticeConfigKey(
+      mode: _mode,
+      bastaDefaults:
+          _isBasta ? defaultBastaCategories(context.l10n) : const [],
+    );
   }
 
   @override
@@ -78,34 +73,17 @@ class _PracticeConfigScreenState extends ConsumerState<PracticeConfigScreen> {
     super.dispose();
   }
 
-  Future<void> _loadCategories() async {
-    try {
-      final names =
-          await ref.read(translationDictionaryProvider).categoryNames(_direction);
-      if (mounted && names.isNotEmpty) setState(() => _categories = names);
-    } catch (_) {}
-  }
-
+  /// Añade lo escrito; solo vacía el campo si la categoría entró de verdad
+  /// (si estaba duplicada, no se pierde lo tecleado).
   void _addCategory() {
-    final name = _newCategoryCtrl.text.trim();
-    if (name.isEmpty || _categories.contains(name)) return;
-    setState(() {
-      _categories = [..._categories, name];
-      _newCategoryCtrl.clear();
-    });
+    if (_config.addCategory(_newCategoryCtrl.text)) _newCategoryCtrl.clear();
   }
 
-  void _removeCategory(String category) {
-    setState(() {
-      _categories = _categories.where((c) => c != category).toList();
-    });
-  }
-
-  Widget _buildBastaCategoryEditor() {
+  Widget _buildBastaCategoryEditor(List<String> categories) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final category in _categories)
+        for (final category in categories)
           Container(
             margin: const EdgeInsets.only(bottom: 8),
             padding: const EdgeInsets.only(left: 12, top: 6, bottom: 6, right: 6),
@@ -130,7 +108,7 @@ class _PracticeConfigScreenState extends ConsumerState<PracticeConfigScreen> {
                   ),
                 ),
                 GestureDetector(
-                  onTap: () => _removeCategory(category),
+                  onTap: () => _config.removeCategory(category),
                   child: Container(
                     width: 26,
                     height: 26,
@@ -145,7 +123,7 @@ class _PracticeConfigScreenState extends ConsumerState<PracticeConfigScreen> {
               ],
             ),
           ),
-        if (_categories.isEmpty)
+        if (categories.isEmpty)
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
             child: Text(
@@ -236,18 +214,19 @@ class _PracticeConfigScreenState extends ConsumerState<PracticeConfigScreen> {
     );
   }
 
-  void _start() {
-    final cfg = PracticeConfig(
-      timerSeconds: _timerSeconds,
-      direction: _direction,
-      category: _category,
-      categories: _isBasta ? _categories : const [],
-    );
-    context.push('/practice', extra: PracticeRouteArgs(mode: _mode, config: cfg));
-  }
+  void _start() =>
+      context.push('/practice', extra: _config.routeArgs);
 
   @override
   Widget build(BuildContext context) {
+    final cfg = ref.watch(practiceConfigControllerProvider(_key));
+    // Categorías del diccionario (solo el selector del duelo); las del basta
+    // son las del propio editor.
+    final dictionaryCategories = _isDuel
+        ? (ref.watch(dictionaryCategoriesProvider(cfg.direction)).value ??
+            const <String>[])
+        : const <String>[];
+
     return Scaffold(
       appBar: AppBar(
         title: Text(context.l10n.practiceConfigTitle),
@@ -286,8 +265,8 @@ class _PracticeConfigScreenState extends ConsumerState<PracticeConfigScreen> {
                       for (final t in PracticeConfig.timerOptions)
                         OptionData(value: t, label: '${t}s'),
                     ],
-                    selected: _timerSeconds,
-                    onSelected: (v) => setState(() => _timerSeconds = v),
+                    selected: cfg.timerSeconds,
+                    onSelected: _config.setTimerSeconds,
                   ),
                 ),
                 if (_isBasta) ...[
@@ -297,7 +276,7 @@ class _PracticeConfigScreenState extends ConsumerState<PracticeConfigScreen> {
                     accentForeground: _accentForeground,
                     icon: Icons.category_outlined,
                     title: context.l10n.practiceConfigCategoriesTitle,
-                    child: _buildBastaCategoryEditor(),
+                    child: _buildBastaCategoryEditor(cfg.categories),
                   ),
                 ],
                 if (_isDuel) ...[
@@ -320,11 +299,8 @@ class _PracticeConfigScreenState extends ConsumerState<PracticeConfigScreen> {
                           label: context.l10n.practiceConfigDirectionEnToEs,
                         ),
                       ],
-                      selected: _direction,
-                      onSelected: (v) {
-                        setState(() => _direction = v);
-                        _loadCategories();
-                      },
+                      selected: cfg.direction,
+                      onSelected: _config.setDirection,
                     ),
                   ),
                   const SizedBox(height: 16),
@@ -333,7 +309,7 @@ class _PracticeConfigScreenState extends ConsumerState<PracticeConfigScreen> {
                     accentForeground: _accentForeground,
                     icon: Icons.category_outlined,
                     title: context.l10n.practiceConfigCategoryTitle,
-                    child: _categories.isEmpty
+                    child: dictionaryCategories.isEmpty
                         ? Text(
                             context.l10n.practiceConfigLoadingCategories,
                             style: const TextStyle(
@@ -352,15 +328,14 @@ class _PracticeConfigScreenState extends ConsumerState<PracticeConfigScreen> {
                                 value: '',
                                 label: context.l10n.practiceConfigCategoryAll,
                               ),
-                              for (final c in _categories)
+                              for (final c in dictionaryCategories)
                                 OptionData(
                                   value: c,
                                   label: TranslationDictionary.categoryLabel(c),
                                 ),
                             ],
-                            selected: _category,
-                            onSelected: (v) =>
-                                setState(() => _category = v),
+                            selected: cfg.category,
+                            onSelected: _config.setCategory,
                           ),
                   ),
                 ],

@@ -2,13 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/providers.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/neo_box.dart';
 import '../../../../core/widgets/neo_button.dart';
 import '../../../../core/widgets/neo_hero_text.dart';
 import '../../../../l10n/l10n.dart';
-import '../../../duel/application/duel_controller.dart';
-import '../../../sprint/application/sprint_controller.dart';
+import '../../../sprint/application/practice_result_view.dart';
 import '../../../sprint/presentation/widgets/stat_tile.dart';
 import '../../application/practice_config.dart';
 import '../../domain/entities/game_mode.dart';
@@ -18,31 +18,35 @@ import '../../domain/entities/game_mode.dart';
 /// Muestra las estadísticas locales del controlador y permite repetir la
 /// práctica con la misma configuración o volver al menú. NO escribe en
 /// Firebase ni en el historial.
-class PracticeResultScreen extends ConsumerWidget {
+class PracticeResultScreen extends ConsumerStatefulWidget {
   const PracticeResultScreen({super.key, this.args});
 
   final PracticeRouteArgs? args;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<PracticeResultScreen> createState() =>
+      _PracticeResultScreenState();
+}
+
+class _PracticeResultScreenState extends ConsumerState<PracticeResultScreen> {
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(
+      () => ref.read(interstitialAdControllerProvider).showIfDue(),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final args = widget.args;
     final mode = args?.mode ?? GameMode.sprint;
     final isDuel = mode == GameMode.duel;
 
-    // Lectura de las estadísticas del controlador correspondiente.
-    final int score;
-    final double wpm;
-    final double accuracy;
-    if (isDuel) {
-      final game = ref.watch(duelControllerProvider);
-      score = game.score;
-      wpm = game.wpm;
-      accuracy = game.accuracy;
-    } else {
-      final game = ref.watch(sprintControllerProvider);
-      score = game.currentWordIndex;
-      wpm = game.wpm;
-      accuracy = game.accuracy;
-    }
+    final result = ref.watch(practiceResultProvider(mode));
+    final score = result.score;
+    final wpm = result.wpm;
+    final accuracy = result.accuracy;
 
     final scoreLabel = isDuel
       ? context.l10n.practiceResultScoreHitsLabel

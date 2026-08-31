@@ -1,5 +1,6 @@
 import '../../../../core/utils/translation_dictionary.dart';
 import '../domain/entities/game_mode.dart';
+import 'room_config.dart';
 
 /// Configuración de una sesión de práctica (un jugador, sin red).
 ///
@@ -15,13 +16,13 @@ class PracticeConfig {
     this.categories = const [],
   });
 
-  /// Opciones de duración disponibles (mismo rango que `CreateRoomScreen`).
-  static const timerOptions = [30, 60, 90, 120];
+  /// Opciones de duración disponibles (las mismas que una sala online).
+  static const timerOptions = kOnlineTimerOptions;
 
   /// Configuración por defecto para [mode]: tiempo redondeado a la opción más
   /// cercana del valor nativo del modo.
   factory PracticeConfig.forMode(GameMode mode) => PracticeConfig(
-        timerSeconds: _nearestTimerOption(mode.defaultDuration),
+        timerSeconds: nearestTimerOption(mode.defaultDuration, timerOptions),
       );
 
   /// Duración de la partida (o de cada ronda en Basta) en segundos.
@@ -47,11 +48,6 @@ class PracticeConfig {
         direction: direction ?? this.direction,
         category: category ?? this.category,
         categories: categories ?? this.categories,
-      );
-
-  /// Devuelve la opción de duración más cercana a [duration].
-  static int _nearestTimerOption(int duration) => timerOptions.reduce(
-        (a, b) => (a - duration).abs() <= (b - duration).abs() ? a : b,
       );
 }
 

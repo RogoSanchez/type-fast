@@ -29,6 +29,9 @@ void main() {
         historyRepositoryProvider.overrideWithValue(history),
         matchRepositoryProvider.overrideWithValue(matchRepo),
         roomRepositoryProvider.overrideWithValue(FakeRoomRepository()),
+        // El intersticial que se dispara al ver el resultado lee las prefs
+        // locales; sin este fake se buscaría la caja real de Hive.
+        userPrefsRepositoryProvider.overrideWithValue(FakeUserPrefsRepository()),
         sprintControllerProvider.overrideWith(
           (ref) => _SeededSprintController(
             ref,
