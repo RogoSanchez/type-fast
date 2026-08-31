@@ -1,0 +1,1781 @@
+{
+    "verbos": {
+        "run": [
+            "correr"
+        ],
+        "walk": [
+            "caminar",
+            "andar"
+        ],
+        "jump": [
+            "saltar"
+        ],
+        "fly": [
+            "volar"
+        ],
+        "swim": [
+            "nadar"
+        ],
+        "crawl": [
+            "gatear",
+            "arrastrarse"
+        ],
+        "climb": [
+            "escalar",
+            "trepar"
+        ],
+        "fall": [
+            "caer",
+            "caerse"
+        ],
+        "slide": [
+            "deslizar",
+            "resbalar"
+        ],
+        "roll": [
+            "rodar"
+        ],
+        "march": [
+            "marchar"
+        ],
+        "stroll": [
+            "pasear"
+        ],
+        "jog": [
+            "trotar"
+        ],
+        "sprint": [
+            "picar",
+            "esprintar"
+        ],
+        "limp": [
+            "cojear"
+        ],
+        "dash": [
+            "irrumpir",
+            "abalanzarse"
+        ],
+        "sneak": [
+            "sigilar",
+            "escabullirse"
+        ],
+        "leap": [
+            "brincar",
+            "saltar"
+        ],
+        "bounce": [
+            "rebotar"
+        ],
+        "skip": [
+            "sobresaltar",
+            "omitir"
+        ],
+        "wander": [
+            "deambular",
+            "vagar"
+        ],
+        "roam": [
+            "vagar",
+            "deambular"
+        ],
+        "rush": [
+            "apresurar",
+            "darse_prisa"
+        ],
+        "saunter": [
+            "deambular",
+            "pasear"
+        ],
+        "creep": [
+            "arrastrar",
+            "sigilar"
+        ],
+        "trip": [
+            "tropezar"
+        ],
+        "stumble": [
+            "tambalear",
+            "tropezar"
+        ],
+        "glide": [
+            "planear",
+            "deslizarse"
+        ],
+        "tread": [
+            "pisar"
+        ],
+        "pedal": [
+            "pedalear"
+        ],
+        "speak": [
+            "hablar"
+        ],
+        "say": [
+            "decir"
+        ],
+        "tell": [
+            "contar",
+            "relatar"
+        ],
+        "talk": [
+            "conversar",
+            "hablar"
+        ],
+        "shout": [
+            "gritar",
+            "vocear"
+        ],
+        "whisper": [
+            "susurrar",
+            "murmurar"
+        ],
+        "sing": [
+            "cantar"
+        ],
+        "explain": [
+            "explicar",
+            "aclarar"
+        ],
+        "ask": [
+            "preguntar",
+            "solicitar"
+        ],
+        "answer": [
+            "responder",
+            "contestar"
+        ],
+        "argue": [
+            "discutir",
+            "argumentar"
+        ],
+        "discuss": [
+            "debatir",
+            "discutir"
+        ],
+        "declare": [
+            "declarar",
+            "afirmar"
+        ],
+        "announce": [
+            "anunciar",
+            "comunicar"
+        ],
+        "claim": [
+            "reclamar",
+            "alegar"
+        ],
+        "praise": [
+            "alabar",
+            "elogiar"
+        ],
+        "criticize": [
+            "criticar",
+            "censurar"
+        ],
+        "warn": [
+            "advertir",
+            "avisar"
+        ],
+        "advise": [
+            "aconsejar",
+            "asesorar"
+        ],
+        "inform": [
+            "informar",
+            "notificar"
+        ],
+        "mumble": [
+            "balbucear",
+            "murmurar"
+        ],
+        "chatter": [
+            "charlar",
+            "parlotear"
+        ],
+        "boast": [
+            "jactarse",
+            "presumir"
+        ],
+        "confess": [
+            "confesar",
+            "admitir"
+        ],
+        "reply": [
+            "replicar",
+            "responder"
+        ],
+        "mention": [
+            "mencionar",
+            "nombrar"
+        ],
+        "remark": [
+            "comentar",
+            "observar"
+        ],
+        "repeat": [
+            "repetir",
+            "reiterar"
+        ],
+        "pronounce": [
+            "pronunciar"
+        ],
+        "think": [
+            "pensar",
+            "razonar"
+        ],
+        "know": [
+            "saber",
+            "conocer"
+        ],
+        "understand": [
+            "entender",
+            "comprender"
+        ],
+        "remember": [
+            "recordar",
+            "acordarse"
+        ],
+        "forget": [
+            "olvidar",
+            "olvidarse"
+        ],
+        "believe": [
+            "creer",
+            "opinar"
+        ],
+        "suppose": [
+            "suponer",
+            "asumir"
+        ],
+        "imagine": [
+            "imaginar",
+            "visualizar"
+        ],
+        "doubt": [
+            "dudar"
+        ],
+        "consider": [
+            "considerar",
+            "sopesar"
+        ],
+        "guess": [
+            "adivinar",
+            "conjeturar"
+        ],
+        "realize": [
+            "darse_cuenta",
+            "notar"
+        ],
+        "perceive": [
+            "percibir",
+            "captar"
+        ],
+        "notice": [
+            "notar",
+            "advertir"
+        ],
+        "recognize": [
+            "reconocer",
+            "distinguir"
+        ],
+        "analyze": [
+            "analizar",
+            "examinar"
+        ],
+        "evaluate": [
+            "evaluar",
+            "valorar"
+        ],
+        "deduce": [
+            "deducir",
+            "concluir"
+        ],
+        "infer": [
+            "inferir",
+            "deducir"
+        ],
+        "contemplate": [
+            "contemplar",
+            "reflexionar"
+        ],
+        "reflect": [
+            "reflexionar",
+            "meditar"
+        ],
+        "reason": [
+            "razonar",
+            "argumentar"
+        ],
+        "estimate": [
+            "estimar",
+            "calcular"
+        ],
+        "calculate": [
+            "calcular",
+            "computar"
+        ],
+        "judge": [
+            "juzgar",
+            "dictaminar"
+        ],
+        "see": [
+            "ver",
+            "observar"
+        ],
+        "look": [
+            "mirar"
+        ],
+        "hear": [
+            "oír"
+        ],
+        "listen": [
+            "escuchar"
+        ],
+        "touch": [
+            "tocar",
+            "palpar"
+        ],
+        "taste": [
+            "saborear",
+            "probar"
+        ],
+        "smell": [
+            "oler"
+        ],
+        "feel": [
+            "sentir",
+            "percibir"
+        ],
+        "watch": [
+            "observar",
+            "mirar"
+        ],
+        "stare": [
+            "contemplar",
+            "mirar_fijamente"
+        ],
+        "glance": [
+            "ojear",
+            "mirar_de_pasada"
+        ],
+        "gaze": [
+            "mirar_fijamente",
+            "contemplar"
+        ],
+        "sniff": [
+            "olfatear",
+            "snifar"
+        ],
+        "stroke": [
+            "acariciar",
+            "mimar"
+        ],
+        "grasp": [
+            "agarrar",
+            "comprender"
+        ],
+        "tap": [
+            "palpitar",
+            "golpetear"
+        ],
+        "scratch": [
+            "rascar",
+            "arañar"
+        ],
+        "lick": [
+            "lamer"
+        ],
+        "savor": [
+            "saborear",
+            "disfrutar"
+        ],
+        "love": [
+            "amar",
+            "adorar"
+        ],
+        "like": [
+            "gustar",
+            "agradar"
+        ],
+        "hate": [
+            "odiar",
+            "detestar"
+        ],
+        "detest": [
+            "detestar",
+            "aborrecer"
+        ],
+        "desire": [
+            "desear",
+            "anhelar"
+        ],
+        "want": [
+            "querer",
+            "desear"
+        ],
+        "need": [
+            "necesitar",
+            "requerir"
+        ],
+        "hope": [
+            "esperar",
+            "confiar"
+        ],
+        "wish": [
+            "anhelar",
+            "desear"
+        ],
+        "fear": [
+            "temer",
+            "recelar"
+        ],
+        "enjoy": [
+            "disfrutar",
+            "gozar"
+        ],
+        "prefer": [
+            "preferir",
+            "elegir"
+        ],
+        "dread": [
+            "pavor",
+            "temer_mucho"
+        ],
+        "aspire": [
+            "aspirar",
+            "ambicionar"
+        ],
+        "crave": [
+            "antojar",
+            "desear_ardientemente"
+        ],
+        "regret": [
+            "lamentar",
+            "arrepentirse"
+        ],
+        "pity": [
+            "compadecer",
+            "tener_piedad"
+        ],
+        "adore": [
+            "adorar",
+            "idolatrar"
+        ],
+        "loathe": [
+            "aborrecer",
+            "detestar"
+        ],
+        "envy": [
+            "envidiar",
+            "codiciar"
+        ],
+        "cherish": [
+            "apreciar",
+            "valorar"
+        ],
+        "make": [
+            "hacer",
+            "crear"
+        ],
+        "build": [
+            "construir",
+            "edificar"
+        ],
+        "create": [
+            "crear",
+            "producir"
+        ],
+        "destroy": [
+            "destruir",
+            "demoler"
+        ],
+        "repair": [
+            "reparar",
+            "arreglar"
+        ],
+        "fix": [
+            "arreglar",
+            "solucionar"
+        ],
+        "break": [
+            "romper",
+            "quebrar"
+        ],
+        "cut": [
+            "cortar"
+        ],
+        "split": [
+            "dividir",
+            "partir"
+        ],
+        "join": [
+            "unir",
+            "juntar"
+        ],
+        "attach": [
+            "adjuntar",
+            "anexar"
+        ],
+        "detach": [
+            "separar",
+            "desprender"
+        ],
+        "push": [
+            "empujar",
+            "presionar"
+        ],
+        "pull": [
+            "tirar",
+            "halar"
+        ],
+        "lift": [
+            "levantar",
+            "alzar"
+        ],
+        "drop": [
+            "soltar",
+            "dejar_caer"
+        ],
+        "carry": [
+            "llevar",
+            "transportar"
+        ],
+        "hold": [
+            "sostener",
+            "agarrar"
+        ],
+        "grab": [
+            "tomar",
+            "agarrar"
+        ],
+        "throw": [
+            "lanzar",
+            "tirar"
+        ],
+        "catch": [
+            "atrapar",
+            "capturar"
+        ],
+        "mix": [
+            "mezclar",
+            "combinar"
+        ],
+        "stir": [
+            "revolver",
+            "agitar"
+        ],
+        "pour": [
+            "verter",
+            "vaciar"
+        ],
+        "squeeze": [
+            "exprimir",
+            "apretar"
+        ],
+        "bend": [
+            "doblar",
+            "curvar"
+        ],
+        "fold": [
+            "plegar",
+            "doblar"
+        ],
+        "twist": [
+            "torcer",
+            "retorcer"
+        ],
+        "stretch": [
+            "estirar",
+            "extender"
+        ],
+        "compress": [
+            "comprimir",
+            "presionar"
+        ],
+        "eat": [
+            "comer",
+            "ingerir"
+        ],
+        "drink": [
+            "beber",
+            "tomar"
+        ],
+        "sleep": [
+            "dormir",
+            "descansar"
+        ],
+        "wake": [
+            "despertar",
+            "despertarse"
+        ],
+        "cook": [
+            "cocinar",
+            "preparar"
+        ],
+        "bake": [
+            "hornear"
+        ],
+        "clean": [
+            "limpiar",
+            "asear"
+        ],
+        "wash": [
+            "lavar"
+        ],
+        "sweep": [
+            "barrer"
+        ],
+        "mop": [
+            "fregar",
+            "trapear"
+        ],
+        "iron": [
+            "planchar"
+        ],
+        "sew": [
+            "coser"
+        ],
+        "knit": [
+            "tejer"
+        ],
+        "dry": [
+            "secar"
+        ],
+        "dress": [
+            "vestir",
+            "vestirse"
+        ],
+        "undress": [
+            "desvestir",
+            "desnudarse"
+        ],
+        "comb": [
+            "peinar"
+        ],
+        "shave": [
+            "afeitar",
+            "rasurar"
+        ],
+        "bathe": [
+            "bañar",
+            "bañarse"
+        ],
+        "shower": [
+            "duchar",
+            "ducharse"
+        ],
+        "meet": [
+            "conocer",
+            "encontrarse"
+        ],
+        "greet": [
+            "saludar"
+        ],
+        "help": [
+            "ayudar",
+            "asistir"
+        ],
+        "support": [
+            "apoyar",
+            "respaldar"
+        ],
+        "protect": [
+            "proteger",
+            "resguardar"
+        ],
+        "defend": [
+            "defender"
+        ],
+        "attack": [
+            "atacar",
+            "agredir"
+        ],
+        "fight": [
+            "pelear",
+            "luchar"
+        ],
+        "hug": [
+            "abrazar"
+        ],
+        "kiss": [
+            "besar"
+        ],
+        "invite": [
+            "invitar"
+        ],
+        "welcome": [
+            "dar_bienvenida",
+            "acoger"
+        ],
+        "share": [
+            "compartir"
+        ],
+        "give": [
+            "dar",
+            "entregar"
+        ],
+        "receive": [
+            "recibir",
+            "obtener"
+        ],
+        "take": [
+            "tomar_algo",
+            "coger"
+        ],
+        "lend": [
+            "prestar"
+        ],
+        "borrow": [
+            "pedir_prestado"
+        ],
+        "buy": [
+            "comprar",
+            "adquirir"
+        ],
+        "sell": [
+            "vender"
+        ],
+        "pay": [
+            "pagar",
+            "abonar"
+        ],
+        "charge": [
+            "cobrar"
+        ],
+        "thank": [
+            "agradecer"
+        ],
+        "congratulate": [
+            "felicitar"
+        ],
+        "forgive": [
+            "perdonar",
+            "disculpar"
+        ],
+        "be": [
+            "ser",
+            "estar"
+        ],
+        "exist": [
+            "existir"
+        ],
+        "become": [
+            "convertirse",
+            "llegar_a_ser"
+        ],
+        "change": [
+            "cambiar",
+            "modificar"
+        ],
+        "grow": [
+            "crecer",
+            "desarrollarse"
+        ],
+        "shrink": [
+            "encoger",
+            "reducirse"
+        ],
+        "develop": [
+            "desarrollar",
+            "elaborar"
+        ],
+        "transform": [
+            "transformar",
+            "convertir"
+        ],
+        "remain": [
+            "permanecer",
+            "mantenese"
+        ],
+        "stay": [
+            "quedarse",
+            "permanecer"
+        ],
+        "appear": [
+            "aparecer",
+            "surgir"
+        ],
+        "disappear": [
+            "desaparecer",
+            "esfumarse"
+        ],
+        "die": [
+            "morir",
+            "fallecer"
+        ],
+        "live": [
+            "vivir",
+            "residir"
+        ],
+        "survive": [
+            "sobrevivir"
+        ],
+        "start": [
+            "empezar",
+            "comenzar"
+        ],
+        "finish": [
+            "terminar",
+            "finalizar"
+        ],
+        "continue": [
+            "continuar",
+            "seguir"
+        ],
+        "stop": [
+            "detener",
+            "parar"
+        ],
+        "pause": [
+            "pausar",
+            "hacer_una_pausa"
+        ]
+    },
+    "sustantivos": {
+        "father": [
+            "padre",
+            "papá"
+        ],
+        "mother": [
+            "madre",
+            "mamá"
+        ],
+        "son": [
+            "hijo"
+        ],
+        "daughter": [
+            "hija"
+        ],
+        "brother": [
+            "hermano"
+        ],
+        "sister": [
+            "hermana"
+        ],
+        "grandfather": [
+            "abuelo"
+        ],
+        "grandmother": [
+            "abuela"
+        ],
+        "uncle": [
+            "tío"
+        ],
+        "aunt": [
+            "tía"
+        ],
+        "cousin": [
+            "primo"
+        ],
+        "nephew": [
+            "sobrino"
+        ],
+        "niece": [
+            "sobrina"
+        ],
+        "husband": [
+            "esposo",
+            "marido"
+        ],
+        "wife": [
+            "esposa",
+            "mujer"
+        ],
+        "parent": [
+            "progenitor",
+            "padre_o_madre"
+        ],
+        "child": [
+            "niño",
+            "infante"
+        ],
+        "baby": [
+            "bebé",
+            "criatura"
+        ],
+        "teenager": [
+            "adolescente",
+            "joven"
+        ],
+        "adult": [
+            "adulto"
+        ],
+        "man": [
+            "hombre",
+            "varón"
+        ],
+        "woman": [
+            "mujer",
+            "dama"
+        ],
+        "person": [
+            "persona",
+            "individuo"
+        ],
+        "human": [
+            "humano",
+            "ser_humano"
+        ],
+        "neighbor": [
+            "vecino"
+        ],
+        "head": [
+            "cabeza"
+        ],
+        "face": [
+            "cara",
+            "rostro"
+        ],
+        "eye": [
+            "ojo"
+        ],
+        "ear": [
+            "oreja",
+            "oído"
+        ],
+        "nose": [
+            "nariz"
+        ],
+        "mouth": [
+            "boca"
+        ],
+        "tooth": [
+            "diente"
+        ],
+        "tongue": [
+            "lengua"
+        ],
+        "lip": [
+            "labio"
+        ],
+        "neck": [
+            "cuello"
+        ],
+        "shoulder": [
+            "hombro"
+        ],
+        "arm": [
+            "brazo"
+        ],
+        "elbow": [
+            "codo"
+        ],
+        "wrist": [
+            "muñeca"
+        ],
+        "hand": [
+            "mano"
+        ],
+        "finger": [
+            "dedo"
+        ],
+        "thumb": [
+            "pulgar"
+        ],
+        "chest": [
+            "pecho",
+            "torso"
+        ],
+        "back": [
+            "espalda"
+        ],
+        "waist": [
+            "cintura"
+        ],
+        "hip": [
+            "cadera"
+        ],
+        "leg": [
+            "pierna"
+        ],
+        "knee": [
+            "rodilla"
+        ],
+        "ankle": [
+            "tobillo"
+        ],
+        "foot": [
+            "pie"
+        ],
+        "toe": [
+            "dedo_pie"
+        ],
+        "skin": [
+            "piel",
+            "dermis"
+        ],
+        "bone": [
+            "hueso"
+        ],
+        "muscle": [
+            "músculo"
+        ],
+        "blood": [
+            "sangre"
+        ],
+        "house": [
+            "casa",
+            "vivienda"
+        ],
+        "home": [
+            "hogar",
+            "domicilio"
+        ],
+        "room": [
+            "habitación",
+            "cuarto"
+        ],
+        "kitchen": [
+            "cocina"
+        ],
+        "bathroom": [
+            "baño",
+            "aseo"
+        ],
+        "bedroom": [
+            "dormitorio",
+            "habitación"
+        ],
+        "living_room": [
+            "salón",
+            "sala_de_estar"
+        ],
+        "dining_room": [
+            "comedor"
+        ],
+        "door": [
+            "puerta"
+        ],
+        "window": [
+            "ventana"
+        ],
+        "wall": [
+            "pared",
+            "muro"
+        ],
+        "floor": [
+            "suelo",
+            "piso"
+        ],
+        "ceiling": [
+            "techo"
+        ],
+        "roof": [
+            "tejado",
+            "cubierta"
+        ],
+        "table": [
+            "mesa"
+        ],
+        "chair": [
+            "silla"
+        ],
+        "sofa": [
+            "sofá",
+            "sillón"
+        ],
+        "bed": [
+            "cama"
+        ],
+        "desk": [
+            "escritorio"
+        ],
+        "closet": [
+            "armario",
+            "ropero"
+        ],
+        "mirror": [
+            "espejo"
+        ],
+        "lamp": [
+            "lámpara"
+        ],
+        "clock": [
+            "reloj"
+        ],
+        "carpet": [
+            "alfombra",
+            "moqueta"
+        ],
+        "curtain": [
+            "cortina"
+        ],
+        "water": [
+            "agua"
+        ],
+        "bread": [
+            "pan"
+        ],
+        "milk": [
+            "leche"
+        ],
+        "cheese": [
+            "queso"
+        ],
+        "meat": [
+            "carne"
+        ],
+        "fish": [
+            "pescado"
+        ],
+        "chicken": [
+            "pollo"
+        ],
+        "rice": [
+            "arroz"
+        ],
+        "pasta": [
+            "pasta"
+        ],
+        "soup": [
+            "sopa",
+            "caldo"
+        ],
+        "salad": [
+            "ensalada"
+        ],
+        "fruit": [
+            "fruta"
+        ],
+        "apple": [
+            "manzana"
+        ],
+        "banana": [
+            "plátano",
+            "banano"
+        ],
+        "orange": [
+            "naranja"
+        ],
+        "vegetable": [
+            "verdura",
+            "hortaliza"
+        ],
+        "potato": [
+            "patata",
+            "papa"
+        ],
+        "tomato": [
+            "tomate"
+        ],
+        "onion": [
+            "cebolla"
+        ],
+        "garlic": [
+            "ajo"
+        ],
+        "salt": [
+            "sal"
+        ],
+        "pepper": [
+            "pimienta"
+        ],
+        "sugar": [
+            "azúcar"
+        ],
+        "oil": [
+            "aceite"
+        ],
+        "butter": [
+            "mantequilla"
+        ],
+        "coffee": [
+            "café"
+        ],
+        "tea": [
+            "té"
+        ],
+        "juice": [
+            "zumo",
+            "jugo"
+        ],
+        "wine": [
+            "vino"
+        ],
+        "beer": [
+            "cerveza"
+        ],
+        "sun": [
+            "sol"
+        ],
+        "moon": [
+            "luna"
+        ],
+        "star": [
+            "estrella"
+        ],
+        "sky": [
+            "cielo"
+        ],
+        "cloud": [
+            "nube"
+        ],
+        "rain": [
+            "lluvia"
+        ],
+        "snow": [
+            "nieve"
+        ],
+        "wind": [
+            "viento"
+        ],
+        "storm": [
+            "tormenta",
+            "tempestad"
+        ],
+        "thunder": [
+            "trueno"
+        ],
+        "sea": [
+            "mar"
+        ],
+        "ocean": [
+            "océano"
+        ],
+        "river": [
+            "río"
+        ],
+        "lake": [
+            "lago"
+        ],
+        "mountain": [
+            "montaña"
+        ],
+        "valley": [
+            "valle"
+        ],
+        "forest": [
+            "bosque",
+            "selva"
+        ],
+        "tree": [
+            "árbol"
+        ],
+        "flower": [
+            "flor"
+        ],
+        "grass": [
+            "hierba",
+            "pasto"
+        ],
+        "earth": [
+            "tierra",
+            "suelo"
+        ],
+        "stone": [
+            "piedra",
+            "roca"
+        ],
+        "sand": [
+            "arena"
+        ],
+        "fire": [
+            "fuego"
+        ],
+        "air": [
+            "aire"
+        ],
+        "dog": [
+            "perro",
+            "can"
+        ],
+        "cat": [
+            "gato",
+            "felino"
+        ],
+        "bird": [
+            "pájaro",
+            "ave"
+        ],
+        "horse": [
+            "caballo"
+        ],
+        "cow": [
+            "vaca"
+        ],
+        "pig": [
+            "cerdo",
+            "marrano"
+        ],
+        "sheep": [
+            "oveja"
+        ],
+        "goat": [
+            "cabra"
+        ],
+        "chicken_animal": [
+            "gallina",
+            "pollo"
+        ],
+        "duck": [
+            "pato"
+        ],
+        "lion": [
+            "león"
+        ],
+        "tiger": [
+            "tigre"
+        ],
+        "bear": [
+            "oso"
+        ],
+        "wolf": [
+            "lobo"
+        ],
+        "fox": [
+            "zorro"
+        ],
+        "elephant": [
+            "elefante"
+        ],
+        "monkey": [
+            "mono",
+            "mico"
+        ],
+        "snake": [
+            "serpiente",
+            "culebra"
+        ],
+        "frog": [
+            "rana"
+        ],
+        "fish_animal": [
+            "pez"
+        ],
+        "shark": [
+            "tiburón"
+        ],
+        "whale": [
+            "ballena"
+        ],
+        "eagle": [
+            "águila"
+        ],
+        "owl": [
+            "búho",
+            "lechuza"
+        ],
+        "bee": [
+            "abeja"
+        ],
+        "city": [
+            "ciudad",
+            "urbe"
+        ],
+        "town": [
+            "pueblo",
+            "villa"
+        ],
+        "street": [
+            "calle"
+        ],
+        "avenue": [
+            "avenida"
+        ],
+        "square": [
+            "plaza"
+        ],
+        "building": [
+            "edificio",
+            "construcción"
+        ],
+        "school": [
+            "escuela",
+            "colegio"
+        ],
+        "university": [
+            "universidad"
+        ],
+        "hospital": [
+            "hospital",
+            "nosocomio"
+        ],
+        "pharmacy": [
+            "farmacia",
+            "bótica"
+        ],
+        "store": [
+            "tienda",
+            "comercio"
+        ],
+        "market": [
+            "mercado"
+        ],
+        "restaurant": [
+            "restaurante"
+        ],
+        "hotel": [
+            "hotel",
+            "hostal"
+        ],
+        "bank": [
+            "banco"
+        ],
+        "park": [
+            "parque"
+        ],
+        "station": [
+            "estación"
+        ],
+        "airport": [
+            "aeropuerto"
+        ],
+        "bridge": [
+            "puente"
+        ],
+        "library": [
+            "biblioteca"
+        ],
+        "computer": [
+            "ordenador",
+            "computadora"
+        ],
+        "laptop": [
+            "portátil",
+            "computadora_portátil"
+        ],
+        "screen": [
+            "pantalla",
+            "monitor"
+        ],
+        "keyboard": [
+            "teclado"
+        ],
+        "mouse": [
+            "ratón"
+        ],
+        "phone": [
+            "teléfono",
+            "móvil"
+        ],
+        "internet": [
+            "internet",
+            "red"
+        ],
+        "software": [
+            "software",
+            "programa"
+        ],
+        "data": [
+            "datos",
+            "información"
+        ],
+        "file": [
+            "archivo",
+            "fichero"
+        ],
+        "folder": [
+            "carpeta"
+        ],
+        "code": [
+            "código"
+        ],
+        "program": [
+            "programa",
+            "aplicación"
+        ],
+        "system": [
+            "sistema"
+        ],
+        "network": [
+            "red"
+        ],
+        "job": [
+            "trabajo_empleo",
+            "puesto"
+        ],
+        "office": [
+            "oficina",
+            "despacho"
+        ],
+        "company": [
+            "empresa",
+            "compañía"
+        ],
+        "boss": [
+            "jefe",
+            "patrón"
+        ],
+        "worker": [
+            "trabajador",
+            "empleado"
+        ],
+        "client": [
+            "cliente"
+        ],
+        "salary": [
+            "salario",
+            "sueldo"
+        ],
+        "meeting": [
+            "reunión",
+            "junta"
+        ],
+        "project": [
+            "proyecto"
+        ],
+        "task": [
+            "tarea",
+            "labor"
+        ],
+        "year": [
+            "año"
+        ],
+        "month": [
+            "mes"
+        ],
+        "week": [
+            "semana"
+        ],
+        "day": [
+            "día"
+        ],
+        "hour": [
+            "hora"
+        ],
+        "minute": [
+            "minuto"
+        ],
+        "second": [
+            "segundo"
+        ],
+        "morning": [
+            "mañana_tiempo",
+            "madrugada"
+        ],
+        "afternoon": [
+            "tarde"
+        ],
+        "night": [
+            "noche"
+        ],
+        "today": [
+            "hoy"
+        ],
+        "yesterday": [
+            "ayer"
+        ],
+        "tomorrow": [
+            "mañana"
+        ],
+        "past": [
+            "pasado"
+        ],
+        "present": [
+            "presente"
+        ],
+        "future": [
+            "futuro"
+        ],
+        "monday": [
+            "lunes"
+        ],
+        "tuesday": [
+            "martes"
+        ],
+        "wednesday": [
+            "miércoles"
+        ],
+        "thursday": [
+            "jueves"
+        ],
+        "friday": [
+            "viernes"
+        ],
+        "saturday": [
+            "sábado"
+        ],
+        "sunday": [
+            "domingo"
+        ],
+        "spring": [
+            "primavera"
+        ],
+        "summer": [
+            "verano"
+        ],
+        "autumn": [
+            "otoño"
+        ],
+        "winter": [
+            "invierno"
+        ]
+    },
+    "adjetivos": {
+        "big": [
+            "grande",
+            "enorme"
+        ],
+        "small": [
+            "pequeño",
+            "chico"
+        ],
+        "tall": [
+            "alto"
+        ],
+        "short": [
+            "bajo",
+            "corto"
+        ],
+        "long": [
+            "largo"
+        ],
+        "wide": [
+            "ancho",
+            "amplio"
+        ],
+        "narrow": [
+            "estrecho",
+            "angosto"
+        ],
+        "heavy": [
+            "pesado"
+        ],
+        "light": [
+            "ligero",
+            "liviano"
+        ],
+        "fast": [
+            "rápido",
+            "veloz"
+        ],
+        "slow": [
+            "lento"
+        ],
+        "strong": [
+            "fuerte",
+            "robusto"
+        ],
+        "weak": [
+            "débil",
+            "flojo"
+        ],
+        "hot": [
+            "caliente",
+            "cálido"
+        ],
+        "cold": [
+            "frío"
+        ],
+        "warm": [
+            "cálido",
+            "templado"
+        ],
+        "cool": [
+            "fresco"
+        ],
+        "dirty": [
+            "sucio"
+        ],
+        "new": [
+            "nuevo"
+        ],
+        "old": [
+            "viejo",
+            "antiguo"
+        ],
+        "young": [
+            "joven"
+        ],
+        "good": [
+            "bueno"
+        ],
+        "bad": [
+            "malo"
+        ],
+        "easy": [
+            "fácil",
+            "sencillo"
+        ],
+        "difficult": [
+            "difícil",
+            "complicado"
+        ],
+        "rich": [
+            "rico",
+            "adinerado"
+        ],
+        "poor": [
+            "pobre"
+        ],
+        "cheap": [
+            "barato",
+            "económico"
+        ],
+        "expensive": [
+            "caro",
+            "costoso"
+        ],
+        "happy": [
+            "feliz",
+            "alegre"
+        ],
+        "sad": [
+            "triste",
+            "afligido"
+        ],
+        "angry": [
+            "enfadado",
+            "enojado"
+        ],
+        "tired": [
+            "cansado",
+            "fatigado"
+        ],
+        "sick": [
+            "enfermo"
+        ],
+        "healthy": [
+            "sano",
+            "saludable"
+        ],
+        "bored": [
+            "aburrido"
+        ],
+        "excited": [
+            "emocionado",
+            "entusiasmado"
+        ],
+        "nervous": [
+            "nervioso"
+        ],
+        "calm": [
+            "tranquilo",
+            "calmado"
+        ],
+        "afraid": [
+            "asustado",
+            "temeroso"
+        ],
+        "brave": [
+            "valiente",
+            "audaz"
+        ],
+        "proud": [
+            "orgulloso"
+        ],
+        "ashamed": [
+            "avergonzado"
+        ],
+        "busy": [
+            "ocupado"
+        ],
+        "free": [
+            "libre",
+            "gratis"
+        ],
+        "full": [
+            "lleno"
+        ],
+        "empty": [
+            "vacío"
+        ],
+        "ready": [
+            "listo",
+            "preparado"
+        ],
+        "safe": [
+            "seguro"
+        ]
+    }
+}

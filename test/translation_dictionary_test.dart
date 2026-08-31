@@ -33,22 +33,28 @@ const _enEsFixture = '''
 ''';
 
 void main() {
-  TranslationDictionary dictionaryWith(String Function(TranslationDirection) content) =>
-      TranslationDictionary(loader: (d) async => content(d));
+  TranslationDictionary dictionaryWith(
+    String Function(TranslationDirection) content,
+  ) => TranslationDictionary(loader: (d) async => content(d));
 
-  test('categoryNames devuelve las categorías top-level de forma dinámica',
-      () async {
-    final dict = dictionaryWith((d) => d == TranslationDirection.esToEn ? _esEnFixture : _enEsFixture);
+  test(
+    'categoryNames devuelve las categorías top-level de forma dinámica',
+    () async {
+      final dict = dictionaryWith(
+        (d) => d == TranslationDirection.esToEn ? _esEnFixture : _enEsFixture,
+      );
 
-    expect(
-      await dict.categoryNames(TranslationDirection.esToEn),
-      ['verbos', 'sustantivos', 'adjetivos'],
-    );
-    expect(
-      await dict.categoryNames(TranslationDirection.enToEs),
-      ['verbos', 'sustantivos'],
-    );
-  });
+      expect(await dict.categoryNames(TranslationDirection.esToEn), [
+        'verbos',
+        'sustantivos',
+        'adjetivos',
+      ]);
+      expect(await dict.categoryNames(TranslationDirection.enToEs), [
+        'verbos',
+        'sustantivos',
+      ]);
+    },
+  );
 
   test('parsea valores de tipo string, lista con comas y array JSON', () async {
     final dict = dictionaryWith((d) => _esEnFixture);
@@ -62,8 +68,9 @@ void main() {
     }
 
     final verbos = categories.firstWhere((c) => c.name == 'verbos').questions;
-    final sustantivos =
-        categories.firstWhere((c) => c.name == 'sustantivos').questions;
+    final sustantivos = categories
+        .firstWhere((c) => c.name == 'sustantivos')
+        .questions;
 
     // String simple.
     expect(byPrompt(verbos, 'correr')?.answers, ['run']);
@@ -74,23 +81,24 @@ void main() {
     expect(byPrompt(sustantivos, 'casa')?.isMultiAnswer, isTrue);
   });
 
-  test('accepts acepta cualquiera de las respuestas y normaliza input',
-      () async {
-    final dict = dictionaryWith((d) => _esEnFixture);
-    final verbos =
-        (await dict.load(TranslationDirection.esToEn))
-            .firstWhere((c) => c.name == 'verbos')
-            .questions;
-    final hablar = verbos.firstWhere((q) => q.prompt == 'hablar');
+  test(
+    'accepts acepta cualquiera de las respuestas y normaliza input',
+    () async {
+      final dict = dictionaryWith((d) => _esEnFixture);
+      final verbos = (await dict.load(
+        TranslationDirection.esToEn,
+      )).firstWhere((c) => c.name == 'verbos').questions;
+      final hablar = verbos.firstWhere((q) => q.prompt == 'hablar');
 
-    // Cualquiera de las respuestas del listado vale.
-    expect(hablar.accepts('speak'), isTrue);
-    expect(hablar.accepts('talk'), isTrue);
-    // Mayúsculas, espacios y signos se normalizan.
-    expect(hablar.accepts('  SPEAK! '), isTrue);
-    // Una palabra fuera de la lista no.
-    expect(hablar.accepts('say'), isFalse);
-  });
+      // Cualquiera de las respuestas del listado vale.
+      expect(hablar.accepts('speak'), isTrue);
+      expect(hablar.accepts('talk'), isTrue);
+      // Mayúsculas, espacios y signos se normalizan.
+      expect(hablar.accepts('  SPEAK! '), isTrue);
+      // Una palabra fuera de la lista no.
+      expect(hablar.accepts('say'), isFalse);
+    },
+  );
 
   test('randomQuestion respeta el filtro de categoría', () async {
     final dict = dictionaryWith((d) => _esEnFixture);
@@ -131,7 +139,7 @@ void main() {
 
   test('los diccionarios reales es-en.json y en-es.json parsean', () async {
     final dict = TranslationDictionary(
-      loader: (d) => File('lib/core/utils/${d.assetFile}').readAsString(),
+      loader: (d) => File('assets/dictionary/${d.assetFile}').readAsString(),
     );
 
     final esEn = await dict.load(TranslationDirection.esToEn);

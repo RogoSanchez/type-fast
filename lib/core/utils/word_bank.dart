@@ -5,8 +5,8 @@ import 'package:flutter/services.dart' show rootBundle;
 
 /// Reservorio de palabras para los modos de juego.
 ///
-/// Carga el diccionario desde `lib/core/utils/spanish.json` (empaquetado como
-/// asset) de forma perezosa y cacheada. Elegir un subconjunto o una frase es
+/// Carga el diccionario desde `assets/dictionary/spanish.json` (declarado en
+/// `pubspec.yaml`) de forma perezosa y cacheada. Elegir un subconjunto es
 /// una operación trivial para Dart (unos pocos miles de entradas), por lo que
 /// no se necesita Rust/FFI: la selección ocurre una vez por partida, no por
 /// pulsación de tecla.
@@ -17,8 +17,12 @@ class WordBank {
   })  : _loader = loader ?? _defaultLoader,
         _random = random ?? Random();
 
-  static Future<String> _defaultLoader() =>
-      rootBundle.loadString('lib/core/utils/spanish.json');
+  /// Ruta del asset del banco de palabras. Vive en `assets/dictionary/` y está
+  /// declarada en `pubspec.yaml`: apuntar a `lib/` no empaqueta nada y
+  /// `loadString` lanza en tiempo de ejecución.
+  static const kAssetPath = 'assets/dictionary/spanish.json';
+
+  static Future<String> _defaultLoader() => rootBundle.loadString(kAssetPath);
 
   final Future<String> Function() _loader;
   final Random _random;

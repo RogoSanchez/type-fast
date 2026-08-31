@@ -95,8 +95,12 @@ class TranslationDictionary {
   })  : _loader = loader ?? _defaultLoader,
         _random = random ?? Random();
 
+  /// Carpeta de los diccionarios, declarada en `pubspec.yaml`. Apuntar a
+  /// `lib/` no empaqueta nada y `loadString` lanza en tiempo de ejecución.
+  static const kAssetDir = 'assets/dictionary';
+
   static Future<String> _defaultLoader(TranslationDirection d) =>
-      rootBundle.loadString('lib/core/utils/${d.assetFile}');
+      rootBundle.loadString('$kAssetDir/${d.assetFile}');
 
   final Future<String> Function(TranslationDirection direction) _loader;
   final Random _random;
