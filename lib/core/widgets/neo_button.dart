@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 
 import '../theme/app_colors.dart';
 
@@ -50,7 +51,21 @@ class _NeoButtonState extends State<NeoButton> {
   bool _pressed = false;
 
   void _setPressed(bool value) {
-    if (_pressed != value) setState(() => _pressed = value);
+    if (_pressed == value || !mounted) return;
+    // Si el widget se reconstruye a mitad del gesto (p. ej. el onPressed se
+    // vuelve null y el GestureDetector descarta el tap), `onTapCancel` puede
+    // llamarnos mientras el framework está construyendo: `setState` en ese
+    // momento lanza "setState() or markNeedsBuild() called during build".
+    // Diferimos el cambio al siguiente frame en ese caso.
+    final phase = SchedulerBinding.instance.schedulerPhase;
+    if (phase == SchedulerPhase.persistentCallbacks ||
+        phase == SchedulerPhase.midFrameMicrotasks) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _pressed != value) setState(() => _pressed = value);
+      });
+      return;
+    }
+    setState(() => _pressed = value);
   }
 
   @override

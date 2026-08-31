@@ -1,15 +1,21 @@
 import 'package:dicebear_core/dicebear_core.dart';
 import 'package:dicebear_styles/bottts_neutral.dart';
+import 'package:dicebear_styles/critters.dart';
+import 'package:dicebear_styles/fun_emoji.dart';
+import 'package:dicebear_styles/pixelbot.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../features/profile/domain/avatar_options.dart';
 
-/// Renderiza un avatar `bottts-neutral` de DiceBear para un `avatarId`.
+/// Renderiza un avatar DiceBear para un `avatarId`, con el estilo que le
+/// corresponda según la categoría de la opción (`bottts-neutral`, `critters`,
+/// `pixelbot`, `fun_emoji`).
 ///
-/// El SVG es determinista (semilla + opciones de cada opción), así que todos
-/// los clientes dibujan el mismo robot para el mismo id. El estilo se parsea
-/// una sola vez y el SVG de cada opción se cachea.
+/// El SVG es determinista (opciones de cada opción), así que todos los
+/// clientes dibujan el mismo avatar para el mismo id. Cada estilo se parsea
+/// una sola vez (cacheado por `styleId`) y el SVG de cada opción se cachea
+/// por `avatarId`.
 class AvatarIcon extends StatelessWidget {
   const AvatarIcon({
     super.key,
@@ -26,19 +32,22 @@ class AvatarIcon extends StatelessWidget {
 
   final BoxFit fit;
 
-  static final Style _style = Style.parse(botttsNeutral);
+  static final Map<String, Style> _styles = {
+    AvatarCategory.robots.styleId: Style.parse(botttsNeutral),
+    AvatarCategory.criaturas.styleId: Style.parse(critters),
+    AvatarCategory.pixel.styleId: Style.parse(pixelbot),
+    AvatarCategory.emojis.styleId: Style.parse(funEmoji),
+  };
 
   static final Map<String, String> _svgCache = {};
 
   @override
   Widget build(BuildContext context) {
     final option = avatarOptionFor(avatarId);
+    final style = _styles[option.category.styleId]!;
     final svg = _svgCache.putIfAbsent(
       option.id,
-      () => Avatar(
-        _style,
-        { ...option.options},
-      ).svg,
+      () => Avatar(style, {...option.options}).svg,
     );
 
     return SizedBox(

@@ -13,7 +13,7 @@ class GreetingBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return NeoBox(
-      color: AppColors.surface,
+      color: const Color.fromARGB(255, 27, 26, 25),
       offset: 6,
       padding: const EdgeInsets.all(24),
       width: double.infinity,
@@ -22,25 +22,21 @@ class GreetingBox extends StatelessWidget {
           Text(
             context.l10n.matchmakingHomeGreetingHello(name.toUpperCase()),
             textAlign: TextAlign.center,
-            // style: const TextStyle(
-            //   fontFamily: 'JetBrains Mono',
-            //   fontSize: 24,
-            //   fontWeight: FontWeight.w800,
-            //   letterSpacing: -0.5,
-            //   color: AppColors.primary,
-            // ),
+            style: const TextStyle(
+              fontSize: 18,
+        fontWeight: FontWeight.w800,
+        color: AppColors.onSurface,
+            ),
           ),
           const SizedBox(height: 8),
           Text(
             context.l10n.matchmakingHomeSelectMode,
             textAlign: TextAlign.center,
-            // style: TextStyle(
-            //   fontFamily: 'JetBrains Mono',
-            //   fontSize: 12,
-            //   fontWeight: FontWeight.w700,
-            //   letterSpacing: 2,
-            //   color: AppColors.onSurfaceVariant,
-            // ),
+            style: TextStyle(
+              fontSize: 16,
+        fontWeight: FontWeight.w800,
+        color: AppColors.onSurface,
+            ),
           ),
         ],
       ),

@@ -10,17 +10,21 @@ class NeoBadge extends StatelessWidget {
     this.color = AppColors.primary,
     this.foreground,
     this.borderWidth = 2,
+    this.fontSize = 13,
+    this.padding = const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
   });
 
   final String label;
   final Color color;
   final Color? foreground;
   final double borderWidth;
+  final double fontSize;
+  final EdgeInsets padding;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      padding: padding,
       decoration: BoxDecoration(
         color: color,
         border: Border.all(color: AppColors.stroke, width: borderWidth),
@@ -36,7 +40,7 @@ class NeoBadge extends StatelessWidget {
         label.toUpperCase(),
         style: TextStyle(
           fontFamily: 'JetBrains Mono',
-          fontSize: 13,
+          fontSize: fontSize,
           fontWeight: FontWeight.w700,
           letterSpacing: 0.5,
           color: foreground ?? AppColors.onPrimary,
