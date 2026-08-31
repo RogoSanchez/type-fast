@@ -6,21 +6,18 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/providers.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/utils/translation_dictionary.dart';
 import '../../../../core/widgets/neo_background.dart';
 import '../../../../core/widgets/neo_box.dart';
 import '../../../../core/widgets/neo_button.dart';
 import '../../../../l10n/l10n.dart';
 import '../../application/lobby_view.dart';
 import '../../application/room_controller.dart';
-import '../../domain/entities/game_mode.dart';
-import '../../domain/entities/room_visibility.dart';
 import '../../domain/lobby_hint.dart';
 import '../widgets/glitch_title.dart';
 import '../widgets/player_tile.dart';
 import '../widgets/room_code_block.dart';
+import '../widgets/room_settings_summary.dart';
 import '../widgets/scanning_spinner.dart';
-import '../widgets/settings_row.dart';
 
 /// Lobby de una sala persistente (ruta `/lobby/:roomId`), rediseñado según
 /// `lobby/code.html`: fondo con scanlines, título "Buscando rival…" con
@@ -42,9 +39,6 @@ class LobbyScreen extends ConsumerStatefulWidget {
 }
 
 class _LobbyScreenState extends ConsumerState<LobbyScreen> {
-  // '—' es un símbolo, no requiere traducción.
-  static const _kBastaEmptyCategories = '—';
-
   /// Timer de cuenta atrás para salas en `paused`: fuerza el rebuild para
   /// que `lobbyViewProvider` recalcule los segundos restantes (dependen del
   /// reloj de pared, no de un stream) y, al vencer la gracia, muestre la
@@ -421,63 +415,7 @@ class _LobbyScreenState extends ConsumerState<LobbyScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text(
-            'AJUSTES DE LA SALA',
-            style: TextStyle(
-              fontFamily: 'JetBrains Mono',
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 1.5,
-              color: AppColors.onSurfaceVariant,
-            ),
-          ),
-          const SizedBox(height: 8),
-          SettingsRow(
-            icon: Icons.timer_outlined,
-            label: context.l10n.lobbySettingTimer,
-            value: '${room.timerSeconds} s',
-          ),
-          SettingsRow(
-            icon: Icons.visibility_outlined,
-            label: context.l10n.lobbySettingVisibility,
-            value: room.visibility == RoomVisibility.public
-                ? context.l10n.lobbyVisibilityPublic
-                : context.l10n.lobbyVisibilityPrivate,
-          ),
-          if (room.mode == GameMode.duel) ...[
-            SettingsRow(
-              icon: Icons.translate,
-              label: context.l10n.lobbySettingTranslation,
-              value: room.direction.label,
-            ),
-            SettingsRow(
-              icon: Icons.category_outlined,
-              label: context.l10n.lobbySettingCategory,
-              value: room.category.isEmpty
-                  ? context.l10n.lobbyCategoryAll
-                  : TranslationDictionary.categoryLabel(room.category),
-            ),
-          ],
-          if (room.mode == GameMode.basta) ...[
-            SettingsRow(
-              icon: Icons.repeat,
-              label: context.l10n.lobbySettingRounds,
-              value: '${room.rounds}',
-            ),
-            SettingsRow(
-              
-              icon: Icons.category_outlined,
-              label: context.l10n.lobbySettingCategories,
-              value: room.categories.isEmpty
-                  ? _kBastaEmptyCategories
-                  : '${room.categories.length}',
-            ),
-          ],
-          SettingsRow(
-            icon: Icons.groups_outlined,
-            label: context.l10n.lobbySettingPlayers,
-            value: '${room.players.length}/${room.maxPlayers}',
-          ),
+          RoomSettingsSummary(room: room),
           const SizedBox(height: 16),
           NeoButton(
             label: context.l10n.lobbyEditSettings,
@@ -531,6 +469,8 @@ class _LobbyScreenState extends ConsumerState<LobbyScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          RoomSettingsSummary(room: view.room!),
+          const SizedBox(height: 16),
           NeoButton(
             label: ready
                 ? context.l10n.lobbyReadyLabel
