@@ -55,10 +55,7 @@ class RoundResultScreen extends ConsumerWidget {
     // botones de "Jugar de nuevo"/"Volver al menú".
     ref.listen(bastaControllerProvider.select((s) => s.finished),
         (previous, next) {
-      if (next && !isPractice && !isLan) context.go('/');
-      if (next && isLan) {
-        // En LAN basta no navegamos a '/', el podio queda visible con botón Volver
-      }
+      if (next && !isPractice) context.go('/');
       if (next && previous == false) {
         ref.read(interstitialAdControllerProvider).showIfDue();
         // Monedas por ganar, solo en online: la práctica no tiene rival real,

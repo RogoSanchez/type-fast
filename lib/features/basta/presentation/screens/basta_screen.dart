@@ -69,11 +69,6 @@ class _BastaScreenState extends ConsumerState<BastaScreen> {
         if (next == null) return;
         ref.read(bastaControllerProvider.notifier).applyLanMessage(next);
       });
-      // Si hay resultado LAN, navegar al podio offline
-      final lanResult = ref.watch(offlineRoomControllerProvider.select((s) => s.gameResult));
-      if (state.finished && lanResult != null) {
-        Future.microtask(() { if (context.mounted) context.go('/offline/result', extra: lanResult); });
-      }
     }
 
     // Práctica: sin red, no se observa el nodo (evita rivales fantasma de una

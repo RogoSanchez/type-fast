@@ -919,7 +919,7 @@ class BastaController extends StateNotifier<BastaState> {
     if (!_othersReady()) return;
 
     final nextRoundTarget = state.currentRound + 1;
-    final accumulated = _isLan ? state.scores : _accumulated();
+    final accumulated = _isLan ? _accumulatedLan() : _accumulated();
     final matchId = _matchId;
     if (!_isLan && matchId != null && matchId.isNotEmpty) {
       final repo = _ref.read(matchRepositoryProvider);
@@ -962,7 +962,7 @@ class BastaController extends StateNotifier<BastaState> {
     final matchId = _matchId;
     final userId = _ref.read(currentUserProvider).value?.id;
     final isPractice = matchId == null || matchId.isEmpty;
-    final accumulated = _isLan ? state.scores : _accumulated();
+    final accumulated = _isLan ? _accumulatedLan() : _accumulated();
     final winner = _pickWinner(accumulated, fallback: userId);
 
     if (_isLan) {
@@ -1079,6 +1079,20 @@ class BastaController extends StateNotifier<BastaState> {
     return <String, int>{
       for (final uid in uids)
         uid: (state.scores[uid] ?? 0) + (result.totalByPlayer[uid] ?? 0),
+    };
+  }
+
+  /// Equivalente LAN de [_accumulated]: sin nodo online (`_match`) del que
+  /// leer jugadores/respuestas, se usan los ids ya presentes en
+  /// `state.score.totalByPlayer` (la ronda que cada cliente calculó
+  /// localmente sobre las respuestas compartidas de TODOS, ver
+  /// [finishCorrection]) para sumarlos sobre lo acumulado de rondas
+  /// anteriores.
+  Map<String, int> _accumulatedLan() {
+    final roundTotals = state.score?.totalByPlayer ?? const <String, int>{};
+    return <String, int>{
+      for (final uid in roundTotals.keys)
+        uid: (state.scores[uid] ?? 0) + (roundTotals[uid] ?? 0),
     };
   }
 
