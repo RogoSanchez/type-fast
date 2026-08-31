@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/audio/roulette_sound_player.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/neo_box.dart';
 import '../../../../l10n/l10n.dart';
@@ -33,6 +35,13 @@ class LetterRouletteScreen extends ConsumerStatefulWidget {
 class _LetterRouletteScreenState extends ConsumerState<LetterRouletteScreen>
     with SingleTickerProviderStateMixin {
   late final AnimationController _spinCtrl;
+  final RouletteSoundPlayer _spinSound = RouletteSoundPlayer();
+
+  /// Semilla del último giro para el que ya se disparó el sonido: evita que
+  /// un segundo evento "empezó a animar" para la MISMA semilla (p. ej. un
+  /// rebuild que vuelve a comparar el mismo cambio de estado) lo reproduzca
+  /// de nuevo. El sonido debe sonar exactamente una vez por giro.
+  int _seedAlreadyPlayed = 0;
 
   @override
   void initState() {
@@ -43,24 +52,17 @@ class _LetterRouletteScreenState extends ConsumerState<LetterRouletteScreen>
     );
     _spinCtrl.addStatusListener((status) {
       if (status != AnimationStatus.completed || !mounted) return;
+      // Corta el sonido si aún estuviera sonando: no debe seguir más allá de
+      // la animación (dura ~2s, algo menos que los 2.5s del giro).
+      unawaited(_spinSound.stop());
       // Terminó la animación: el controller decide qué hacer con la letra.
       ref.read(bastaSpinControllerProvider.notifier).onAnimationFinished();
     });
   }
 
-  // /// Reproduce el "tick" (`assets/sounds/tick.wav`) cada vez que una letra
-  // /// NUEVA se detiene bajo la flecha mientras la rueda gira (efecto ruleta).
-  // void _onAnimationTick() {
-  //   if (!_spinning || _spinCtrl.value <= 0) return;
-  //   final letter = _letterAt(_rotationRadians);
-  //   if (letter.isEmpty || letter == _lastTickLetter) return;
-  //   _lastTickLetter = letter;
-  //   // Suena UNA vez por cada letra nueva que se detiene bajo la flecha.
-  //   ref.read(tickPlayerProvider).play();
-  // }
-
   @override
   void dispose() {
+    unawaited(_spinSound.dispose());
     _spinCtrl.dispose();
     super.dispose();
   }
@@ -105,9 +107,15 @@ class _LetterRouletteScreenState extends ConsumerState<LetterRouletteScreen>
     // se arranca la animación cuando el controller pasa a `animating`, con un
     // listener y no dentro del build, para no lanzar efectos al construir.
     ref.listen<BastaSpinState>(bastaSpinControllerProvider, (previous, next) {
-      final empezoAAnimar = next.status == SpinStatus.animating &&
+      final startedAnimating = next.status == SpinStatus.animating &&
           previous?.status != SpinStatus.animating;
-      if (empezoAAnimar) _spinCtrl.forward(from: 0);
+      if (startedAnimating) {
+        if (_seedAlreadyPlayed != next.seed) {
+          _seedAlreadyPlayed = next.seed;
+          unawaited(_spinSound.play());
+        }
+        _spinCtrl.forward(from: 0);
+      }
     });
     final spin = ref.watch(bastaSpinControllerProvider);
 

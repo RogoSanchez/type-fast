@@ -54,7 +54,7 @@ flutter:
     - assets/dictionary/en-es.json
     - assets/google_icon/google_ico.png
     - assets/typefast.png
-    - assets/sounds/tick.wav
+    - assets/sounds/ruleta.wav
     - assets/flags/USA.jpg
     - assets/flags/SPAIN.jpg
     
