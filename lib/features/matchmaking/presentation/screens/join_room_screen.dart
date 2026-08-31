@@ -62,18 +62,12 @@ class _JoinRoomScreenState extends ConsumerState<JoinRoomScreen> {
     super.dispose();
   }
 
-  Future<void> _joinByCode() async {
-    final code = _codeController.text.trim().toUpperCase();
-    if (code.length != 4) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(content: Text(context.l10n.joinRoomNeedCode)),
-        );
-      return;
-    }
-    await ref.read(roomControllerProvider.notifier).joinByCode(code);
-  }
+  /// La normalización (trim/mayúsculas) y la validación de longitud viven en
+  /// `RoomController.joinByCode`: un código inválido llega como error del
+  /// controller (mostrado por el `ref.listen` de `initState`), igual que un
+  /// código que no corresponde a ninguna sala.
+  Future<void> _joinByCode() =>
+      ref.read(roomControllerProvider.notifier).joinByCode(_codeController.text);
 
   @override
   Widget build(BuildContext context) {

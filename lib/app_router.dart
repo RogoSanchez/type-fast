@@ -16,6 +16,12 @@ import 'features/matchmaking/presentation/screens/lobby_screen.dart';
 import 'features/matchmaking/presentation/screens/practice_config_screen.dart';
 import 'features/matchmaking/presentation/screens/practice_result_screen.dart';
 import 'features/matchmaking/presentation/screens/room_entry_screen.dart';
+import 'features/offline/presentation/screens/lan_create_screen.dart';
+import 'features/offline/presentation/screens/lan_discover_screen.dart';
+import 'features/offline/presentation/screens/lan_game_screen.dart';
+import 'features/offline/presentation/screens/lan_lobby_screen.dart';
+import 'features/offline/presentation/screens/lan_result_screen.dart';
+import 'features/offline/presentation/screens/offline_entry_screen.dart';
 import 'features/profile/presentation/screens/avatar_picker_screen.dart';
 import 'features/profile/presentation/screens/global_stats_screen.dart';
 import 'features/profile/presentation/screens/profile_screen.dart';
@@ -46,6 +52,32 @@ final appRouter = GoRouter(
     GoRoute(path: '/splash', builder: (context, state) => const SplashScreen()),
     GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
     GoRoute(path: '/signup', builder: (context, state) => const SignUpScreen()),
+    // ─────────────────────────────────────────────────────────────────────
+    // Modo offline (LAN local, sin backend).
+    // ─────────────────────────────────────────────────────────────────────
+    GoRoute(path: '/offline', builder: (context, state) => const OfflineEntryScreen()),
+    GoRoute(
+      path: '/offline/create',
+      builder: (context, state) =>
+          LanCreateScreen(mode: state.extra as GameMode?),
+    ),
+    GoRoute(
+      path: '/offline/discover',
+      builder: (context, state) =>
+          LanDiscoverScreen(mode: state.extra as GameMode?),
+    ),
+    GoRoute(
+      path: '/offline/lobby',
+      builder: (context, state) => const LanLobbyScreen(),
+    ),
+    GoRoute(
+      path: '/offline/game',
+      builder: (context, state) => const LanGameScreen(),
+    ),
+    GoRoute(
+      path: '/offline/result',
+      builder: (context, state) => const LanResultScreen(),
+    ),
     // ─────────────────────────────────────────────────────────────────────
     // Shell con bottom nav (Home / Historial / Perfil).
     // ─────────────────────────────────────────────────────────────────────

@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:google_mobile_ads/google_mobile_ads.dart';
 
+import 'core/ads/banner_ad_controller.dart';
+import 'core/providers.dart';
 import 'core/theme/app_colors.dart';
-import 'core/widgets/neo_app_bar.dart';
-import 'l10n/l10n.dart';
 
 /// Shell principal de la app (T5): el `Scaffold` exterior que envuelve a las
 /// 3 ramas del bottom nav, rediseñado con el sistema **Overdrive Mono**.
@@ -17,7 +19,7 @@ import 'l10n/l10n.dart';
 /// `Navigator` independiente del `StatefulNavigationShell`, así que su estado
 /// se conserva al alternar tabs. Las pantallas full-screen (lobby, salas,
 /// partidas…) son rutas top-level y se renderizan POR ENCIMA del shell.
-class AppShell extends StatelessWidget {
+class AppShell extends ConsumerWidget {
   const AppShell({super.key, required this.navigationShell});
 
   /// Shell de navegación con estado provisto por `StatefulShellRoute`.
@@ -33,50 +35,78 @@ class AppShell extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return SafeArea(
       bottom: false,
       child: Scaffold(
         body: Column(
           children: [
-            NeoAppBar(),
             Expanded(child: navigationShell),
           ],
         ),
-        bottomNavigationBar: Container(
-          decoration: const BoxDecoration(
-            color: AppColors.surface,
-            border: Border(top: BorderSide(color: AppColors.stroke, width: 4)),
-          ),
-          child: SafeArea(
-            top: false,
-            child: SizedBox(
-              height: 72,
-              child: Row(
-                children: [
-                  _ShellTab(
-                    icon: Icons.bolt,
-                    label: context.l10n.shellTabHome,
-                    active: navigationShell.currentIndex == 0,
-                    onTap: () => _onTap(0),
+        bottomNavigationBar: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const _ShellBannerAd(),
+            Container(
+              decoration: const BoxDecoration(
+                color: AppColors.surface,
+                border:
+                    Border(top: BorderSide(color: AppColors.stroke, width: 4)),
+              ),
+              child: SafeArea(
+                top: false,
+                child: SizedBox(
+                  height: 72,
+                  child: Row(
+                    children: [
+                      _ShellTab(
+                        icon: Icons.bolt,
+                        // label: context.l10n.shellTabHome,
+                        active: navigationShell.currentIndex == 0,
+                        onTap: () => _onTap(0),
+                      ),
+                      _ShellTab(
+                        icon: Icons.history,
+                        // label: context.l10n.shellTabHistory,
+                        active: navigationShell.currentIndex == 1,
+                        onTap: () => _onTap(1),
+                      ),
+                      _ShellTab(
+                        icon: Icons.person,
+                        // label: context.l10n.shellTabProfile,
+                        active: navigationShell.currentIndex == 2,
+                        onTap: () => _onTap(2),
+                      ),
+                    ],
                   ),
-                  _ShellTab(
-                    icon: Icons.history,
-                    label: context.l10n.shellTabHistory,
-                    active: navigationShell.currentIndex == 1,
-                    onTap: () => _onTap(1),
-                  ),
-                  _ShellTab(
-                    icon: Icons.person,
-                    label: context.l10n.shellTabProfile,
-                    active: navigationShell.currentIndex == 2,
-                    onTap: () => _onTap(2),
-                  ),
-                ],
+                ),
               ),
             ),
-          ),
+          ],
         ),
+      ),
+    );
+  }
+}
+
+/// Banner ad no intrusivo encima del bottom nav: solo ocupa espacio si
+/// realmente cargó un anuncio.
+class _ShellBannerAd extends ConsumerWidget {
+  const _ShellBannerAd();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final state = ref.watch(bannerAdControllerProvider);
+    if (state is! BannerAdLoaded) return const SizedBox.shrink();
+
+    return Container(
+      color: Colors.transparent,
+      width: double.infinity,
+      child: SizedBox(
+        height: state.ad.size.height.toDouble(),
+        width: state.ad.size.width.toDouble(),
+        child: AdWidget(ad: state.ad),
       ),
     );
   }
@@ -87,13 +117,11 @@ class AppShell extends StatelessWidget {
 class _ShellTab extends StatelessWidget {
   const _ShellTab({
     required this.icon,
-    required this.label,
     required this.active,
     required this.onTap,
   });
 
   final IconData icon;
-  final String label;
   final bool active;
   final VoidCallback onTap;
 
@@ -127,18 +155,8 @@ class _ShellTab extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, size: 26, color: color),
-              const SizedBox(height: 2),
-              Text(
-                label,
-                style: TextStyle(
-                  fontFamily: 'JetBrains Mono',
-                  fontSize: 10,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.5,
-                  color: color,
-                ),
-              ),
+              Icon(icon, size: 32, color: color),
+              
             ],
           ),
         ),

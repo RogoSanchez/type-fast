@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -5,15 +7,15 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/providers.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/translation_dictionary.dart';
-import '../../../../core/widgets/neo_app_bar.dart';
 import '../../../../core/widgets/neo_background.dart';
 import '../../../../core/widgets/neo_box.dart';
 import '../../../../core/widgets/neo_button.dart';
 import '../../../../l10n/l10n.dart';
+import '../../application/lobby_view.dart';
 import '../../application/room_controller.dart';
 import '../../domain/entities/game_mode.dart';
-import '../../domain/entities/room.dart';
 import '../../domain/entities/room_visibility.dart';
+import '../../domain/lobby_hint.dart';
 import '../widgets/glitch_title.dart';
 import '../widgets/player_tile.dart';
 import '../widgets/room_code_block.dart';
@@ -43,6 +45,12 @@ class _LobbyScreenState extends ConsumerState<LobbyScreen> {
   // '—' es un símbolo, no requiere traducción.
   static const _kBastaEmptyCategories = '—';
 
+  /// Timer de cuenta atrás para salas en `paused`: fuerza el rebuild para
+  /// que `lobbyViewProvider` recalcule los segundos restantes (dependen del
+  /// reloj de pared, no de un stream) y, al vencer la gracia, muestre la
+  /// vista de sala cerrada.
+  Timer? _pausedTimer;
+
   /// Evita navegar a la partida más de una vez: el stream de la sala sigue
   /// emitiendo con el mismo `matchId` mientras la sala existe.
   bool _navigatedToGame = false;
@@ -50,17 +58,16 @@ class _LobbyScreenState extends ConsumerState<LobbyScreen> {
   /// Navega a `/sprint`, `/duel` o `/basta` en cuanto la sala tiene un
   /// `matchId` (el host pulsó "Iniciar partida" y el repositorio creó el
   /// match).
-  void _maybeGoToGame(Room? room) {
-    final matchId = room?.matchId;
-    if (matchId == null || _navigatedToGame || !mounted) return;
+  void _maybeGoToGame(LobbyView view) {
+    final route = view.gameRoute;
+    if (view.room?.matchId == null || route == null || _navigatedToGame || !mounted) {
+      return;
+    }
     _navigatedToGame = true;
-
-    final isDuel = room!.mode == GameMode.duel;
-    final isBasta = room.mode == GameMode.basta;
 
     Future.microtask(() {
       if (!mounted) return;
-      context.go(isDuel ? '/duel' : isBasta ? '/basta' : '/sprint');
+      context.go(route);
     });
   }
 
@@ -89,12 +96,8 @@ class _LobbyScreenState extends ConsumerState<LobbyScreen> {
       );
     }
 
-    final roomAsync = ref.watch(roomStreamProvider(roomId));
-
-    // Navegar a la partida cuando la sala obtiene un `matchId`.
-    ref.listen<AsyncValue<Room?>>(roomStreamProvider(roomId), (prev, next) {
-      _maybeGoToGame(next.value);
-    });
+    final view = ref.watch(lobbyViewProvider(roomId));
+    _maybeGoToGame(view);
 
     // Mostrar errores del RoomController (p. ej. "espera a que todos estén
     // listos para empezar") en un SnackBar.
@@ -107,25 +110,47 @@ class _LobbyScreenState extends ConsumerState<LobbyScreen> {
       }
     });
 
-    final room = roomAsync.value;
-    _maybeGoToGame(room);
-
-    if (roomAsync.isLoading && room == null) return _buildLoading(context);
-    if (roomAsync.hasError) {
-      return _buildMessage(
-        context,
-        icon: Icons.cloud_off_outlined,
-        title: context.l10n.lobbyRoomLoadError,
-        message: context.l10n.lobbyCheckConnectionRetry,
-      );
+    switch (view.viewState) {
+      case LobbyViewState.loading:
+        _stopPausedCountdown();
+        return _buildLoading(context);
+      case LobbyViewState.error:
+        _stopPausedCountdown();
+        return _buildMessage(
+          context,
+          icon: Icons.cloud_off_outlined,
+          title: context.l10n.lobbyRoomLoadError,
+          message: context.l10n.lobbyCheckConnectionRetry,
+        );
+      case LobbyViewState.closed:
+        _stopPausedCountdown();
+        return _buildClosed(context);
+      case LobbyViewState.starting:
+        _stopPausedCountdown();
+        return _buildStarting(context);
+      case LobbyViewState.hostReconnecting:
+        _startPausedCountdown();
+        return _buildHostReconnecting(context, view);
+      case LobbyViewState.lobby:
+        _stopPausedCountdown();
+        return _buildLobby(context, view);
     }
-    if (room == null) return _buildClosed(context);
-    if (room.matchId != null || room.status == 'starting') {
-      return _buildStarting(context);
-    }
-    if (room.isClosed) return _buildClosed(context);
+  }
 
-    return _buildLobby(context, room);
+  // ─────────────────────────────────────────────────────────────────────────
+  // Countdown de sala en pausa (host desconectado)
+  // ─────────────────────────────────────────────────────────────────────────
+
+  void _startPausedCountdown() {
+    if (_pausedTimer != null) return;
+    _pausedTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  void _stopPausedCountdown() {
+    _pausedTimer?.cancel();
+    _pausedTimer = null;
   }
 
   // ─────────────────────────────────────────────────────────────────────────
@@ -141,7 +166,6 @@ class _LobbyScreenState extends ConsumerState<LobbyScreen> {
           SafeArea(
             child: Column(
               children: [
-                const NeoAppBar(),
                 Expanded(child: child),
               ],
             ),
@@ -212,6 +236,54 @@ class _LobbyScreenState extends ConsumerState<LobbyScreen> {
     );
   }
 
+  /// Vista temporal mientras el host está desconectado (sala en `paused`):
+  /// cuenta atrás de la ventana de reconexión y salida limpia a Home.
+  Widget _buildHostReconnecting(BuildContext context, LobbyView view) {
+    return _shell(
+      Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const ScanningSpinner(),
+              const SizedBox(height: 24),
+              Text(
+                context.l10n.lobbyHostReconnecting,
+                style: const TextStyle(
+                  fontFamily: 'JetBrains Mono',
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 1,
+                  color: AppColors.onSurface,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                context.l10n.lobbyHostReconnectingMessage(
+                  view.pausedRemainingSeconds,
+                ),
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontFamily: 'JetBrains Mono',
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                  color: AppColors.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 24),
+              NeoButton(
+                label: context.l10n.lobbyBackToHome,
+                expand: true,
+                onPressed: () => context.go('/home'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildMessage(
     BuildContext context, {
     required IconData icon,
@@ -265,15 +337,10 @@ class _LobbyScreenState extends ConsumerState<LobbyScreen> {
   // Lobby
   // ─────────────────────────────────────────────────────────────────────────
 
-  Widget _buildLobby(BuildContext context, Room room) {
+  Widget _buildLobby(BuildContext context, LobbyView view) {
+    final room = view.room!;
     final user = ref.watch(currentUserProvider).value;
-    final isHost = room.hostId == user?.id;
-
-    final players = room.players.values.toList()
-      ..sort((a, b) {
-        if (a.isHost != b.isHost) return a.isHost ? -1 : 1;
-        return a.joinedAt.compareTo(b.joinedAt);
-      });
+    final players = view.sortedPlayers;
 
     return _shell(
       ListView(
@@ -316,10 +383,10 @@ class _LobbyScreenState extends ConsumerState<LobbyScreen> {
           for (final player in players)
             PlayerTile(player: player, isMe: player.uid == user?.id),
           const SizedBox(height: 16),
-          if (isHost)
-            _buildHostPanel(context, room)
+          if (view.isHost)
+            _buildHostPanel(context, view)
           else
-            _buildGuestPanel(context, room),
+            _buildGuestPanel(context, view),
           const SizedBox(height: 8),
           _buildLeaveButton(),
           const SizedBox(height: 16),
@@ -339,16 +406,13 @@ class _LobbyScreenState extends ConsumerState<LobbyScreen> {
   }
 
   /// Panel del host: resumen de ajustes + editar + iniciar partida.
-  Widget _buildHostPanel(BuildContext context, Room room) {
-    final canStart = room.allReady && room.players.length >= 2;
-    final String? hint;
-    if (room.players.length < 2) {
-      hint = context.l10n.lobbyHostWaitingPlayers;
-    } else if (!room.allReady) {
-      hint = context.l10n.lobbyAllMustBeReady;
-    } else {
-      hint = null;
-    }
+  Widget _buildHostPanel(BuildContext context, LobbyView view) {
+    final room = view.room!;
+    final hint = switch (view.hint) {
+      LobbyHostHint.waitingPlayers => context.l10n.lobbyHostWaitingPlayers,
+      LobbyHostHint.allMustBeReady => context.l10n.lobbyAllMustBeReady,
+      LobbyHostHint.none => null,
+    };
 
     return NeoBox(
       color: AppColors.surfaceContainer,
@@ -432,9 +496,9 @@ class _LobbyScreenState extends ConsumerState<LobbyScreen> {
             label: context.l10n.lobbyStartMatch,
             icon: Icons.play_arrow,
             expand: true,
-            onPressed: canStart ? _startGame : null,
+            onPressed: view.canStart ? _startGame : null,
             backgroundColor: AppColors.success,
-            foregroundColor: canStart ? const Color.fromARGB(255, 255, 255, 255) : AppColors.onSurfaceVariant,
+            foregroundColor: view.canStart ? const Color.fromARGB(255, 255, 255, 255) : AppColors.onSurfaceVariant,
           ),
           if (hint != null) ...[
             const SizedBox(height: 8),
@@ -456,10 +520,9 @@ class _LobbyScreenState extends ConsumerState<LobbyScreen> {
   }
 
   /// Panel del invitado: único botón grande "Estoy listo".
-  Widget _buildGuestPanel(BuildContext context, Room room) {
+  Widget _buildGuestPanel(BuildContext context, LobbyView view) {
     final user = ref.watch(currentUserProvider).value;
-    final me = user == null ? null : room.players[user.id];
-    final ready = me?.ready ?? false;
+    final ready = view.meReady;
 
     return NeoBox(
       color: AppColors.surfaceContainer,
@@ -499,5 +562,11 @@ class _LobbyScreenState extends ConsumerState<LobbyScreen> {
         ],
       ),
     );
+  }
+
+  @override
+  void dispose() {
+    _pausedTimer?.cancel();
+    super.dispose();
   }
 }

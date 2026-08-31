@@ -92,4 +92,22 @@ abstract interface class RoomRepository {
   /// Un jugador abandona la sala: si es el host la sala entera se borra; si es
   /// un invitado solo se quita de `players/{uid}`.
   Future<void> leaveRoom(String roomId, String uid);
+
+  /// Purga la sala del HOST por decisión explícita (Camino A): el usuario
+  /// rechaza la recuperación o expiró la ventana de gracia sin respuesta.
+  /// Borra el nodo `rooms/{roomId}` completo y cancela la guardia onDisconnect
+  /// pendiente para que no lo re-cree como un stub `paused`.
+  Future<void> deleteHostRoom(String roomId);
+
+  /// Recupera la sala del HOST tras una desconexión breve (Camino A).
+  ///
+  /// La guardia `onDisconnect` deja la sala en `status: 'paused'` con
+  /// `hostDisconnectedAt` en vez de borrarla al instante. Al reconectar, el
+  /// host llama a este método:
+  ///  - Si la desconexión tiene menos de 1 min: restaura `status: 'lobby'`,
+  ///    limpia `hostDisconnectedAt` y re-registra la guardia onDisconnect
+  ///    (el SDK solo la dispara una vez por conexión).
+  ///  - Si lleva más de 1 min: la sala ya no sirve y se borra (deleteHostRoom).
+  /// No-op si la sala ya no existe o no está en `paused`.
+  Future<void> recoverHostRoom(String roomId);
 }

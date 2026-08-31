@@ -63,6 +63,7 @@ class RoomController extends StateNotifier<RoomState> {
 
   static const _noSessionMessage = 'Inicia sesión para jugar en línea';
   static const _genericErrorMessage = 'Algo salió mal. Inténtalo de nuevo.';
+  static const _invalidCodeLengthMessage = 'Introduce el código de 4 caracteres';
 
   UserProfile? get _user => _ref.read(currentUserProvider).value;
 
@@ -95,6 +96,13 @@ class RoomController extends StateNotifier<RoomState> {
       if (live == null) return; // la sala se borró: lo maneja la UI
       // Ignorar emisiones de una sala anterior (tras abandonar/crear otra).
       if (state.room?.id != roomId) return;
+      // Auto-recuperación del host (Camino A): al reconectar tras una caída
+      // breve, su sala llega en `paused`; el repositorio la restaura a lobby
+      // (< 1 min) o la borra (> 1 min). Fire-and-forget: el siguiente evento del
+      // stream reflejará el estado resultante.
+      if (state.isHost && live.status == 'paused') {
+        _repo.recoverHostRoom(roomId);
+      }
       state = state.copyWith(room: live);
     });
   }
@@ -140,6 +148,9 @@ class RoomController extends StateNotifier<RoomState> {
       );
       state = RoomState(status: RoomStatus.inLobby, room: room, isHost: true);
       _syncLiveRoom(room.id);
+      // Recordar la sala del host para recuperarla al reabrir la app tras una
+      // caída breve de conexión (Camino A).
+      await _ref.read(userPrefsRepositoryProvider).setLastHostedRoomId(room.id);
     } catch (_) {
       state = const RoomState(
         status: RoomStatus.error,
@@ -149,12 +160,24 @@ class RoomController extends StateNotifier<RoomState> {
   }
 
   /// Se une a una sala a través de su código de 4 caracteres.
-  Future<void> joinByCode(String code) async {
+  Future<void> joinByCode(String rawCode) async {
     final user = _user;
     if (user == null) {
       state = const RoomState(
         status: RoomStatus.error,
         error: _noSessionMessage,
+      );
+      return;
+    }
+
+    // Normaliza igual que el código que muestra `RoomCodeBlock`; validar aquí
+    // (y no en la pantalla) es lo que permite reutilizarlo desde cualquier
+    // sitio que quiera unirse por código sin duplicar la regla.
+    final code = rawCode.trim().toUpperCase();
+    if (code.length != 4) {
+      state = const RoomState(
+        status: RoomStatus.error,
+        error: _invalidCodeLengthMessage,
       );
       return;
     }
@@ -232,6 +255,19 @@ class RoomController extends StateNotifier<RoomState> {
         error: _genericErrorMessage,
       );
     }
+  }
+
+  /// Entra de nuevo en una sala recuperada por el host (Camino A).
+  ///
+  /// El host reabre la app, acepta la notificación flotante de recuperación y
+  /// la sala se restaura a `lobby`. Aquí solo se deja el controlador listo
+  /// (estado `inLobby` + sincronización en vivo) para que las acciones del
+  /// lobby (abandonar / iniciar partida) funcionen; la navegación a `/lobby`
+  /// la hace la UI. El roomId guardado NO se limpia: la sala sigue siendo
+  /// recuperable si el host vuelve a caer antes de iniciar la partida.
+  Future<void> enterRecoveredRoom(Room room) async {
+    state = RoomState(status: RoomStatus.inLobby, room: room, isHost: true);
+    _syncLiveRoom(room.id);
   }
 
   /// Marca/desmarca el "listo" del jugador actual.
@@ -313,6 +349,9 @@ class RoomController extends StateNotifier<RoomState> {
         state = state.copyWith(error: 'No se pudo iniciar la partida');
         return;
       }
+      // La partida ya arrancó: la sala queda cerrada con matchId; ya no hay
+      // que recuperarla al reabrir la app.
+      await _ref.read(userPrefsRepositoryProvider).clearLastHostedRoomId();
       state = state.copyWith(status: RoomStatus.starting);
     } catch (_) {
       state = state.copyWith(error: _genericErrorMessage);
@@ -331,6 +370,8 @@ class RoomController extends StateNotifier<RoomState> {
       // Si la escritura remota falla (p. ej. sin red), igualmente salimos del
       // lobby local: es la intención explícita del usuario.
     }
+    // Si el host se va, ya no hay sala que recuperar al reabrir la app.
+    await _ref.read(userPrefsRepositoryProvider).clearLastHostedRoomId();
     state = const RoomState(status: RoomStatus.idle);
     _liveRoomSub?.close();
     _liveRoomSub = null;
@@ -339,6 +380,8 @@ class RoomController extends StateNotifier<RoomState> {
   /// Devuelve el estado a idle (tras abandonar la sala o acabar la partida).
   Future<void> reset() async {
     state = const RoomState();
+    // Al terminar la partida o volver al menú, la sala ya no se recupera.
+    await _ref.read(userPrefsRepositoryProvider).clearLastHostedRoomId();
     _liveRoomSub?.close();
     _liveRoomSub = null;
   }

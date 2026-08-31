@@ -2,6 +2,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
 import 'app_router.dart';
@@ -17,9 +18,18 @@ Future<void> main() async {
     options: DefaultFirebaseOptions.currentPlatform,
   );
 
+  await MobileAds.instance.initialize();
+  await MobileAds.instance.updateRequestConfiguration(
+  RequestConfiguration(
+    testDeviceIds: ['775D37C090C93B17D75B30D6554F6CC8'],
+  ),
+);
+
   await Hive.initFlutter();
   await Hive.openBox<List>('matchHistory');
   await Hive.openBox('userPrefs');
+  // Identidad local del modo LAN (sin backend).
+  await Hive.openBox('deviceIdentity');
 
   runApp(const ProviderScope(child: TypeFastApp()));
 }
@@ -33,7 +43,7 @@ class TypeFastApp extends ConsumerWidget {
     final selectedLocale = ref.watch(localeControllerProvider);
 
     return MaterialApp.router(
-      title: 'Type Fást',
+      title: 'Type Fast',
       theme: buildTheme(),
       debugShowCheckedModeBanner: false,
       onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,

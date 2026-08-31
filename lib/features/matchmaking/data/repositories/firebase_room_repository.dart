@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_database/firebase_database.dart';
 
 import '../../../../core/utils/word_bank.dart';
+import '../../domain/host_recovery.dart';
 import '../../domain/entities/game_mode.dart';
 import '../../domain/entities/room.dart';
 import '../../domain/entities/room_player.dart';
@@ -21,8 +22,9 @@ import 'firebase_match_repository.dart';
 ///   "mode": "duel" | "sprint",
 ///   "code": "ABCD", "visibility": "public" | "private",
 ///   "maxPlayers": 2, "timerSeconds": 60,
-///   "status": "lobby" | "starting" | "closed",
+///   "status": "lobby" | "starting" | "closed" | "paused",
 ///   "createdAt": 123,
+///   "hostDisconnectedAt": 123 | null,
 ///   "players": {
 ///     "uid": { "displayName": "...", "avatarId": "fox",
 ///              "isHost": true, "ready": true, "joinedAt": 123 }
@@ -34,6 +36,10 @@ import 'firebase_match_repository.dart';
 /// Las validaciones de estado/llenado/modo ocurren dentro de transacciones
 /// atómicas (`runTransaction`) para que dos jugadores no puedan unirse a la
 /// vez a una sala llena ni colarse en una sala de otro modo.
+///
+/// La guardia [onDisconnect] del host (Camino A) deja la sala en `paused` al
+/// caer la conexión ANTES de iniciarse la partida, dándole una ventana de
+/// [hostRecoveryGrace] para reconectar; pasado ese tiempo la sala se borra.
 ///
 /// El [WordBank] opcional se reenvía al [MatchRepository] interno encargado de
 /// crear `activeMatches` (su generación de `wordList`/`text` vive ahí, no en
@@ -54,6 +60,10 @@ class FirebaseRoomRepository implements RoomRepository {
   final MatchRepository _matches;
   final String? Function() _currentUid;
 
+  /// Ventana de gracia para reconexión del host tras una caída breve de red
+  /// (Camino A). Si la sala sigue en `paused` pasado este tiempo, se borra.
+  static const Duration hostRecoveryGrace = kHostRecoveryGrace;
+
   DatabaseReference get _rooms => _db.ref('rooms');
 
   static String? _authUid() => FirebaseAuth.instance.currentUser?.uid;
@@ -69,6 +79,8 @@ class FirebaseRoomRepository implements RoomRepository {
     required RoomVisibility visibility,
     String? dictDirection,
     String? category,
+    int? rounds,
+    List<String>? categories,
   }) async {
     final roomRef = _rooms.push();
     final roomId = roomRef.key!;
@@ -86,6 +98,10 @@ class FirebaseRoomRepository implements RoomRepository {
       joinedAt: now,
     );
 
+    // Campos del modo basta (defaults retrocompatibles con duel/sprint).
+    final resolvedRounds = rounds ?? 5;
+    final resolvedCategories = categories ?? const <String>[];
+
     await roomRef.set({
       'host': hostId,
       'hostName': hostName,
@@ -96,6 +112,8 @@ class FirebaseRoomRepository implements RoomRepository {
       'timerSeconds': timerSeconds,
       'dictDirection': dictDirection ?? 'es-en',
       'category': category ?? '',
+      'rounds': resolvedRounds,
+      if (resolvedCategories.isNotEmpty) 'categories': resolvedCategories,
       'status': 'lobby',
       'createdAt': now,
       'players': {
@@ -104,21 +122,60 @@ class FirebaseRoomRepository implements RoomRepository {
       'matchId': null,
     });
 
-    return Room(
-      id: roomId,
-      hostId: hostId,
-      hostName: hostName,
-      mode: mode,
-      code: code,
-      visibility: visibility,
-      maxPlayers: maxPlayers,
-      timerSeconds: timerSeconds,
-      dictDirection: dictDirection ?? 'es-en',
-      category: category ?? '',
-      status: 'lobby',
-      createdAt: now,
-      players: {hostId: hostPlayer},
-    );
+    // Guardia de desconexión (Camino A): si el host pierde la conexión ANTES
+    // de iniciar la partida (crash, kill, red), el servidor NO borra la sala
+    // al instante: la deja en `status: 'paused'` con `hostDisconnectedAt`
+    // (invisible en listados y sin admitir joins). Así, un host con una caída
+    // breve de red puede recuperar su sala al reconectar ([recoverHostRoom]).
+    // La guardia se cancela cuando la partida arranca ([linkMatchId]) o si el
+    // host se va explícitamente ([leaveRoom]).
+    await _registerDisconnectGuard(roomRef);
+
+    return switch (mode) {
+      GameMode.sprint => Room.sprint(
+          id: roomId,
+          hostId: hostId,
+          hostName: hostName,
+          mode: mode,
+          code: code,
+          visibility: visibility,
+          maxPlayers: maxPlayers,
+          timerSeconds: timerSeconds,
+          status: 'lobby',
+          createdAt: now,
+          players: {hostId: hostPlayer},
+        ),
+      GameMode.duel => Room.duel(
+          id: roomId,
+          hostId: hostId,
+          hostName: hostName,
+          mode: mode,
+          code: code,
+          visibility: visibility,
+          maxPlayers: maxPlayers,
+          timerSeconds: timerSeconds,
+          dictDirection: dictDirection ?? 'es-en',
+          category: category ?? '',
+          status: 'lobby',
+          createdAt: now,
+          players: {hostId: hostPlayer},
+        ),
+      GameMode.basta => Room.basta(
+          id: roomId,
+          hostId: hostId,
+          hostName: hostName,
+          mode: mode,
+          code: code,
+          visibility: visibility,
+          maxPlayers: maxPlayers,
+          timerSeconds: timerSeconds,
+          rounds: resolvedRounds,
+          categories: resolvedCategories,
+          status: 'lobby',
+          createdAt: now,
+          players: {hostId: hostPlayer},
+        ),
+    };
   }
 
   @override
@@ -276,6 +333,8 @@ class FirebaseRoomRepository implements RoomRepository {
     RoomVisibility? visibility,
     String? dictDirection,
     String? category,
+    int? rounds,
+    List<String>? categories,
   }) async {
     final updates = <String, Object?>{
       'maxPlayers': ?maxPlayers,
@@ -283,6 +342,8 @@ class FirebaseRoomRepository implements RoomRepository {
       'visibility': ?visibility?.name,
       'dictDirection': ?dictDirection,
       'category': ?category,
+      'rounds': ?rounds,
+      'categories': ?categories,
     };
     if (updates.isEmpty) return;
     // Solo el host puede escribir estos campos (reglas de Firebase, T3).
@@ -312,20 +373,33 @@ class FirebaseRoomRepository implements RoomRepository {
       for (final p in room.players.values) p.uid: p.displayName,
     };
 
-    final matchId = await _matches.createMatch(
-      hostId: room.hostId,
-      players: players,
-      mode: room.mode,
-      durationSeconds: room.timerSeconds,
-      direction: room.direction,
-      category: room.category,
-    );
-    // `linkMatchId` cierra la sala (status -> 'closed') y guarda el matchId.
-    await _matches.linkMatchId(roomId, matchId);
-    // Marca la partida como 'playing' con `startTimestamp` del servidor.
-    await _matches.startMatch(matchId, room.timerSeconds);
+    try {
+      final matchId = await _matches.createMatch(
+        hostId: room.hostId,
+        players: players,
+        mode: room.mode,
+        durationSeconds: room.timerSeconds,
+        direction: room.direction,
+        category: room.category,
+        // Campos del modo basta heredados de la sala: el match arranca con la
+        // letra vacía (la ruleta la fija después vía `setBastaLetter`) y con
+        // las categorías de la ronda. En duel/sprint se ignoran.
+        rounds: room.rounds,
+        categories: room.categories,
+      );
+      // `linkMatchId` cierra la sala (status -> 'closed') y guarda el matchId.
+      await _matches.linkMatchId(roomId, matchId);
+      // Marca la partida como 'playing' con `startTimestamp` del servidor.
+      await _matches.startMatch(matchId, room.timerSeconds);
 
-    return matchId;
+      return matchId;
+    } catch (_) {
+      // Crear el match falló DESPUÉS de anunciar 'starting' (diccionario que no
+      // carga, corte de red…). Sin esto la sala se queda en 'starting' para
+      // siempre y TODOS los jugadores ven "preparando partida" sin salida.
+      await _rooms.child(roomId).update({'status': 'lobby'});
+      rethrow;
+    }
   }
 
   @override
@@ -343,6 +417,85 @@ class FirebaseRoomRepository implements RoomRepository {
       players.remove(uid);
       return Transaction.success(data);
     });
+
+    // Si la sala quedó borrada (la dejó el host), cancelar la guardia
+    // onDisconnect pendiente: si no, al desconectarse el SDK la RECREARÍA como
+    // un stub `paused` (el `update` de la guardia crea la ruta). Es seguro
+    // llamarlo siempre: solo cancela operaciones de la conexión actual, y el
+    // invitado nunca registró una guardia en esta sala.
+    final roomRef = _rooms.child(roomId);
+    try {
+      await roomRef.onDisconnect().cancel();
+    } catch (_) {
+      // Best-effort: la guardia caduca con la conexión de todas formas.
+    }
+  }
+
+  /// Guardia de desconexión del host (Camino A, fase 1).
+  ///
+  /// Al caer la conexión del host, el servidor deja la sala en
+  /// `status: 'paused'` + `hostDisconnectedAt` (marca de tiempo del servidor)
+  /// en vez de borrarla: la saca del listado público y deja de admitir
+  /// jugadores al instante, pero conserva la sala por si el host vuelve
+  /// dentro de la ventana [hostRecoveryGrace].
+  static Future<void> _registerDisconnectGuard(
+    DatabaseReference roomRef,
+  ) async {
+    try {
+      await roomRef.onDisconnect().update({
+        'status': 'paused',
+        'hostDisconnectedAt': ServerValue.timestamp,
+      });
+    } catch (_) {
+      // Best-effort: si no se pudo registrar (red muy inestable justo tras
+      // crear), la sala huérfana la purgará cleanupStaleRooms.
+    }
+  }
+
+  /// Recupera la sala del HOST tras una desconexión breve (Camino A).
+  ///
+  /// La guardia `onDisconnect` deja la sala en `status: 'paused'` con
+  /// `hostDisconnectedAt` en vez de borrarla al instante. Al reconectar, el
+  /// host llama a este método:
+  ///  - Si la desconexión tiene menos de [hostRecoveryGrace]: restaura
+  ///    `status: 'lobby'`, limpia `hostDisconnectedAt` y re-registra la guardia
+  ///    onDisconnect (el SDK solo la dispara una vez por conexión).
+  ///  - Si lleva más: la sala ya no sirve y se borra.
+  /// No-op si la sala ya no existe o no está en `paused`.
+  @override
+  Future<void> recoverHostRoom(String roomId) async {
+    final roomRef = _rooms.child(roomId);
+    final snap = await roomRef.once();
+    final value = snap.snapshot.value;
+    if (value is! Map) return; // la sala ya no existe
+    if (value['status'] != 'paused') return; // solo se recuperan salas en pausa
+
+    final disconnectedAt = (value['hostDisconnectedAt'] as num?)?.toInt() ?? 0;
+    final age = DateTime.now().millisecondsSinceEpoch - disconnectedAt;
+
+    if (age >= 0 && age < hostRecoveryGrace.inMilliseconds) {
+      // Reconexión rápida: restaurar el lobby y volver a armar la guardia
+      // (el SDK solo dispara onDisconnect UNA vez por conexión).
+      await roomRef.update({
+        'status': 'lobby',
+        'hostDisconnectedAt': null,
+      });
+      await _registerDisconnectGuard(roomRef);
+    } else {
+      // Desconexión prolongada: la sala ya no sirve y se borra.
+      await deleteHostRoom(roomId);
+    }
+  }
+
+  @override
+  Future<void> deleteHostRoom(String roomId) async {
+    final roomRef = _rooms.child(roomId);
+    try {
+      await roomRef.onDisconnect().cancel();
+    } catch (_) {
+      // Best-effort: la guardia caduca con la conexión de todas formas.
+    }
+    await roomRef.remove();
   }
 
   // ---------------------------------------------------------------------------
