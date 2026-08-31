@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$UserProfile {
 
- String get id; String get displayName; String get avatarId; bool get isGuest;
+ String get id; String get displayName; String get avatarId; bool get isGuest; int get coins; Set<String> get unlockedAvatarIds;
 /// Create a copy of UserProfile
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -28,16 +28,16 @@ $UserProfileCopyWith<UserProfile> get copyWith => _$UserProfileCopyWithImpl<User
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is UserProfile&&(identical(other.id, id) || other.id == id)&&(identical(other.displayName, displayName) || other.displayName == displayName)&&(identical(other.avatarId, avatarId) || other.avatarId == avatarId)&&(identical(other.isGuest, isGuest) || other.isGuest == isGuest));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is UserProfile&&(identical(other.id, id) || other.id == id)&&(identical(other.displayName, displayName) || other.displayName == displayName)&&(identical(other.avatarId, avatarId) || other.avatarId == avatarId)&&(identical(other.isGuest, isGuest) || other.isGuest == isGuest)&&(identical(other.coins, coins) || other.coins == coins)&&const DeepCollectionEquality().equals(other.unlockedAvatarIds, unlockedAvatarIds));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,displayName,avatarId,isGuest);
+int get hashCode => Object.hash(runtimeType,id,displayName,avatarId,isGuest,coins,const DeepCollectionEquality().hash(unlockedAvatarIds));
 
 @override
 String toString() {
-  return 'UserProfile(id: $id, displayName: $displayName, avatarId: $avatarId, isGuest: $isGuest)';
+  return 'UserProfile(id: $id, displayName: $displayName, avatarId: $avatarId, isGuest: $isGuest, coins: $coins, unlockedAvatarIds: $unlockedAvatarIds)';
 }
 
 
@@ -48,7 +48,7 @@ abstract mixin class $UserProfileCopyWith<$Res>  {
   factory $UserProfileCopyWith(UserProfile value, $Res Function(UserProfile) _then) = _$UserProfileCopyWithImpl;
 @useResult
 $Res call({
- String id, String displayName, String avatarId, bool isGuest
+ String id, String displayName, String avatarId, bool isGuest, int coins, Set<String> unlockedAvatarIds
 });
 
 
@@ -65,13 +65,15 @@ class _$UserProfileCopyWithImpl<$Res>
 
 /// Create a copy of UserProfile
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? displayName = null,Object? avatarId = null,Object? isGuest = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? displayName = null,Object? avatarId = null,Object? isGuest = null,Object? coins = null,Object? unlockedAvatarIds = null,}) {
   return _then(_self.copyWith(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,displayName: null == displayName ? _self.displayName : displayName // ignore: cast_nullable_to_non_nullable
 as String,avatarId: null == avatarId ? _self.avatarId : avatarId // ignore: cast_nullable_to_non_nullable
 as String,isGuest: null == isGuest ? _self.isGuest : isGuest // ignore: cast_nullable_to_non_nullable
-as bool,
+as bool,coins: null == coins ? _self.coins : coins // ignore: cast_nullable_to_non_nullable
+as int,unlockedAvatarIds: null == unlockedAvatarIds ? _self.unlockedAvatarIds : unlockedAvatarIds // ignore: cast_nullable_to_non_nullable
+as Set<String>,
   ));
 }
 
@@ -156,10 +158,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String displayName,  String avatarId,  bool isGuest)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String displayName,  String avatarId,  bool isGuest,  int coins,  Set<String> unlockedAvatarIds)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _UserProfile() when $default != null:
-return $default(_that.id,_that.displayName,_that.avatarId,_that.isGuest);case _:
+return $default(_that.id,_that.displayName,_that.avatarId,_that.isGuest,_that.coins,_that.unlockedAvatarIds);case _:
   return orElse();
 
 }
@@ -177,10 +179,10 @@ return $default(_that.id,_that.displayName,_that.avatarId,_that.isGuest);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String displayName,  String avatarId,  bool isGuest)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String displayName,  String avatarId,  bool isGuest,  int coins,  Set<String> unlockedAvatarIds)  $default,) {final _that = this;
 switch (_that) {
 case _UserProfile():
-return $default(_that.id,_that.displayName,_that.avatarId,_that.isGuest);case _:
+return $default(_that.id,_that.displayName,_that.avatarId,_that.isGuest,_that.coins,_that.unlockedAvatarIds);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -197,10 +199,10 @@ return $default(_that.id,_that.displayName,_that.avatarId,_that.isGuest);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String displayName,  String avatarId,  bool isGuest)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String displayName,  String avatarId,  bool isGuest,  int coins,  Set<String> unlockedAvatarIds)?  $default,) {final _that = this;
 switch (_that) {
 case _UserProfile() when $default != null:
-return $default(_that.id,_that.displayName,_that.avatarId,_that.isGuest);case _:
+return $default(_that.id,_that.displayName,_that.avatarId,_that.isGuest,_that.coins,_that.unlockedAvatarIds);case _:
   return null;
 
 }
@@ -212,13 +214,21 @@ return $default(_that.id,_that.displayName,_that.avatarId,_that.isGuest);case _:
 @JsonSerializable()
 
 class _UserProfile extends UserProfile {
-  const _UserProfile({required this.id, required this.displayName, this.avatarId = 'default', this.isGuest = false}): super._();
+  const _UserProfile({required this.id, required this.displayName, this.avatarId = 'default', this.isGuest = false, this.coins = 0, final  Set<String> unlockedAvatarIds = const {'default'}}): _unlockedAvatarIds = unlockedAvatarIds,super._();
   factory _UserProfile.fromJson(Map<String, dynamic> json) => _$UserProfileFromJson(json);
 
 @override final  String id;
 @override final  String displayName;
 @override@JsonKey() final  String avatarId;
 @override@JsonKey() final  bool isGuest;
+@override@JsonKey() final  int coins;
+ final  Set<String> _unlockedAvatarIds;
+@override@JsonKey() Set<String> get unlockedAvatarIds {
+  if (_unlockedAvatarIds is EqualUnmodifiableSetView) return _unlockedAvatarIds;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableSetView(_unlockedAvatarIds);
+}
+
 
 /// Create a copy of UserProfile
 /// with the given fields replaced by the non-null parameter values.
@@ -233,16 +243,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _UserProfile&&(identical(other.id, id) || other.id == id)&&(identical(other.displayName, displayName) || other.displayName == displayName)&&(identical(other.avatarId, avatarId) || other.avatarId == avatarId)&&(identical(other.isGuest, isGuest) || other.isGuest == isGuest));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _UserProfile&&(identical(other.id, id) || other.id == id)&&(identical(other.displayName, displayName) || other.displayName == displayName)&&(identical(other.avatarId, avatarId) || other.avatarId == avatarId)&&(identical(other.isGuest, isGuest) || other.isGuest == isGuest)&&(identical(other.coins, coins) || other.coins == coins)&&const DeepCollectionEquality().equals(other._unlockedAvatarIds, _unlockedAvatarIds));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,displayName,avatarId,isGuest);
+int get hashCode => Object.hash(runtimeType,id,displayName,avatarId,isGuest,coins,const DeepCollectionEquality().hash(_unlockedAvatarIds));
 
 @override
 String toString() {
-  return 'UserProfile(id: $id, displayName: $displayName, avatarId: $avatarId, isGuest: $isGuest)';
+  return 'UserProfile(id: $id, displayName: $displayName, avatarId: $avatarId, isGuest: $isGuest, coins: $coins, unlockedAvatarIds: $unlockedAvatarIds)';
 }
 
 
@@ -253,7 +263,7 @@ abstract mixin class _$UserProfileCopyWith<$Res> implements $UserProfileCopyWith
   factory _$UserProfileCopyWith(_UserProfile value, $Res Function(_UserProfile) _then) = __$UserProfileCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String displayName, String avatarId, bool isGuest
+ String id, String displayName, String avatarId, bool isGuest, int coins, Set<String> unlockedAvatarIds
 });
 
 
@@ -270,13 +280,15 @@ class __$UserProfileCopyWithImpl<$Res>
 
 /// Create a copy of UserProfile
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? displayName = null,Object? avatarId = null,Object? isGuest = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? displayName = null,Object? avatarId = null,Object? isGuest = null,Object? coins = null,Object? unlockedAvatarIds = null,}) {
   return _then(_UserProfile(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,displayName: null == displayName ? _self.displayName : displayName // ignore: cast_nullable_to_non_nullable
 as String,avatarId: null == avatarId ? _self.avatarId : avatarId // ignore: cast_nullable_to_non_nullable
 as String,isGuest: null == isGuest ? _self.isGuest : isGuest // ignore: cast_nullable_to_non_nullable
-as bool,
+as bool,coins: null == coins ? _self.coins : coins // ignore: cast_nullable_to_non_nullable
+as int,unlockedAvatarIds: null == unlockedAvatarIds ? _self._unlockedAvatarIds : unlockedAvatarIds // ignore: cast_nullable_to_non_nullable
+as Set<String>,
   ));
 }
 

@@ -11,6 +11,8 @@ abstract class UserProfile with _$UserProfile {
     required String displayName,
     @Default('default') String avatarId,
     @Default(false) bool isGuest,
+    @Default(0) int coins,
+    @Default({'default'}) Set<String> unlockedAvatarIds,
   }) = _UserProfile;
 
   factory UserProfile.fromJson(Map<String, dynamic> json) =>

@@ -11,6 +11,12 @@ _UserProfile _$UserProfileFromJson(Map<String, dynamic> json) => _UserProfile(
   displayName: json['displayName'] as String,
   avatarId: json['avatarId'] as String? ?? 'default',
   isGuest: json['isGuest'] as bool? ?? false,
+  coins: (json['coins'] as num?)?.toInt() ?? 0,
+  unlockedAvatarIds:
+      (json['unlockedAvatarIds'] as List<dynamic>?)
+          ?.map((e) => e as String)
+          .toSet() ??
+      const {'default'},
 );
 
 Map<String, dynamic> _$UserProfileToJson(_UserProfile instance) =>
@@ -19,4 +25,6 @@ Map<String, dynamic> _$UserProfileToJson(_UserProfile instance) =>
       'displayName': instance.displayName,
       'avatarId': instance.avatarId,
       'isGuest': instance.isGuest,
+      'coins': instance.coins,
+      'unlockedAvatarIds': instance.unlockedAvatarIds.toList(),
     };
