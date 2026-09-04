@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/audio/bg_music.dart';
 import '../../../../core/providers.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/neo_button.dart';
@@ -31,6 +32,16 @@ class HomeScreen extends ConsumerStatefulWidget {
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   /// Oculta la notificación tras responder (Sí/No) o vencer el temporizador.
   bool _bannerDismissed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      BgMusic.init().then((_) {
+        if (mounted) BgMusic.play();
+      });
+    });
+  }
 
   @override
   Widget build(BuildContext context) {

@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/audio/bg_music.dart';
 import '../../../core/audio/neo_button_sound.dart';
 import '../../../core/providers.dart';
 import '../../auth/domain/entities/user_profile.dart';
@@ -65,18 +64,12 @@ class SplashController extends StateNotifier<SplashDestination> {
 
   Future<void> _preloadAudio() async {
     try {
-      await Future.wait([
-        BgMusic.init(),
-        NeoButtonSound.init(),
-      ]).timeout(const Duration(seconds: 5));
+      await NeoButtonSound.init().timeout(const Duration(seconds: 5));
       if (kDebugMode) debugPrint('[Splash] audio preload ready');
     } catch (e) {
       if (kDebugMode) debugPrint('[Splash] audio preload timeout/error: $e');
     } finally {
       _audioReady = true;
-      try {
-        await BgMusic.play();
-      } catch (_) {}
       _resolve(_ref.read(currentUserProvider));
     }
   }
