@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="es">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -14,7 +15,11 @@
       --muted: #55585e;
       --stroke: #111214;
     }
-    * { box-sizing: border-box; }
+
+    * {
+      box-sizing: border-box;
+    }
+
     body {
       margin: 0;
       background: var(--bg);
@@ -22,11 +27,13 @@
       font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       line-height: 1.6;
     }
+
     .page {
       max-width: 720px;
       margin: 0 auto;
       padding: 32px 20px 64px;
     }
+
     header {
       background: var(--accent);
       border: 4px solid var(--stroke);
@@ -34,17 +41,20 @@
       padding: 24px;
       margin-bottom: 32px;
     }
+
     header h1 {
       margin: 0 0 8px;
       font-size: 1.6rem;
       letter-spacing: 0.5px;
     }
+
     header p {
       margin: 0;
       font-size: 0.85rem;
       color: var(--ink);
       opacity: 0.75;
     }
+
     .placeholder-notice {
       background: #fff3cd;
       border: 3px solid var(--stroke);
@@ -52,21 +62,29 @@
       margin-bottom: 32px;
       font-size: 0.85rem;
     }
-    .placeholder-notice strong { display: block; margin-bottom: 4px; }
+
+    .placeholder-notice strong {
+      display: block;
+      margin-bottom: 4px;
+    }
+
     section {
       background: var(--surface);
       border: 3px solid var(--stroke);
       padding: 20px 24px;
       margin-bottom: 20px;
     }
+
     section h2 {
       font-size: 1.05rem;
       margin-top: 0;
     }
+
     section p {
       font-size: 0.9rem;
       color: var(--muted);
     }
+
     footer {
       text-align: center;
       font-size: 0.75rem;
@@ -75,20 +93,23 @@
     }
   </style>
 </head>
+
 <body>
   <div class="page">
     <header>
       <h1>Términos y Condiciones</h1>
-      <p>Type Fast — última actualización: pendiente de completar</p>
+      <p>Al descargar, instalar o usar Type Fast, aceptas los siguientes términos.</p>
+      <p>Type Fast — última actualización: 2026-09-01</p>
+
     </header>
 
-    <div class="placeholder-notice">
+    <!-- <div class="placeholder-notice">
       <strong>Texto de marcador de posición (placeholder)</strong>
       Este documento es una plantilla genérica, no un texto legal válido.
       Reemplazar este archivo (<code>public/terms.html</code>) por el
       contenido legal real antes de publicar la app y volver a desplegar
       con <code>firebase deploy --only hosting</code>.
-    </div>
+    </div> -->
 
     <section>
       <h2>1. Aceptación de los términos</h2>
@@ -117,23 +138,39 @@
         credenciales y de la actividad realizada desde tu cuenta.
       </p>
     </section>
+    <section>
+      <h2>4. Uso aceptable</h2>
+      <p>
+        Al usar Type Fast te comprometes a no:
+
+        * Usar la app con fines ilegales o no autorizados.
+        * Intentar acceder sin autorización a sistemas o cuentas de otros usuarios.
+        * Realizar ingeniería inversa, descompilar o modificar la app.
+        * Interferir con el funcionamiento normal del servicio.
+
+      </p>
+    </section>
 
     <section>
-      <h2>4. Contenido y progreso</h2>
+      <h2>5. Propiedad intelectual</h2>
       <p>
-        El progreso, las monedas y los avatares desbloqueados se almacenan
-        asociados a tu cuenta. Nos reservamos el derecho de ajustar el
-        balance del juego (monedas, precios, categorías) sin previo aviso.
+        Todo el contenido, diseño, marca y código de Type Fast son propiedad de sus desarrolladores. No se concede
+        ningún derecho sobre estos elementos salvo el uso personal de la app conforme a estos términos.
+      </p>
+    </section>
+    <section>
+      <h2>6. Disponibilidad del servicio</h2>
+      <p>
+        Nos esforzamos por mantener la app disponible, pero no garantizamos un servicio ininterrumpido o libre de
+        errores. Podemos modificar, suspender o discontinuar funciones de la app en cualquier momento.
       </p>
     </section>
 
     <section>
       <h2>5. Privacidad</h2>
       <p>
-        Recopilamos los datos mínimos necesarios para el funcionamiento del
-        juego (nombre de usuario, avatar, progreso). Para más detalle sobre
-        qué datos se recopilan y cómo se usan, consultá nuestra Política de
-        Privacidad (pendiente de publicar en esta misma página).
+        Type Fast se ofrece "tal cual". En la medida permitida por la ley, no somos responsables de daños indirectos,
+        pérdida de datos u otros perjuicios derivados del uso de la app.
       </p>
     </section>
 
@@ -149,14 +186,14 @@
     <section>
       <h2>7. Contacto</h2>
       <p>
-        Ante dudas sobre estos términos, contactanos a través de los
-        canales de soporte indicados dentro de la aplicación.
+        Para preguntas sobre estos Términos y Condiciones, escríbenos a: robertogallardosanchez10@gmail.com
       </p>
     </section>
 
     <footer>
-      Type Fast · Página alojada en Firebase Hosting
+      Type Fast · Hecho con ❤️ por Roberto Gallardo Sánchez · 2026
     </footer>
   </div>
 </body>
+
 </html>
