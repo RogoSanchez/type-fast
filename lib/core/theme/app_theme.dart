@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import 'app_colors.dart';
 
@@ -10,7 +9,7 @@ import 'app_colors.dart';
 /// - Sombras duras offset** (sin blur): los objetos parecen "sticker".
 /// - Colores planos** sin gradientes ni glassmorphism.
 ThemeData buildTheme() {
-  final mono = GoogleFonts.jetBrainsMono().fontFamily;
+  const fontFamily = 'JetBrainsMono';
 
   final scheme = const ColorScheme.dark(
     primary: AppColors.primary,
@@ -41,24 +40,25 @@ ThemeData buildTheme() {
   const hardBorder = BorderSide(color: AppColors.stroke, width: 4);
   const thinBorder = BorderSide(color: AppColors.stroke, width: 2);
 
-  final base = ThemeData(
-    useMaterial3: true,
-    brightness: Brightness.dark,
-    colorScheme: scheme,
-    scaffoldBackgroundColor: AppColors.background,
-    fontFamily: mono,
-  );
-
   TextStyle monoStyle({
     double? fontSize,
     FontWeight? fontWeight,
     double? letterSpacing,
     Color? color,
-  }) => GoogleFonts.jetBrainsMono(
+  }) => TextStyle(
+    fontFamily: fontFamily,
     fontSize: fontSize,
     fontWeight: fontWeight,
     letterSpacing: letterSpacing,
     color: color,
+  );
+
+  final base = ThemeData(
+    useMaterial3: true,
+    brightness: Brightness.dark,
+    colorScheme: scheme,
+    scaffoldBackgroundColor: AppColors.background,
+    fontFamily: fontFamily,
   );
 
   return base.copyWith(
