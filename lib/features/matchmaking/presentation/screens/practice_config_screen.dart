@@ -43,7 +43,7 @@ class _PracticeConfigScreenState extends ConsumerState<PracticeConfigScreen> {
   bool get _isBasta => _mode == GameMode.basta;
 
   Color get _accent =>
-      _isDuel ? AppColors.secondary : AppColors.primaryContainer;
+      _isDuel ? AppColors.secondary : _isBasta ? AppColors.idle : AppColors.primaryContainer;
 
   Color get _accentForeground =>
       _isDuel ? AppColors.onSecondary : AppColors.onPrimaryContainer;
