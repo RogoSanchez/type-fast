@@ -58,10 +58,9 @@ class RoundResultScreen extends ConsumerWidget {
       if (next && !isPractice) context.go('/');
       if (next && previous == false) {
         ref.read(interstitialAdControllerProvider).showIfDue();
-        // Monedas por ganar, solo en online: la práctica no tiene rival real,
-        // y en LAN premia `LanResultScreen` (a donde navega `BastaScreen`),
-        // que si no cobraría el premio dos veces. En empate cobran todos los
-        // jugadores del primer puesto.
+        // Monedas por ganar, solo en online: la práctica no tiene rival real
+        // y en LAN no se premia (sin backend que valide la partida). En
+        // empate cobran todos los jugadores del primer puesto.
         //
         // `winnerIds` se calcula sobre el estado fresco (el capturado en el
         // build aún no lo tiene).

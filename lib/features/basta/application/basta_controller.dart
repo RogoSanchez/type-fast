@@ -968,9 +968,11 @@ class BastaController extends StateNotifier<BastaState> {
     if (_isLan) {
       await _ref.read(offlineRoomControllerProvider.notifier).hostBastaBroadcast('basta_result', {'winnerId': winner, 'finalScores': accumulated, 'finished': true, 'phase': 'results'});
       state = state.copyWith(phase: BastaPhase.results, scores: accumulated, finished: true, winnerId: winner);
-      // También notificar resultado final LAN general: `LanResultScreen` es
-      // genérica (sprint/duelo/basta) y decide su layout con `mode` +
-      // `winnerName` (sin esto caía a un deviceId crudo).
+      // También notificar resultado final LAN general (`gameResult` /
+      // `status: finished`): lo consume el reporte de estado de la sala del
+      // host (ver `offlineRoomControllerProvider`); Basta NO navega a
+      // `LanResultScreen` con esto (su podio final es `RoundResultScreen`,
+      // que ya acumula las rondas).
       final ctrl = _ref.read(offlineRoomControllerProvider.notifier);
       final winnerName = winner == null
           ? null
