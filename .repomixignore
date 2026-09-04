@@ -17,3 +17,8 @@ README.md
 LICENSE.md
 .dart_tool
 pubspec.lock
+PLAN.md
+CLAUDE.md
+/.dart_tool
+/build
+
