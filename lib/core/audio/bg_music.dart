@@ -54,7 +54,7 @@ class BgMusic {
       await _player.setPlayerMode(PlayerMode.mediaPlayer);
       await _player.setReleaseMode(ReleaseMode.loop);
       await _player.setVolume(0.40);
-      await _player.setSource(AssetSource('sounds/bg_sound.wav'));
+      await _player.setSource(AssetSource('sounds/bg_sound.ogg'));
       _ready = true;
       if (kDebugMode) debugPrint('[BgMusic] preload ready');
     } catch (e, s) {
@@ -78,7 +78,7 @@ class BgMusic {
       if (kDebugMode) debugPrint('[BgMusic] play failed: $e\n$s');
       try {
         await _player.play(
-          AssetSource('sounds/bg_sound.wav'),
+          AssetSource('sounds/bg_sound.ogg'),
           volume: 0.35,
           mode: PlayerMode.mediaPlayer,
         );

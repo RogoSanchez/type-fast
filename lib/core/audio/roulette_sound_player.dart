@@ -1,7 +1,7 @@
 import 'package:flame_audio/flame_audio.dart';
 
 /// Reproduce, una única vez por giro, el sonido de la ruleta de Basta
-/// (`assets/sounds/ruleta.wav`, ~2s) al arrancar la animación.
+/// (`assets/sounds/ruleta.ogg`, ~2s) al arrancar la animación.
 ///
 /// Un solo [AudioPlayer]: no hace falta solapar reproducciones (a diferencia
 /// del tick por letra que reemplaza), solo asegurar que un giro nuevo corta
@@ -20,7 +20,7 @@ class RouletteSoundPlayer {
     if (_unsupported) return;
     try {
       await _player.stop();
-      await _player.play(AssetSource('sounds/ruleta.wav'));
+      await _player.play(AssetSource('sounds/ruleta.ogg'));
     } catch (_) {
       _unsupported = true;
     }

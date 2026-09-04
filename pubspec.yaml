@@ -49,15 +49,28 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   generate: true
+  fonts:
+    - family: JetBrainsMono
+      fonts:
+        - asset: assets/fonts/JetBrainsMono-400.ttf
+          weight: 400
+        - asset: assets/fonts/JetBrainsMono-500.ttf
+          weight: 500
+        - asset: assets/fonts/JetBrainsMono-600.ttf
+          weight: 600
+        - asset: assets/fonts/JetBrainsMono-700.ttf
+          weight: 700
+        - asset: assets/fonts/JetBrainsMono-800.ttf
+          weight: 800
   assets:
     - assets/dictionary/spanish.json
     - assets/dictionary/es-en.json
     - assets/dictionary/en-es.json
-    - assets/google_icon/google_ico.png
-    - assets/typefast.png
-    - assets/flags/USA.jpg
-    - assets/flags/SPAIN.jpg
+    - assets/google_icon/google_ico.webp
+    - assets/typefast.webp
+    - assets/flags/USA.webp
+    - assets/flags/SPAIN.webp
     ##Sounds
-    - assets/sounds/ruleta.wav
-    - assets/sounds/neo_button_click.wav
-    - assets/sounds/bg_sound.wav
+    - assets/sounds/ruleta.ogg
+    - assets/sounds/neo_button_click.ogg
+    - assets/sounds/bg_sound.ogg

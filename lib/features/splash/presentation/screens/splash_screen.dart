@@ -66,7 +66,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
                         offset: 4,
                         alignment: Alignment.center,
                         child: Image.asset(
-                          'assets/typefast.png',
+                          'assets/typefast.webp',
                           width: 50,
                           height: 50,
                           fit: BoxFit.contain,

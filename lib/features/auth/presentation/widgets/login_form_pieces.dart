@@ -27,7 +27,7 @@ class LoginHeader extends StatelessWidget {
             offset: 4,
             alignment: Alignment.center,
             child: Image.asset(
-              'assets/typefast.png',
+              'assets/typefast.webp',
               color: AppColors.primaryContainer,
               width: 50,
               height: 50,

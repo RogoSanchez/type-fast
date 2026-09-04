@@ -203,7 +203,7 @@ Future<void> _showError({required String title, required String message}) {
                                 height: 20,
                                 width: 20,
                                 child: Image.asset(
-                                  'assets/google_icon/google_ico.png',
+                                  'assets/google_icon/google_ico.webp',
                                 ),
                               ),
                             ),

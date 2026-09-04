@@ -27,7 +27,7 @@ class NeoButtonSound {
       return;
     }
     _initFuture = AudioPool.create(
-      source: AssetSource('sounds/neo_button_click.wav'),
+      source: AssetSource('sounds/neo_button_click.ogg'),
       audioCache: AudioCache(prefix: 'assets/'),
       maxPlayers: 8,
       minPlayers: 4,
@@ -76,7 +76,7 @@ class NeoButtonSound {
         focus: AudioContextConfigFocus.mixWithOthers,
         respectSilence: false,
       ).build());
-      await p.play(AssetSource('sounds/neo_button_click.wav'), volume: 1.0);
+      await p.play(AssetSource('sounds/neo_button_click.ogg'), volume: 1.0);
       unawaited(p.onPlayerComplete.first.then((_) => p.dispose()).catchError((_) {
         try { p.dispose(); } catch (_) {}
       }));

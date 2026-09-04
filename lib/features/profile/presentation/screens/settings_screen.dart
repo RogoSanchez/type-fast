@@ -187,7 +187,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     _languageTile(
                       context,
                       'en',
-                      flagAsset: 'assets/flags/USA.jpg',
+                      flagAsset: 'assets/flags/USA.webp',
                       label: context.l10n.settingsLanguageEnglish,
                       activeCode: activeCode,
                     ),
@@ -195,7 +195,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     _languageTile(
                       context,
                       'es',
-                      flagAsset: 'assets/flags/SPAIN.jpg',
+                      flagAsset: 'assets/flags/SPAIN.webp',
                       label: context.l10n.settingsLanguageSpanish,
                       activeCode: activeCode,
                     ),
