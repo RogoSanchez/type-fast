@@ -77,7 +77,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get authLoginGuestLink => 'Jugar como invitado';
 
   @override
-  String get authLoginCreateAccountLink => 'Crear cuenta';
+  String get authLoginCreateAccountLink => 'No tienes cuenta? Crea una';
 
   @override
   String get authLoginBrandTitle => 'TYPE FAST';
