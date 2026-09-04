@@ -103,7 +103,6 @@ class DuelController extends StateNotifier<DuelState> {
   Timer? _ticker;
   int _elapsedSeconds = 0;
   String? _matchId;
-  bool _resolved = false;
   bool _isLan = false;
 
   bool get isLan => _isLan;
@@ -115,7 +114,6 @@ class DuelController extends StateNotifier<DuelState> {
   void reset() {
     _ticker?.cancel();
     _matchId = null;
-    _resolved = false;
     _elapsedSeconds = 0;
     _isLan = false;
     state = const DuelState(phase: DuelPhase.countdown);
@@ -129,7 +127,6 @@ class DuelController extends StateNotifier<DuelState> {
 
     _matchId = match.matchId;
     _isLan = false;
-    _resolved = false;
 
     state = state.copyWith(
       phase: DuelPhase.countdown,
@@ -156,7 +153,6 @@ class DuelController extends StateNotifier<DuelState> {
     _ticker?.cancel();
     _matchId = null;
     _isLan = false;
-    _resolved = false;
     _elapsedSeconds = 0;
 
     state = DuelState(
@@ -180,7 +176,6 @@ class DuelController extends StateNotifier<DuelState> {
     _matchId = session.matchId;
     _isLan = true;
     _elapsedSeconds = 0;
-    _resolved = false;
 
     final direction = TranslationDirection.fromKey(session.dictDirection);
 
@@ -292,7 +287,7 @@ class DuelController extends StateNotifier<DuelState> {
     _reportProgress();
   }
 
-  void _finish() {
+  Future<void> _finish() async {
     _ticker?.cancel();
     final attempts = state.score + state.errors;
     final acc = attempts == 0 ? 1.0 : state.score / attempts;
@@ -338,8 +333,31 @@ class DuelController extends StateNotifier<DuelState> {
       userId: userId,
       snapshot: _currentSnapshot(finished: true, finishNow: true),
     );
-    _tryResolve(userId);
-    _closeRoom();
+    final resolvedWinner = await _tryResolve(userId);
+    // Solo cerramos la sala cuando el servidor ya asignó `winnerId`. Si abortó
+    // (rival aún no terminó), NO escribimos `status='finished'`: eso haría que
+    // la pantalla de resultado se muestre prematuramente con un veredicto
+    // parcial. El rival, al terminar, reintentará `resolveWinner` y entonces
+    // sí asignará ganador + status='finished' en la misma transacción.
+    if (resolvedWinner != null || _allPlayersFinished()) {
+      _closeRoom();
+    }
+  }
+
+  Future<String?> _tryResolve(String userId) async {
+    if (_isLan) return null;
+    if (_matchId == null) return null;
+    return _ref.read(matchRepositoryProvider).resolveWinner(
+          _matchId!,
+          userId: userId,
+          mode: GameMode.duel,
+        );
+  }
+
+  bool _allPlayersFinished() {
+    final match = _ref.read(activeMatchProvider).value;
+    if (match == null) return false;
+    return match.players.values.every((p) => p.finished);
   }
 
   void _reportProgress() {
@@ -431,17 +449,6 @@ class DuelController extends StateNotifier<DuelState> {
     }
   }
 
-  Future<void> _tryResolve(String userId) async {
-    if (_isLan) return;
-    if (_resolved || _matchId == null) return;
-    _resolved = true;
-    await _ref.read(matchRepositoryProvider).resolveWinner(
-          _matchId!,
-          userId: userId,
-          mode: GameMode.duel,
-        );
-  }
-
   String? _roomIdToClose() =>
       _ref.read(matchmakingControllerProvider).roomId ?? _ref.read(roomControllerProvider).room?.id;
 
@@ -452,7 +459,7 @@ class DuelController extends StateNotifier<DuelState> {
     matchRepo.finishMatch(_matchId!, roomId: _roomIdToClose());
   }
 
-  void quit() {
+  Future<void> quit() async {
     _ticker?.cancel();
     if (_isLan && _ref.read(offlineRoomControllerProvider).matchSession != null) {
       final notifier = _ref.read(offlineRoomControllerProvider.notifier);
@@ -474,8 +481,10 @@ class DuelController extends StateNotifier<DuelState> {
           userId: userId,
           snapshot: _currentSnapshot(finished: true, finishNow: true),
         );
-    _tryResolve(userId);
-    _closeRoom();
+    final resolvedWinner = await _tryResolve(userId);
+    if (resolvedWinner != null || _allPlayersFinished()) {
+      _closeRoom();
+    }
   }
 
   @override
