@@ -1,7 +1,10 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/audio/bg_music.dart';
+import '../../../core/audio/neo_button_sound.dart';
 import '../../../core/providers.dart';
 import '../../auth/domain/entities/user_profile.dart';
 
@@ -37,6 +40,7 @@ class SplashController extends StateNotifier<SplashDestination> {
   Timer? _delayTimer;
   Timer? _timeoutTimer;
   bool _delayElapsed = false;
+  bool _audioReady = false;
   ProviderSubscription<AsyncValue<UserProfile?>>? _authSub;
 
   void _start() {
@@ -55,11 +59,30 @@ class SplashController extends StateNotifier<SplashDestination> {
       currentUserProvider,
       (_, next) => _resolve(next),
     );
+
+    _preloadAudio();
+  }
+
+  Future<void> _preloadAudio() async {
+    try {
+      await Future.wait([
+        BgMusic.init(),
+        NeoButtonSound.init(),
+      ]).timeout(const Duration(seconds: 5));
+      if (kDebugMode) debugPrint('[Splash] audio preload ready');
+    } catch (e) {
+      if (kDebugMode) debugPrint('[Splash] audio preload timeout/error: $e');
+    } finally {
+      _audioReady = true;
+      try {
+        await BgMusic.play();
+      } catch (_) {}
+      _resolve(_ref.read(currentUserProvider));
+    }
   }
 
   void _resolve(AsyncValue<UserProfile?> authState) {
-    // Ya se decidió, o falta el delay mínimo, o la sesión sigue sin resolver.
-    if (state != SplashDestination.waiting || !_delayElapsed) return;
+    if (state != SplashDestination.waiting || !_delayElapsed || !_audioReady) return;
     if (authState.isLoading || authState.isRefreshing) return;
 
     _timeoutTimer?.cancel();

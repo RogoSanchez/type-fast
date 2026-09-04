@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
+import '../audio/neo_button_sound.dart';
 import '../theme/app_colors.dart';
 
 /// Botón rectangular con borde negro de 4px y sombra dura.
@@ -22,6 +23,7 @@ class NeoButton extends StatefulWidget {
     this.expand = false,
     this.fontSize = 16,
     this.danger = false,
+    this.enableSound = true,
   });
 
   final String label;
@@ -38,6 +40,7 @@ class NeoButton extends StatefulWidget {
   final bool expand;
   final double fontSize;
   final bool danger;
+  final bool enableSound;
 
   /// Muestra un spinner en lugar del ícono y deshabilita el botón (útil para
   /// operaciones asíncronas como login). Requiere `onPressed != null` para
@@ -82,7 +85,15 @@ class _NeoButtonState extends State<NeoButton> {
       onTapDown: enabled ? (_) => _setPressed(true) : null,
       onTapUp: enabled ? (_) => _setPressed(false) : null,
       onTapCancel: enabled ? () => _setPressed(false) : null,
-      onTap: widget.onPressed,
+      onTap: enabled
+          ? () {
+              if (widget.enableSound) {
+                // ignore: discarded_futures
+                NeoButtonSound.play();
+              }
+              widget.onPressed!.call();
+            }
+          : null,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 90),
         curve: Curves.easeOut,

@@ -6,7 +6,9 @@ import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
 import 'app_router.dart';
+import 'core/audio/bg_music.dart';
 import 'core/l10n/locale_controller.dart';
+import 'core/providers.dart';
 import 'core/theme/app_theme.dart';
 import 'firebase_options.dart';
 import 'l10n/app_localizations.dart';
@@ -34,12 +36,40 @@ Future<void> main() async {
   runApp(const ProviderScope(child: TypeFastApp()));
 }
 
-class TypeFastApp extends ConsumerWidget {
+class TypeFastApp extends ConsumerStatefulWidget {
   const TypeFastApp({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    // `null` → aún no hay preferencia: se resuelve al idioma del dispositivo.
+  ConsumerState<TypeFastApp> createState() => _TypeFastAppState();
+}
+
+class _TypeFastAppState extends ConsumerState<TypeFastApp> with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final enabled = ref.read(userPrefsProvider).valueOrNull?.soundEnabled ?? true;
+    if (!enabled) return;
+    if (state == AppLifecycleState.paused) {
+      BgMusic.pause();
+    } else if (state == AppLifecycleState.resumed) {
+      BgMusic.resume();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    ref.watch(audioSyncProvider);
     final selectedLocale = ref.watch(localeControllerProvider);
 
     return MaterialApp.router(

@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:type_fast/core/ads/banner_ad_controller.dart';
+import 'package:type_fast/core/audio/bg_music.dart';
+import 'package:type_fast/core/audio/neo_button_sound.dart';
 import 'package:type_fast/core/ads/interstitial_ad_controller.dart';
 import 'package:type_fast/core/ads/rewarded_ad_controller.dart';
 import 'package:type_fast/core/coins/coins_controller.dart';
@@ -176,3 +178,13 @@ final rewardedAdControllerProvider = Provider<RewardedAdController>(
 final coinsControllerProvider = Provider<CoinsController>(
   (ref) => CoinsController(ref),
 );
+
+final audioSyncProvider = Provider<void>((ref) {
+  final prefs = ref.watch(userPrefsProvider).valueOrNull;
+  if (prefs != null) {
+    Future.microtask(() {
+      BgMusic.setEnabled(prefs.soundEnabled);
+      NeoButtonSound.setEnabled(prefs.soundEnabled);
+    });
+  }
+});

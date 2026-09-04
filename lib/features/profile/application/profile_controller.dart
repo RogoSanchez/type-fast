@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/audio/bg_music.dart';
+import '../../../core/audio/neo_button_sound.dart';
 import '../../../core/providers.dart';
 import '../../auth/application/auth_controller.dart';
 import '../../auth/data/repositories/user_prefs_repository.dart';
@@ -127,8 +129,9 @@ class ProfileController {
     }
   }
 
-  /// El sonido es siempre una preferencia local, incluso con cuenta conectada.
   Future<void> setSoundEnabled(bool enabled) async {
+    BgMusic.setEnabled(enabled);
+    NeoButtonSound.setEnabled(enabled);
     await _ref.read(userPrefsRepositoryProvider).setSoundEnabled(enabled);
     _ref.invalidate(userPrefsProvider);
   }

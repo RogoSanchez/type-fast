@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/audio/neo_button_sound.dart';
 import '../../../../core/widgets/neo_box.dart';
 import '../../../../l10n/l10n.dart';
 import '../../domain/entities/game_mode.dart';
@@ -56,7 +57,10 @@ class _ModeCardState extends State<ModeCard> {
       onTapDown: (_) => setState(() => _pressed = true),
       onTapUp: (_) => setState(() => _pressed = false),
       onTapCancel: () => setState(() => _pressed = false),
-      onTap: () => context.push('/room-entry', extra: mode),
+      onTap: () {
+        NeoButtonSound.play();
+        context.push('/room-entry', extra: mode);
+      },
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 120),
         curve: Curves.easeOut,
