@@ -8,6 +8,7 @@ import 'core/init/app_init.dart';
 import 'core/l10n/locale_controller.dart';
 import 'core/providers.dart';
 import 'core/theme/app_theme.dart';
+import 'features/auth/domain/entities/user_profile.dart';
 import 'l10n/app_localizations.dart';
 
 Future<void> main() async {
@@ -51,6 +52,18 @@ class _TypeFastAppState extends ConsumerState<TypeFastApp> with WidgetsBindingOb
   Widget build(BuildContext context) {
     ref.watch(audioSyncProvider);
     final selectedLocale = ref.watch(localeControllerProvider);
+
+    ref.listen<AsyncValue<UserProfile?>>(
+      currentUserProvider,
+      (prev, next) {
+        final wasAuthed = prev?.valueOrNull != null;
+        final isAuthed = next.valueOrNull != null;
+        if (wasAuthed && !isAuthed) {
+          BgMusic.stop();
+          BgMusic.dispose();
+        }
+      },
+    );
 
     return MaterialApp.router(
       title: 'Type Fast',

@@ -112,7 +112,7 @@ class _LetterRouletteScreenState extends ConsumerState<LetterRouletteScreen>
       if (startedAnimating) {
         if (_seedAlreadyPlayed != next.seed) {
           _seedAlreadyPlayed = next.seed;
-          unawaited(_spinSound.play());
+          // unawaited(_spinSound.play());
         }
         _spinCtrl.forward(from: 0);
       }

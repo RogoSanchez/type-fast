@@ -5,7 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
 class BgMusic {
-  static final AudioPlayer _player = AudioPlayer();
+  static AudioPlayer _player = AudioPlayer();
   static bool _ready = false;
   static bool _unsupported = false;
   static bool _playing = false;
@@ -123,6 +123,7 @@ class BgMusic {
     try {
       await _player.dispose();
     } catch (_) {}
+    _player = AudioPlayer();
     _ready = false;
     _playing = false;
   }
