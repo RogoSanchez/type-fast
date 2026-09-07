@@ -72,6 +72,41 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     if (mounted) context.go('/login');
   }
 
+  Future<void> _deleteAccount() async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(context.l10n.settingsDeleteAccount),
+        content: Text(context.l10n.settingsDeleteConfirm),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: const Text('No'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(c, true),
+            child: Text(context.l10n.settingsDeleteAccount),
+          ),
+        ],
+      ),
+    );
+    if (confirm != true || !mounted) return;
+    setState(() => _saving = true);
+    try {
+      await ref.read(authControllerProvider.notifier).deleteAccount();
+      if (mounted) context.go('/login');
+    } catch (_) {
+      if (!mounted) return;
+      await showAppErrorDialog(
+        context,
+        title: context.l10n.settingsDeleteAccount,
+        message: context.l10n.settingsDeleteNeedsLogin,
+      );
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
   /// Fila del selector de idioma: bandera, nombre y marca de selección.
   Widget _languageTile(
     BuildContext context,
@@ -212,6 +247,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 onPressed: _signOut,
                 icon: const Icon(Icons.logout),
                 label: Text(context.l10n.settingsSignOut),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: const Color(0xFFFF5E5B),
+                  side: const BorderSide(color: Color(0xFFFF5E5B)),
+                ),
+              ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: _saving ? null : _deleteAccount,
+                icon: const Icon(Icons.delete_forever_outlined),
+                label: Text(context.l10n.settingsDeleteAccount),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: const Color(0xFFFF5E5B),
                   side: const BorderSide(color: Color(0xFFFF5E5B)),

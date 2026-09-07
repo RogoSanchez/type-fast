@@ -54,6 +54,9 @@ class _NeverResolvingAuthRepository implements AuthRepository {
   Future<void> signOut() async {
     signOutCalled = true;
   }
+
+  @override
+  Future<void> deleteAccount() async {}
 }
 
 Widget _app(GoRouter router, ProviderContainer container) => UncontrolledProviderScope(

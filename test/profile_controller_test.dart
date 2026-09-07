@@ -59,6 +59,9 @@ class _FakeAuthRepository implements AuthRepository {
   Future<void> signOut() async {}
 
   @override
+  Future<void> deleteAccount() async {}
+
+  @override
   Future<void> unlockAvatar(String avatarId, int price) async {
     if (unlockedAvatarIds.contains(avatarId)) {
       throw const AvatarAlreadyOwnedException();

@@ -1,6 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart' as fa;
 import 'package:firebase_database/firebase_database.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import 'package:hive_flutter/hive_flutter.dart';
 
 import '../../domain/avatar_purchase_exception.dart';
 import '../../domain/entities/user_profile.dart';
@@ -284,6 +285,28 @@ class FirebaseAuthRepository implements AuthRepository {
   @override
   Future<void> sendPasswordResetEmail(String email) async {
     await _auth.sendPasswordResetEmail(email: email);
+  }
+
+  @override
+  Future<void> deleteAccount() async {
+    final user = _auth.currentUser;
+    if (user == null) return;
+    final uid = user.uid;
+    try {
+      await _db.ref('users/$uid').remove();
+    } catch (_) {}
+    try {
+      await user.delete();
+    } on fa.FirebaseAuthException catch (e) {
+      if (e.code == 'requires-recent-login') rethrow;
+    }
+    try {
+      if (Hive.isBoxOpen('userPrefs')) await Hive.box('userPrefs').clear();
+      if (Hive.isBoxOpen('matchHistory')) {
+        await Hive.box<List>('matchHistory').clear();
+      }
+    } catch (_) {}
+    await signOut();
   }
 
   @override

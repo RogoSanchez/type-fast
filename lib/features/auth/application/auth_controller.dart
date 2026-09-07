@@ -96,6 +96,17 @@ class AuthController extends StateNotifier<AuthState> {
     await _ref.read(authRepositoryProvider).signOut();
   }
 
+  Future<void> deleteAccount() async {
+    state = const AuthState(status: AuthStatus.loading);
+    try {
+      await _ref.read(authRepositoryProvider).deleteAccount();
+      state = const AuthState(status: AuthStatus.idle);
+    } catch (e) {
+      state = AuthState(status: AuthStatus.error, error: _friendlyError(e));
+      rethrow;
+    }
+  }
+
   Future<void> _run(Future<void> Function() action) async {
     state = const AuthState(status: AuthStatus.loading);
     try {
