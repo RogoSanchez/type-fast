@@ -7,6 +7,7 @@ import '../../../../core/widgets/neo_box.dart';
 import '../../../../core/widgets/neo_button.dart';
 import '../../../../features/matchmaking/domain/entities/game_mode.dart';
 import '../../application/offline_room_controller.dart';
+import '../../data/networking/lan_permissions.dart';
 import '../../domain/entities/discovered_room.dart';
 
 /// Busca salas LAN en la red local y permite unirse a una de ellas.
@@ -40,6 +41,8 @@ class _LanDiscoverScreenState extends ConsumerState<LanDiscoverScreen> {
   }
 
   Future<void> _scan() async {
+    if (!await LanPermissions.showDisclosure(context)) return;
+    if (!mounted) return;
     setState(() => _scanStarted = true);
     final outcome = await ref.read(offlineRoomControllerProvider.notifier).startScan();
 

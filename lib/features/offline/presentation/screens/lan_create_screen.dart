@@ -13,6 +13,7 @@ import '../../../../features/matchmaking/domain/entities/game_mode.dart';
 import '../../../../features/matchmaking/presentation/widgets/option_row.dart';
 import '../../../../features/matchmaking/presentation/widgets/setting_box.dart';
 import '../../application/offline_room_controller.dart';
+import '../../data/networking/lan_permissions.dart';
 
 /// Configuración y hosteo de una sala LAN.
 ///
@@ -81,6 +82,8 @@ class _LanCreateScreenState extends ConsumerState<LanCreateScreen> {
   }
 
   Future<void> _host() async {
+    if (!await LanPermissions.showDisclosure(context)) return;
+    if (!mounted) return;
     final outcome = await ref
         .read(offlineRoomControllerProvider.notifier)
         .hostConfigured(ref.read(roomConfigControllerProvider(_key)));
