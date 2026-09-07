@@ -80,7 +80,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get authLoginCreateAccountLink => 'No tienes cuenta? Crea una';
 
   @override
-  String get authLoginBrandTitle => 'TYPE FAST';
+  String get authLoginTitle => 'Inicia Sesión';
+
+  @override
+  String get authSignUpTitle => 'CREAR CUENTA';
 
   @override
   String get authLoginForgotPasswordLink => '¿Olvidaste tu contraseña?';
@@ -153,9 +156,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get authSignUpErrorTitle => 'Error';
-
-  @override
-  String get authSignUpTitle => 'CREAR CUENTA';
 
   @override
   String get authSignUpSubtitle =>
@@ -735,6 +735,17 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get settingsSignOut => 'Cerrar sesión';
+
+  @override
+  String get settingsDeleteAccount => 'Eliminar cuenta';
+
+  @override
+  String get settingsDeleteConfirm =>
+      'Se borrará tu perfil de la nube y los datos locales. Esta acción no se puede deshacer. ¿Continuar?';
+
+  @override
+  String get settingsDeleteNeedsLogin =>
+      'Por seguridad vuelve a iniciar sesión e inténtalo de nuevo.';
 
   @override
   String get settingsHelp => 'Ayuda';

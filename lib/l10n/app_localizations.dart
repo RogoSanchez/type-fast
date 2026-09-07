@@ -236,11 +236,17 @@ abstract class AppLocalizations {
   /// **'Don\'t have an account? Sign Up'**
   String get authLoginCreateAccountLink;
 
-  /// No description provided for @authLoginBrandTitle.
+  /// No description provided for @authLoginTitle.
   ///
   /// In en, this message translates to:
-  /// **'TYPE FAST'**
-  String get authLoginBrandTitle;
+  /// **'Sign In'**
+  String get authLoginTitle;
+
+  /// No description provided for @authSignUpTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign Up'**
+  String get authSignUpTitle;
 
   /// No description provided for @authLoginForgotPasswordLink.
   ///
@@ -373,12 +379,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Error'**
   String get authSignUpErrorTitle;
-
-  /// No description provided for @authSignUpTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'CREATE ACCOUNT'**
-  String get authSignUpTitle;
 
   /// No description provided for @authSignUpSubtitle.
   ///
@@ -1429,6 +1429,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sign out'**
   String get settingsSignOut;
+
+  /// No description provided for @settingsDeleteAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete account'**
+  String get settingsDeleteAccount;
+
+  /// No description provided for @settingsDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Your cloud profile and local data will be deleted. This cannot be undone. Continue?'**
+  String get settingsDeleteConfirm;
+
+  /// No description provided for @settingsDeleteNeedsLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'For security, sign in again and try once more.'**
+  String get settingsDeleteNeedsLogin;
 
   /// No description provided for @settingsHelp.
   ///

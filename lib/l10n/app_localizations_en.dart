@@ -79,7 +79,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get authLoginCreateAccountLink => 'Don\'t have an account? Sign Up';
 
   @override
-  String get authLoginBrandTitle => 'TYPE FAST';
+  String get authLoginTitle => 'Sign In';
+
+  @override
+  String get authSignUpTitle => 'Sign Up';
 
   @override
   String get authLoginForgotPasswordLink => 'Forgot your password?';
@@ -152,9 +155,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get authSignUpErrorTitle => 'Error';
-
-  @override
-  String get authSignUpTitle => 'CREATE ACCOUNT';
 
   @override
   String get authSignUpSubtitle => 'Pick a username and start competing.';
@@ -729,6 +729,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsSignOut => 'Sign out';
+
+  @override
+  String get settingsDeleteAccount => 'Delete account';
+
+  @override
+  String get settingsDeleteConfirm =>
+      'Your cloud profile and local data will be deleted. This cannot be undone. Continue?';
+
+  @override
+  String get settingsDeleteNeedsLogin =>
+      'For security, sign in again and try once more.';
 
   @override
   String get settingsHelp => 'Help';
