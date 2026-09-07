@@ -706,45 +706,57 @@ class FirebaseMatchRepository implements MatchRepository {
     required String userId,
     required GameMode mode,
   }) async {
+    // Sin transacción en el nivel del match: la regla `.write` de
+    // `activeMatches/{matchId}` solo permite CREAR. Se lee, se calcula y se
+    // escribe `winnerId` con transacción en el nodo hijo (el primero gana).
     final ref = _activeMatches(matchId);
-    final outcome = await ref.runTransaction((data) {
-      if (data is! Map) return Transaction.abort();
-      if (data['winnerId'] != null) {
-        return Transaction.abort();
-      }
+    final snap = await ref.once();
+    final data = snap.snapshot.value;
+    if (data is! Map) return null;
+    if (data['winnerId'] != null) return data['winnerId'] as String?;
 
-      final players = data['players'];
-      if (players is! Map || players.isEmpty) return Transaction.abort();
+    final players = data['players'];
+    if (players is! Map || players.isEmpty) return null;
 
-      // Decisión autoritativa del ganador a partir del estado de la partida.
-      // Con N jugadores, si alguien se desconecta y nunca reporta `finished`,
-      // se resuelve igualmente cuando haya pasado el tiempo de partida + margen
-      // (`allowUnfinished`): evita congelar la partida sin ganador.
-      final started = (data['startTimestamp'] as num?)?.toInt() ?? 0;
-      final duration = (data['durationSeconds'] as num?)?.toInt() ?? 0;
-      const graceMs = 5000;
-      final allowPartial = started > 0 &&
-          DateTime.now().millisecondsSinceEpoch > started + duration * 1000 + graceMs;
+    final started = (data['startTimestamp'] as num?)?.toInt() ?? 0;
+    final duration = (data['durationSeconds'] as num?)?.toInt() ?? 0;
+    const graceMs = 5000;
+    final allowPartial = started > 0 &&
+        DateTime.now().millisecondsSinceEpoch > started + duration * 1000 + graceMs;
 
-      final outcome = computeWinner(
-        players,
-        mode,
-        allowUnfinished: allowPartial,
-      );
-      if (!outcome.resolved) return Transaction.abort();
-
-      // `winnerId` queda en null cuando la partida termina en empate.
-      data['winnerId'] = outcome.winnerId;
-      data['status'] = 'finished';
-      return Transaction.success(data);
-    });
-
-    if (!outcome.committed) {
-      // Releer el winnerId actual (puede haberlo puesto el rival).
-      final snap = await ref.child('winnerId').once();
-      return snap.snapshot.value as String?;
+    final outcome = computeWinner(
+      players,
+      mode,
+      allowUnfinished: allowPartial,
+    );
+    if (!outcome.resolved) {
+      final current = await ref.child('winnerId').once();
+      return current.snapshot.value as String?;
     }
-    return outcome.snapshot.child('winnerId').value as String?;
+
+    if (outcome.winnerId != null) {
+      try {
+        final claimed = await ref.child('winnerId').runTransaction((current) {
+          if (current != null) return Transaction.abort();
+          return Transaction.success(outcome.winnerId);
+        });
+        if (!claimed.committed) {
+          final current = await ref.child('winnerId').once();
+          return current.snapshot.value as String?;
+        }
+      } catch (_) {
+        final current = await ref.child('winnerId').once();
+        return current.snapshot.value as String?;
+      }
+    }
+    // `winnerId` queda en null cuando es empate; `status='finished'` lo sella
+    // (las reglas permiten a cualquier miembro cerrar con 'finished').
+    try {
+      await ref.update({'status': 'finished'});
+    } catch (_) {
+      // El rival ya lo cerró o no hay permiso: el veredicto vale igual.
+    }
+    return outcome.winnerId;
   }
 
   @override

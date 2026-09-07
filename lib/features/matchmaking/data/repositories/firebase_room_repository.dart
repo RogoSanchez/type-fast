@@ -229,10 +229,12 @@ class FirebaseRoomRepository implements RoomRepository {
     return _readRoom(roomId);
   }
 
-  /// Reserva un hueco en `players/{uid}` de forma atómica. Solo escribe si la
-  /// sala sigue en `lobby` (no cerrada), no está llena, el modo coincide (si
-  /// se provee) y el jugador aún no estaba dentro. El invitado entra con
-  /// `ready: false`, como manda el flujo del lobby.
+  /// Reserva un hueco en `players/{uid}` con escritura directa al nodo del
+  /// jugador. No usa transacción en `rooms/{roomId}` porque la regla `.write`
+  /// de ese nivel solo permite al host; el invitado escribe en su propio
+  /// `players/{uid}` (regla `players/$uid`), donde sí tiene permiso.
+  /// Las validaciones (lobby, cupo, modo) se chequean con lectura previa y las
+  /// reglas refuerzan `status == 'lobby'` en el servidor.
   Future<bool> _joinTransaction({
     required String roomId,
     required String uid,
@@ -240,41 +242,33 @@ class FirebaseRoomRepository implements RoomRepository {
     required String avatarId,
     GameMode? mode,
   }) async {
-    final roomRef = _rooms.child(roomId);
-    final result = await roomRef.runTransaction((data) {
-      if (data is! Map) return Transaction.abort();
-
-      // Sala cerrada (o en 'starting'): ya no admite jugadores.
-      if (data['status'] != 'lobby') return Transaction.abort();
-
-      final players = data['players'];
-      if (players is! Map) return Transaction.abort();
-
-      // Sala llena.
-      final maxPlayers = (data['maxPlayers'] as num?)?.toInt() ?? 2;
-      if (players.length >= maxPlayers) return Transaction.abort();
-
-      // Modo distinto al esperado (solo aplica cuando el llamante lo exige).
-      if (mode != null && data['mode'] != mode.name) {
-        return Transaction.abort();
-      }
-
-      // El jugador ya estaba dentro.
-      if (players[uid] != null) return Transaction.abort();
-
-      players[uid] = _playerData(
-        RoomPlayer(
-          uid: uid,
-          displayName: displayName,
-          avatarId: avatarId,
-          isHost: false,
-          ready: false,
-          joinedAt: DateTime.now().millisecondsSinceEpoch,
-        ),
-      );
-      return Transaction.success(data);
-    });
-    return result.committed;
+    final snap = await _rooms.child(roomId).once();
+    final data = snap.snapshot.value;
+    if (data is! Map) return false;
+    if (data['status'] != 'lobby') return false;
+    final players = data['players'];
+    if (players is! Map) return false;
+    final maxPlayers = (data['maxPlayers'] as num?)?.toInt() ?? 2;
+    if (players.length >= maxPlayers) return false;
+    if (mode != null && data['mode'] != mode.name) return false;
+    if (players[uid] != null) return false;
+    try {
+      await _rooms.child(roomId).child('players').child(uid).set(
+            _playerData(
+              RoomPlayer(
+                uid: uid,
+                displayName: displayName,
+                avatarId: avatarId,
+                isHost: false,
+                ready: false,
+                joinedAt: DateTime.now().millisecondsSinceEpoch,
+              ),
+            ),
+          );
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   @override
@@ -404,19 +398,24 @@ class FirebaseRoomRepository implements RoomRepository {
 
   @override
   Future<void> leaveRoom(String roomId, String uid) async {
-    // Transacción: si el que se va es el host se borra la sala entera; si es
-    // un invitado solo se elimina su nodo de `players/{uid}`.
-    await _rooms.child(roomId).runTransaction((data) {
-      if (data is! Map) return Transaction.abort();
+    // El host borra la sala entera (tiene `.write` en `rooms/{roomId}`); el
+    // invitado solo elimina su propio nodo `players/{uid}` (tiene `.write`
+    // ahí, pero no en el nivel de la sala).
+    final snap = await _rooms.child(roomId).once();
+    final data = snap.snapshot.value;
+    if (data is Map) {
       final players = data['players'];
-      if (players is! Map || players[uid] == null) return Transaction.abort();
-
-      final isHost = (players[uid] as Map)['isHost'] == true;
-      if (isHost) return Transaction.success(null);
-
-      players.remove(uid);
-      return Transaction.success(data);
-    });
+      final node = players is Map ? players[uid] : null;
+      if (node is Map && node['isHost'] == true) {
+        await _rooms.child(roomId).remove();
+      } else if (node != null) {
+        try {
+          await _rooms.child(roomId).child('players').child(uid).remove();
+        } catch (_) {
+          // La sala ya no existe o las reglas lo impidieron: salir igual.
+        }
+      }
+    }
 
     // Si la sala quedó borrada (la dejó el host), cancelar la guardia
     // onDisconnect pendiente: si no, al desconectarse el SDK la RECREARÍA como
