@@ -102,7 +102,7 @@ Future<void> _showError({required String title, required String message}) {
       body: SafeArea(
           child: Center(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 480),
                 child: NeoBox(
@@ -129,7 +129,7 @@ Future<void> _showError({required String title, required String message}) {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            LoginHeader(width: width),
+                            LoginHeader(width: width, title: context.l10n.authLoginTitle),
                             const SizedBox(height: 48),
                             if (authState.status == AuthStatus.loading) ...[
                               const LoginLoadingIndicator(),

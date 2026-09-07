@@ -37,7 +37,7 @@ class NeoHeroText extends StatelessWidget {
         fontSize: fontSize,
         height: 1.1,
         fontWeight: FontWeight.w800,
-        fontStyle: italic ? FontStyle.italic : FontStyle.normal,
+        fontStyle: FontStyle.normal,
         letterSpacing: -2,
         color: color,
         shadows: [

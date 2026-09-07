@@ -11,9 +11,10 @@ import '../../../../core/widgets/neo_hero_text.dart';
 /// con ícono y footer de Términos y Condiciones. Extraídas para no superar
 /// el límite de 250 líneas por widget del proyecto.
 class LoginHeader extends StatelessWidget {
-  const LoginHeader({super.key, required this.width});
+  const LoginHeader({super.key, required this.width, required this.title});
 
   final double width;
+  final String title;
 
   @override
   Widget build(BuildContext context) {
@@ -37,8 +38,9 @@ class LoginHeader extends StatelessWidget {
         ),
         const SizedBox(height: 24),
         NeoHeroText(
-          context.l10n.authLoginBrandTitle,
-          fontSize: width < 380 ? 34 : 42,
+          uppercase: false,
+         title,
+          fontSize: width < 380 ? 32 : 44,
           color: AppColors.primaryContainer,
           shadow: 4,
         ),
@@ -172,6 +174,7 @@ class _LegalLink extends StatelessWidget {
     );
   }
 }
+
 class LoginFormField extends StatelessWidget {
   const LoginFormField({super.key, required this.label, required this.child});
 
@@ -260,11 +263,7 @@ class LoginLink extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              icon,
-              size: 18,
-              color: AppColors.onSurfaceVariant,
-            ),
+            Icon(icon, size: 18, color: AppColors.onSurfaceVariant),
             const SizedBox(width: 8),
             Text(
               label,
