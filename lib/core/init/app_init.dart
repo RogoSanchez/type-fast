@@ -1,6 +1,9 @@
+import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
+import 'dart:async';
+
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
@@ -32,6 +35,7 @@ class AppInit {
       await Firebase.initializeApp(
         options: DefaultFirebaseOptions.currentPlatform,
       );
+      await FirebaseAnalytics.instance.setAnalyticsCollectionEnabled(true);
       return true;
     }, 'firebase');
 
@@ -47,9 +51,15 @@ class AppInit {
 
     SchedulerBinding.instance.addPostFrameCallback((_) {
       _safe(() async {
+        try {
+          await _requestUmpConsent().timeout(const Duration(seconds: 8));
+        } catch (_) {}
         await MobileAds.instance.initialize();
         await MobileAds.instance.updateRequestConfiguration(
-          RequestConfiguration(testDeviceIds: _adsTestDeviceIds),
+          RequestConfiguration(
+            testDeviceIds: _adsTestDeviceIds,
+            maxAdContentRating: MaxAdContentRating.g,
+          ),
         );
         return true;
       }, 'ads');
@@ -65,6 +75,35 @@ class AppInit {
       adsReady: false,
       totalMillis: totalMillis,
     );
+  }
+
+  static Future<void> _requestUmpConsent() {
+    final done = Completer<void>();
+    try {
+      ConsentInformation.instance.requestConsentInfoUpdate(
+        ConsentRequestParameters(tagForUnderAgeOfConsent: false),
+        () async {
+          try {
+            if (await ConsentInformation.instance.isConsentFormAvailable()) {
+              ConsentForm.loadConsentForm(
+                (form) => form.show((_) => done.complete()),
+                (_) => done.complete(),
+              );
+            } else {
+              done.complete();
+            }
+          } catch (_) {
+            if (!done.isCompleted) done.complete();
+          }
+        },
+        (_) {
+          if (!done.isCompleted) done.complete();
+        },
+      );
+    } catch (_) {
+      if (!done.isCompleted) done.complete();
+    }
+    return done.future;
   }
 
   static Future<bool> _safe(Future<bool> Function() task, String label) async {

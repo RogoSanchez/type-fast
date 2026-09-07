@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../../core/providers.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/neo_box.dart';
 import '../../../../core/widgets/neo_button.dart';
@@ -32,9 +31,6 @@ class _PracticeResultScreenState extends ConsumerState<PracticeResultScreen> {
   @override
   void initState() {
     super.initState();
-    Future.microtask(
-      () => ref.read(interstitialAdControllerProvider).showIfDue(),
-    );
   }
 
   @override
