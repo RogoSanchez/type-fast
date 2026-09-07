@@ -91,6 +91,33 @@
       padding-left: 20px;
     }
 
+    .data-item {
+      border: 2px solid var(--stroke);
+      padding: 12px 16px;
+      margin-top: 12px;
+      background: var(--bg);
+    }
+
+    .data-item:first-of-type {
+      margin-top: 16px;
+    }
+
+    .data-item h3 {
+      margin: 0 0 6px;
+      font-size: 0.92rem;
+      color: var(--ink);
+    }
+
+    .data-item p {
+      margin: 2px 0;
+      font-size: 0.85rem;
+    }
+
+    .data-item .label {
+      color: var(--ink);
+      opacity: 0.6;
+    }
+
     footer {
       text-align: center;
       font-size: 0.75rem;
@@ -118,39 +145,50 @@
     <section>
       <h2><span class="num">2. </span>Datos que recopilamos</h2>
       <p>Recopilamos únicamente los datos necesarios para que la app funcione y para entender cómo se usa:</p>
-      <div class="card">
-        <div class="table-scroll">
-          <table>
-            <tr>
-              <th>Dato</th>
-              <th>Motivo</th>
-              <th>Origen</th>
-            </tr>
-            <tr>
-              <td>Dirección de correo electrónico</td>
-              <td>Crear e identificar tu cuenta, iniciar sesión</td>
-              <td>Firebase Authentication</td>
-            </tr>
-            <tr>
-              <td>Estadísticas de progreso (velocidad, precisión, sesiones)</td>
-              <td>Mostrarte tu avance dentro de la app</td>
-              <td>Almacenamiento local en tu dispositivo</td>
-            </tr>
-            <tr>
-              <td>Datos de uso y diagnóstico (eventos de uso, fallos técnicos)</td>
-              <td>Detectar errores y mejorar la app</td>
-              <td>Firebase Analytics y Crashlytics</td>
-            </tr>
-            <tr>
-              <td>Identificador de publicidad, datos de interacción con anuncios</td>
-              <td>Mostrar anuncios y medir su rendimiento</td>
-              <td>Google AdMob</td>
-            </tr>
-          </table>
-        </div>
+
+      <div class="data-item">
+        <h3>Dirección de correo electrónico</h3>
+        <p><span class="label">Motivo:</span> Crear e identificar tu cuenta, iniciar sesión</p>
+        <p><span class="label">Origen:</span> Firebase Authentication</p>
       </div>
-      <p>Las estadísticas de progreso se guardan en tu propio dispositivo; no las almacenamos en nuestros servidores
-        salvo que la app indique explícitamente una sincronización con tu cuenta.</p>
+
+      <div class="data-item">
+        <h3>Nombre visible, avatar, monedas y avatares desbloqueados</h3>
+        <p><span class="label">Motivo:</span> Mostrar tu perfil en salas y marcadores</p>
+        <p><span class="label">Origen:</span> Lo que introduces + Firebase Realtime Database en users/{uid}</p>
+      </div>
+
+      <div class="data-item">
+        <h3>Progreso y partidas (velocidad, precisión, respuestas, puntuaciones)</h3>
+        <p><span class="label">Motivo:</span> Mostrar avance, historial y resultados multijugador</p>
+        <p><span class="label">Origen:</span> Hive local (matchHistory, userPrefs) + Firebase Realtime Database (rooms/, activeMatches/)</p>
+      </div>
+
+      <div class="data-item">
+        <h3>Cuenta anónima de invitado (UID anónimo)</h3>
+        <p><span class="label">Motivo:</span> Jugar sin registro</p>
+        <p><span class="label">Origen:</span> Firebase Authentication signInAnonymously</p>
+      </div>
+
+      <div class="data-item">
+        <h3>Datos de uso y diagnóstico (eventos de uso)</h3>
+        <p><span class="label">Motivo:</span> Entender uso y mejorar la app</p>
+        <p><span class="label">Origen:</span> Firebase Analytics</p>
+      </div>
+
+      <div class="data-item">
+        <h3>Identificador de publicidad, datos de interacción con anuncios</h3>
+        <p><span class="label">Motivo:</span> Mostrar anuncios y medir su rendimiento</p>
+        <p><span class="label">Origen:</span> Google AdMob</p>
+      </div>
+
+      <div class="data-item">
+        <h3>Datos de red local (IP WiFi, nombre de sala mDNS, versión Android)</h3>
+        <p><span class="label">Motivo:</span> Descubrir y unir partidas LAN en tu misma WiFi</p>
+        <p><span class="label">Origen:</span> network_info_plus, bonsoir, device_info_plus (solo durante sesión LAN, no se sube a servidores)</p>
+      </div>
+
+      <p>Tu perfil y progreso multijugador se guardan en Firebase vinculados a tu cuenta. El historial local (Hive) permanece en tu dispositivo.</p>
     </section>
 
     <section>
@@ -168,10 +206,10 @@
 
     <section>
       <h2><span class="num">4. </span>Servicios de terceros</h2>
-      <p>Usamos <strong>Firebase</strong> (Google LLC) para autenticación, analítica y reporte de fallos. Firebase puede
+      <p>Usamos <strong>Firebase</strong> (Google LLC) para autenticación (incluido Google Sign-In: nombre, email y foto), base de datos en tiempo real y analítica. Firebase puede
         procesar cierta información técnica conforme a su propia política de privacidad. Puedes consultarla en <a
           href="https://firebase.google.com/support/privacy" target="_blank"
-          rel="noopener">firebase.google.com/support/privacy</a>.</p>
+          rel="noopener">firebase.google.com/support/privacy</a>. Las fuentes remotas (Google Fonts) pueden implicar conexiones a Google.</p>
       <p>También usamos <strong>Google AdMob</strong> para mostrar anuncios dentro de la app. AdMob puede recopilar el
         identificador de publicidad de tu dispositivo y datos sobre tus interacciones con los anuncios, para mostrar
         publicidad y medir su rendimiento. Puedes revisar cómo Google usa estos datos en <a
@@ -204,7 +242,7 @@
         <li>Solicitar la corrección de datos incorrectos.</li>
         <li>Solicitar la eliminación de tu cuenta y de los datos asociados.</li>
       </ul>
-      <p>Para ejercer estos derechos, escríbenos a <span class="placeholder">tu-correo@gmail.com</span>.</p>
+      <p>Para ejercer estos derechos, escríbenos a <span class="placeholder">rogo.sanchez1@gmail.com</span>.</p>
     </section>
 
     <section>
@@ -225,7 +263,7 @@
     <section>
       <h2>10. Contacto</h2>
       <p>
-        Para preguntas sobre estos Términos y Condiciones, escríbenos a: robertogallardosanchez10@gmail.com
+        Para preguntas sobre esta Política de Privacidad, escríbenos a: rogo.sanchez1@gmail.com
       </p>
     </section>
 
