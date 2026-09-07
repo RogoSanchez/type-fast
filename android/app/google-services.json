@@ -8,22 +8,30 @@
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:1002851251686:android:80261b9e95f1e0c2749227",
+        "mobilesdk_app_id": "1:1002851251686:android:04113200bf8b2a38749227",
         "android_client_info": {
-          "package_name": "com.example.type_fast"
+          "package_name": "com.esrogodeveloper.email.typefast"
         }
       },
       "oauth_client": [
         {
-          "client_id": "1002851251686-g6vr3ign55pqt4fefjk0j8bnnkkjh2bd.apps.googleusercontent.com",
+          "client_id": "1002851251686-ir66s0oq0voo1pvgbfj1t2lblv57ekre.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
-            "package_name": "com.example.type_fast",
+            "package_name": "com.esrogodeveloper.email.typefast",
+            "certificate_hash": "5ea4b88b8b821b49664f1b8077319efad72d065b"
+          }
+        },
+        {
+          "client_id": "1002851251686-ur5imajk88bh8uf4jp3tu6ijv0ril9jv.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.esrogodeveloper.email.typefast",
             "certificate_hash": "7c960661b74e5e5deaa11760c20f536ac6ab621e"
           }
         },
         {
-          "client_id": "1002851251686-p31budesp8cv0ortuv7eptkgv8evg32s.apps.googleusercontent.com",
+          "client_id": "1002851251686-je20s2rp5lnqfhtc720q3t088337rul5.apps.googleusercontent.com",
           "client_type": 3
         }
       ],
@@ -36,7 +44,7 @@
         "appinvite_service": {
           "other_platform_oauth_client": [
             {
-              "client_id": "1002851251686-p31budesp8cv0ortuv7eptkgv8evg32s.apps.googleusercontent.com",
+              "client_id": "1002851251686-je20s2rp5lnqfhtc720q3t088337rul5.apps.googleusercontent.com",
               "client_type": 3
             },
             {

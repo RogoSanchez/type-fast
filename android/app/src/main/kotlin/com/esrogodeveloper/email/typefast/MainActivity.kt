@@ -1,4 +1,4 @@
-package com.example.type_fast
+package com.esrogodeveloper.email.typefast
 
 import io.flutter.embedding.android.FlutterActivity
 
