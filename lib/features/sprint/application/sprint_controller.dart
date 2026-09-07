@@ -494,11 +494,11 @@ class SprintController extends StateNotifier<SprintState> {
       _ref.read(matchmakingControllerProvider).roomId ??
       _ref.read(roomControllerProvider).room?.id;
 
-  void _finish() {
+  Future<void> _finish() async {
     _ticker?.cancel();
     _frameTimer?.cancel();
     final total = state.totalChars;
-    final acc = total == 0 ? 1.0 : (total - state.errors) / total;
+    final acc = total == 0 ? 0.0 : (total - state.errors) / total;
     state = state.copyWith(
       phase: SprintPhase.finished,
       finished: true,
@@ -533,7 +533,7 @@ class SprintController extends StateNotifier<SprintState> {
     final userId = _ref.read(currentUserProvider).value?.id;
     final matchRepo = _ref.read(matchRepositoryProvider);
     if (_matchId != null && userId != null) {
-      matchRepo.updatePlayerState(
+      await matchRepo.updatePlayerState(
         _matchId!,
         userId: userId,
         snapshot: MatchSnapshot(
@@ -547,19 +547,24 @@ class SprintController extends StateNotifier<SprintState> {
           score: state.currentWordIndex,
         ),
       );
-      unawaited(matchRepo.resolveWinner(
+      final resolved = await matchRepo.resolveWinner(
         _matchId!,
         userId: userId,
         mode: GameMode.sprint,
-      ));
-    }
-
-    if (_matchId != null) {
-      matchRepo.finishMatch(_matchId!, roomId: _roomIdToClose());
+      );
+      if (resolved != null || _allFinished()) {
+        await matchRepo.finishMatch(_matchId!, roomId: _roomIdToClose());
+      }
     }
   }
 
-  void quit() {
+  bool _allFinished() {
+    final match = _ref.read(activeMatchProvider).value;
+    if (match == null) return false;
+    return match.players.values.every((p) => p.finished);
+  }
+
+  Future<void> quit() async {
     _ticker?.cancel();
     _frameTimer?.cancel();
     if (_isLan && _ref.read(offlineRoomControllerProvider).matchSession != null) {
@@ -575,7 +580,7 @@ class SprintController extends StateNotifier<SprintState> {
     final userId = _ref.read(currentUserProvider).value?.id;
     if (_matchId != null) {
       if (userId != null) {
-        matchRepo.updatePlayerState(
+        await matchRepo.updatePlayerState(
           _matchId!,
           userId: userId,
           snapshot: MatchSnapshot(
@@ -589,13 +594,15 @@ class SprintController extends StateNotifier<SprintState> {
             score: state.currentWordIndex,
           ),
         );
-        unawaited(matchRepo.resolveWinner(
+        final resolved = await matchRepo.resolveWinner(
           _matchId!,
           userId: userId,
           mode: GameMode.sprint,
-        ));
+        );
+        if (resolved != null || _allFinished()) {
+          await matchRepo.finishMatch(_matchId!, roomId: _roomIdToClose());
+        }
       }
-      matchRepo.finishMatch(_matchId!, roomId: _roomIdToClose());
     }
     state = state.copyWith(phase: SprintPhase.finished, finished: true);
   }

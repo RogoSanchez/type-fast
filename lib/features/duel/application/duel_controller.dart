@@ -328,7 +328,7 @@ class DuelController extends StateNotifier<DuelState> {
     if (_matchId == null || userId == null) return;
 
     final matchRepo = _ref.read(matchRepositoryProvider);
-    matchRepo.updatePlayerState(
+    await matchRepo.updatePlayerState(
       _matchId!,
       userId: userId,
       snapshot: _currentSnapshot(finished: true, finishNow: true),
