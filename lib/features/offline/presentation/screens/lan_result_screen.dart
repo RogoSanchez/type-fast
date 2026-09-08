@@ -1,18 +1,24 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:type_fast/l10n/l10n.dart';
 
 import '../../../../core/providers.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/widgets/avatar_icon.dart';
-import '../../../../core/widgets/neo_badge.dart';
-import '../../../../core/widgets/neo_box.dart';
 import '../../../../core/widgets/neo_button.dart';
-import '../../../../core/widgets/neo_hero_text.dart';
 import '../../application/lan_result_view.dart';
 import '../../application/offline_room_controller.dart';
+import '../widgets/lan_podium_row.dart';
+import '../widgets/lan_result_header.dart';
+import '../widgets/lan_winner_hero.dart';
 
-/// Podio LAN offline - muestra resultado autoritativo del host.
+/// Podio LAN offline con la estética de `code.html`: header + hero del
+/// ganador + lista 1º-N + JUGAR DE NUEVO + VOLVER.
+///
+/// Composición delgada: el podio ya viene decodificado y ordenado de
+/// `lanResultViewProvider`. Intactos: navegación a `/offline/game` en nuevo
+/// kickoff, interstitial, fallback sin resultado, `reset` + `go('/offline')`
+/// y JUGAR DE NUEVO → `/offline/lobby`.
 ///
 /// Si el host pulsa "JUGAR DE NUEVO" (nuevo kickoff), navega a la partida
 /// nueva en lugar de quedarse en el podio.
@@ -65,113 +71,66 @@ class _LanResultScreenState extends ConsumerState<LanResultScreen> {
     // El mensaje crudo del host ya viene decodificado y ordenado.
     final view = ref.watch(lanResultViewProvider)!;
     final isBasta = view.isBasta;
-    final winnerName = view.isDraw
-        ? view.entries
-            .where((e) => e.isWinner)
-            .map((e) => e.displayName)
-            .join(' / ')
-        : view.winnerName;
-
-    // Colores de podio: 1º con el acento hero de la app, 2º/3º un escalón
-    // más apagado, el resto en superficie neutra.
-    Color rankColor(int index) => switch (index) {
-          0 => AppColors.tertiary,
-          1 => AppColors.secondary,
-          2 => AppColors.primaryContainer,
-          _ => AppColors.surfaceContainer,
-        };
-    Color rankForeground(int index) => index <= 2 ? Colors.white : AppColors.onSurface;
-    String rankLabel(int index) => switch (index) {
-          0 => '1º',
-          1 => '2º',
-          2 => '3º',
-          _ => '${index + 1}º',
-        };
 
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              NeoBox(
-                color: AppColors.tertiary,
-                offset: 8,
-                borderWidth: 4,
-                padding: const EdgeInsets.all(20),
-                child: Column(children: [
-                  Icon(
-                    view.isDraw ? Icons.handshake : Icons.emoji_events,
-                    size: 48,
-                    color: Colors.white,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 400),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  LanResultHeader(playerCount: view.entries.length),
+                  const SizedBox(height: 12),
+                  LanWinnerHero(
+                    displayName: view.winnerName,
+                    subtitle: isBasta
+                        ? '${view.winnerScore} puntos'
+                        : '${view.winnerWpm.toStringAsFixed(0)} WPM · ${view.winnerScore} palabras',
+                    scoreText: '${view.winnerScore}',
+                    pointsLabel: context.l10n.resultPodiumRowPoints,
+                    isDraw: view.isDraw,
                   ),
-                  const SizedBox(height: 10),
-                  NeoBadge(
-                    label: winnerName,
-                    color: Colors.white,
-                    foreground: AppColors.tertiary,
+                  const SizedBox(height: 12),
+                  for (var i = 0; i < view.entries.length; i++) ...[
+                    LanPodiumRow(
+                      rank: i + 1,
+                      entry: view.entries[i],
+                      subtitle: isBasta
+                          ? null
+                          : '${view.entries[i].wpm.toStringAsFixed(0)} WPM · ${view.entries[i].errors} errores',
+                    ),
+                    if (i < view.entries.length - 1)
+                      const SizedBox(height: 8),
+                  ],
+                  const SizedBox(height: 12),
+                  NeoButton(
+                    label: 'JUGAR DE NUEVO',
+                    icon: Icons.replay,
+                    expand: true,
+                    backgroundColor: AppColors.tertiary,
+                    foregroundColor: AppColors.stroke,
+                    onPressed: () => context.go('/offline/lobby'),
                   ),
-                  const SizedBox(height: 10),
-                  Text(
-                      isBasta
-                          ? '${view.winnerScore} puntos'
-                          : '${view.winnerScore} palabras • ${view.winnerWpm.toStringAsFixed(1)} WPM',
-                      style: const TextStyle(fontFamily: 'JetBrains Mono', fontSize: 13, fontWeight: FontWeight.w700, color: Colors.white)),
-                ]),
+                  const SizedBox(height: 8),
+                  NeoButton(
+                    label: 'VOLVER AL MENÚ',
+                    icon: Icons.home,
+                    expand: true,
+                    backgroundColor: AppColors.surfaceContainerLow,
+                    foregroundColor: AppColors.primaryContainer,
+                    onPressed: () async {
+                      ref.read(offlineRoomControllerProvider.notifier).reset();
+                      context.go('/offline');
+                    },
+                  ),
+                  const SizedBox(height: 16),
+                ],
               ),
-              const SizedBox(height: 20),
-              const NeoHeroText('Podio', fontSize: 26, color: AppColors.primaryContainer, shadow: 4),
-              const SizedBox(height: 12),
-              Expanded(
-                child: ListView.separated(
-                  itemCount: view.entries.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 10),
-                  itemBuilder: (context, i) {
-                    final entry = view.entries[i];
-                    final isWinner = entry.isWinner;
-                    final foreground = rankForeground(i);
-                    return NeoBox(
-                      color: rankColor(i),
-                      offset: isWinner ? 6 : 4,
-                      padding: const EdgeInsets.all(14),
-                      child: Row(children: [
-                        NeoBadge(
-                          label: rankLabel(i),
-                          color: Colors.white,
-                          foreground: rankColor(i),
-                        ),
-                        const SizedBox(width: 12),
-                        NeoBox(
-                          width: 40,
-                          height: 40,
-                          color: AppColors.surface,
-                          offset: 0,
-                          borderWidth: 2,
-                          alignment: Alignment.center,
-                          child: AvatarIcon(avatarId: entry.avatarId, size: 30),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text(entry.displayName, style: TextStyle(fontFamily: 'JetBrains Mono', fontWeight: FontWeight.w700, color: foreground)),
-                          if (!isBasta)
-                            Text('${entry.wpm} WPM · ${entry.errors} errores', style: TextStyle(fontFamily: 'JetBrains Mono', fontSize: 11, color: foreground.withValues(alpha: 0.75))),
-                        ])),
-                        Text('${entry.score}', style: TextStyle(fontFamily: 'JetBrains Mono', fontSize: 20, fontWeight: FontWeight.w800, color: foreground)),
-                      ]),
-                    );
-                  },
-                ),
-              ),
-              const SizedBox(height: 8),
-              NeoButton(label: 'VOLVER AL MENÚ', icon: Icons.home, expand: true, backgroundColor: AppColors.primaryContainer, onPressed: () async {
-                ref.read(offlineRoomControllerProvider.notifier).reset();
-                context.go('/offline');
-              }),
-              const SizedBox(height: 8),
-              NeoButton(label: 'JUGAR DE NUEVO', icon: Icons.replay, expand: true, onPressed: () => context.go('/offline/lobby')),
-            ],
+            ),
           ),
         ),
       ),
