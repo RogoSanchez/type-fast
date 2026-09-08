@@ -41,8 +41,17 @@ class AvatarIcon extends StatelessWidget {
 
   static final Map<String, String> _svgCache = {};
 
+  /// Cuadros ya construidos por `avatarId`: evita re-parsear el XML del SVG
+  /// en cada rebuild (el parseo genera MBs de basura y tormentas de GC en
+  /// pantallas con muchos avatares como los podios).
+  static final Map<String, Widget> _pictureCache = {};
+
   @override
   Widget build(BuildContext context) {
+    final key = '$avatarId:$size:${fit.index}';
+    final cached = _pictureCache[key];
+    if (cached != null) return cached;
+
     final option = avatarOptionFor(avatarId);
     final style = _styles[option.category.styleId]!;
     final svg = _svgCache.putIfAbsent(
@@ -50,10 +59,13 @@ class AvatarIcon extends StatelessWidget {
       () => Avatar(style, {...option.options}).svg,
     );
 
-    return SizedBox(
+    final picture = SizedBox(
       width: size,
       height: size,
       child: SvgPicture.string(svg, fit: fit),
     );
+    // Cache acotado: ~40 avatares × pocos tamaños.
+    if (_pictureCache.length > 200) _pictureCache.clear();
+    return _pictureCache[key] = picture;
   }
 }

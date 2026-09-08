@@ -23,6 +23,30 @@ class LanPodiumEntry {
   final double wpm;
   final int errors;
   final bool isWinner;
+
+  @override
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        other is LanPodiumEntry &&
+            deviceId == other.deviceId &&
+            displayName == other.displayName &&
+            avatarId == other.avatarId &&
+            score == other.score &&
+            wpm == other.wpm &&
+            errors == other.errors &&
+            isWinner == other.isWinner;
+  }
+
+  @override
+  int get hashCode => Object.hash(
+        deviceId,
+        displayName,
+        avatarId,
+        score,
+        wpm,
+        errors,
+        isWinner,
+      );
 }
 
 /// Resultado LAN completo, tipado.
@@ -49,6 +73,28 @@ class LanResultView {
   final String winnerName;
   final int winnerScore;
   final double winnerWpm;
+
+  @override
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        other is LanResultView &&
+            isBasta == other.isBasta &&
+            isDraw == other.isDraw &&
+            winnerName == other.winnerName &&
+            winnerScore == other.winnerScore &&
+            winnerWpm == other.winnerWpm &&
+            listEquals(entries, other.entries);
+  }
+
+  @override
+  int get hashCode => Object.hash(
+        isBasta,
+        isDraw,
+        winnerName,
+        winnerScore,
+        winnerWpm,
+        Object.hashAll(entries),
+      );
 }
 
 /// Decodifica el resultado autoritativo que difunde el host.

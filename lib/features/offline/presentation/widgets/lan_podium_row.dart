@@ -78,8 +78,8 @@ class LanPodiumRow extends StatelessWidget {
           const SizedBox(width: 10),
           // ── Avatar real ────────────────────────────────────────────
           Container(
-            width: 28,
-            height: 28,
+            width: 30,
+            height: 30,
             decoration: BoxDecoration(
               color: AppColors.surfaceContainerHigh,
               border: Border.all(color: AppColors.stroke),
@@ -102,7 +102,7 @@ class LanPodiumRow extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontFamily: 'JetBrains Mono',
-                          fontSize: 12,
+                          fontSize: 14,
                           fontWeight:
                               rank == 1 ? FontWeight.w900 : FontWeight.w700,
                           color: faded
@@ -116,7 +116,7 @@ class LanPodiumRow extends StatelessWidget {
                         padding: EdgeInsets.only(left: 4),
                         child: Icon(
                           Icons.emoji_events,
-                          size: 12,
+                          size: 14,
                           color: AppColors.tertiary,
                         ),
                       ),
@@ -129,7 +129,7 @@ class LanPodiumRow extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       fontFamily: 'JetBrains Mono',
-                      fontSize: 10,
+                      fontSize: 12,
                       fontWeight: FontWeight.w700,
                       color: AppColors.onSurfaceVariant,
                     ),
