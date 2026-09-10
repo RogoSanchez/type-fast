@@ -3,11 +3,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/l10n/locale_controller.dart';
+import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_error_dialog.dart';
 import '../../../../core/widgets/loading_overlay.dart';
+import '../../../../core/widgets/neo_background.dart';
 import '../../../../l10n/l10n.dart';
 import '../../../auth/application/auth_controller.dart';
 import '../../application/profile_controller.dart';
+import '../widgets/settings_account_card.dart';
+import '../widgets/settings_info_footer.dart';
+import '../widgets/settings_language_card.dart';
+import '../widgets/settings_profile_card.dart';
+import '../widgets/settings_section_header.dart';
+import '../widgets/settings_sound_card.dart';
 
 /// Ajustes generales del perfil: nombre visible, sonido y sesión.
 ///
@@ -42,9 +50,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     try {
       await ref.read(profileControllerProvider).saveDisplayName(name);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(context.l10n.settingsNameUpdated)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(context.l10n.settingsNameUpdated)));
     } catch (_) {
       if (!mounted) return;
       await showAppErrorDialog(
@@ -107,37 +115,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     }
   }
 
-  /// Fila del selector de idioma: bandera, nombre y marca de selección.
-  Widget _languageTile(
-    BuildContext context,
-    String code, {
-    required String flagAsset,
-    required String label,
-    required String activeCode,
-  }) {
-    final selected = activeCode == code;
-    return ListTile(
-      onTap: () =>
-          ref.read(localeControllerProvider.notifier).setLanguage(code),
-      leading: ClipRRect(
-        borderRadius: BorderRadius.circular(4),
-        child: Image.asset(
-          flagAsset,
-          width: 30,
-          height: 21,
-          fit: BoxFit.cover,
-        ),
-      ),
-      title: Text(
-        label,
-        style: TextStyle(color: selected ? const Color(0xFF4ADE80) : null),
-      ),
-      selected: selected,
-      trailing:
-          selected ? const Icon(Icons.check, color: Color(0xFF4ADE80)) : null,
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final profileAsync = ref.watch(profileViewProvider);
@@ -146,142 +123,115 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final activeCode = Localizations.localeOf(context).languageCode;
 
     return Scaffold(
+      backgroundColor: AppColors.background,
       appBar: AppBar(title: Text(context.l10n.settingsTitle)),
       body: LoadingOverlay(
         loading: _saving,
         child: profileAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text(context.l10n.settingsError(e))),
-        data: (profile) {
-          // Copia el nombre al campo solo la primera vez, para no pisar lo que
-          // el usuario esté escribiendo ante refrescos del provider. Se hace
-          // AQUÍ y no con `ref.listen`, que no se dispara con el valor actual
-          // sino solo ante cambios posteriores.
-          _seedName(profile);
-          final canSave = _nameCtrl.text.trim().isNotEmpty;
-          return ListView(
-            padding: const EdgeInsets.all(24),
-            children: [
-              Text(
-                context.l10n.settingsDisplayName,
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: _nameCtrl,
-                maxLength: 24,
-                textInputAction: TextInputAction.done,
-                decoration: const InputDecoration(
-                  prefixIcon: Icon(Icons.edit_outlined),
+          loading: () => const Center(
+            child: CircularProgressIndicator(
+              color: AppColors.primaryContainer,
+            ),
+          ),
+          error: (e, _) => Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Text(
+                context.l10n.settingsError(e),
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontFamily: 'JetBrains Mono',
+                  color: AppColors.error,
                 ),
-                onChanged: (_) => setState(() {}),
-                onSubmitted: (_) {
-                  if (canSave) _saveName();
-                },
               ),
-              const SizedBox(height: 8),
-              FilledButton.icon(
-                onPressed: canSave ? _saveName : null,
-                icon: const Icon(Icons.save_outlined),
-                label: Text(context.l10n.settingsSaveName),
-              ),
-              const SizedBox(height: 32),
-              Text(
-                context.l10n.settingsSound,
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              const SizedBox(height: 8),
-              Card(
-                color: const Color(0xFF151A24),
-                shape: RoundedRectangleBorder(
-                ),
-                child: SwitchListTile(
-                  value: profile.soundEnabled,
-                  onChanged: (enabled) =>
-                      ref.read(profileControllerProvider).setSoundEnabled(enabled),
-                  secondary: const Icon(Icons.volume_up_outlined),
-                  title: Text(context.l10n.settingsSoundEffects),
-                  subtitle: Text(
-                    context.l10n.settingsSoundEffectsSubtitle,
-                    style: const TextStyle(color: Colors.white54),
+            ),
+          ),
+          data: (profile) {
+            // Copia el nombre al campo solo la primera vez, para no pisar lo que
+            // el usuario esté escribiendo ante refrescos del provider. Se hace
+            // AQUÍ y no con `ref.listen`, que no se dispara con el valor actual
+            // sino solo ante cambios posteriores.
+            _seedName(profile);
+            final canSave = _nameCtrl.text.trim().isNotEmpty;
+            return SafeArea(
+              top: false,
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 560),
+                  child: ListView(
+                    padding: const EdgeInsets.all(16),
+                    children: [
+                      SettingsSectionHeader(
+                        title: context.l10n.settingsDisplayName,
+                        icon: Icons.badge_outlined,
+                      ),
+                      const SizedBox(height: 8),
+                      SettingsProfileCard(
+                        controller: _nameCtrl,
+                        canSave: canSave,
+                        saveLabel: context.l10n.settingsSaveName,
+                        onChanged: (_) => setState(() {}),
+                        onSave: _saveName,
+                      ),
+                      const SizedBox(height: 24),
+                      SettingsSectionHeader(
+                        title: context.l10n.settingsSound,
+                        icon: Icons.volume_up_outlined,
+                      ),
+                      const SizedBox(height: 8),
+                      SettingsSoundCard(
+                        value: profile.soundEnabled,
+                        title: context.l10n.settingsSoundEffects,
+                        subtitle: context.l10n.settingsSoundEffectsSubtitle,
+                        onChanged: (enabled) => ref
+                            .read(profileControllerProvider)
+                            .setSoundEnabled(enabled),
+                      ),
+                      const SizedBox(height: 24),
+                      SettingsSectionHeader(
+                        title: context.l10n.settingsLanguage,
+                        icon: Icons.language_outlined,
+                      ),
+                      const SizedBox(height: 8),
+                      SettingsLanguageCard(
+                        activeCode: activeCode,
+                        englishLabel: context.l10n.settingsLanguageEnglish,
+                        spanishLabel: context.l10n.settingsLanguageSpanish,
+                        onSelect: (code) => ref
+                            .read(localeControllerProvider.notifier)
+                            .setLanguage(code),
+                      ),
+                      const SizedBox(height: 24),
+                      SettingsSectionHeader(
+                        title: context.l10n.settingsSession,
+                        icon: Icons.shield_outlined,
+                        accent: AppColors.secondary,
+                      ),
+                      const SizedBox(height: 8),
+                      SettingsAccountCard(
+                        signOutLabel: context.l10n.settingsSignOut,
+                        deleteLabel: context.l10n.settingsDeleteAccount,
+                        deleteEnabled: !_saving,
+                        onSignOut: _signOut,
+                        onDelete: _deleteAccount,
+                      ),
+                      const SizedBox(height: 24),
+                      SettingsSectionHeader(
+                        title: context.l10n.settingsHelp,
+                        icon: Icons.info_outline,
+                      ),
+                      const SizedBox(height: 8),
+                      SettingsInfoFooter(
+                        notice: context.l10n.settingsLocalDataNotice,
+                      ),
+                      const SizedBox(height: 16),
+                    ],
                   ),
                 ),
               ),
-              const SizedBox(height: 32),
-              Text(
-                context.l10n.settingsLanguage,
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              const SizedBox(height: 8),
-              Card(
-                color: const Color(0xFF151A24),
-                shape: RoundedRectangleBorder(
-                ),
-                child: Column(
-                  children: [
-                    _languageTile(
-                      context,
-                      'en',
-                      flagAsset: 'assets/flags/USA.webp',
-                      label: context.l10n.settingsLanguageEnglish,
-                      activeCode: activeCode,
-                    ),
-                    const Divider(height: 1, color: Colors.white12),
-                    _languageTile(
-                      context,
-                      'es',
-                      flagAsset: 'assets/flags/SPAIN.webp',
-                      label: context.l10n.settingsLanguageSpanish,
-                      activeCode: activeCode,
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 32),
-              Text(
-                context.l10n.settingsSession,
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              const SizedBox(height: 8),
-              OutlinedButton.icon(
-                onPressed: _signOut,
-                icon: const Icon(Icons.logout),
-                label: Text(context.l10n.settingsSignOut),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: const Color(0xFFFF5E5B),
-                  side: const BorderSide(color: Color(0xFFFF5E5B)),
-                ),
-              ),
-              const SizedBox(height: 8),
-              OutlinedButton.icon(
-                onPressed: _saving ? null : _deleteAccount,
-                icon: const Icon(Icons.delete_forever_outlined),
-                label: Text(context.l10n.settingsDeleteAccount),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: const Color(0xFFFF5E5B),
-                  side: const BorderSide(color: Color(0xFFFF5E5B)),
-                ),
-              ),
-              const SizedBox(height: 32),
-              Text(
-                context.l10n.settingsHelp,
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              const SizedBox(height: 8),
-            
-              const SizedBox(height: 16),
-              Text(
-                context.l10n.settingsLocalDataNotice,
-                textAlign: TextAlign.center,
-                style: Theme.of(context)
-                    .textTheme
-                    .bodyMedium
-                    ?.copyWith(color: Colors.white38),
-              ),
-            ],
-          );
-        },
-      ),
+            );
+          },
+        ),
       ),
     );
   }
