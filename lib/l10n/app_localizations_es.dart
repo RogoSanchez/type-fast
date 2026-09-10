@@ -254,7 +254,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get matchmakingHomeModeSprintTitle => 'Contrarreloj';
 
   @override
-  String get matchmakingHomeModeDuelTitle => 'Traducción';
+  String get matchmakingHomeModeDuelTitle => 'DUELO';
 
   @override
   String get matchmakingHomeModeDuelTag => 'Traducción';

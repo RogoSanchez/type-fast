@@ -88,26 +88,26 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   GreetingBox(
                     name: displayName ?? context.l10n.matchmakingHomeGreeting,
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 20),
                   if (wide)
                     const Row(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Expanded(child: ModeCard(mode: GameMode.sprint)),
-                        SizedBox(width: 24),
+                        SizedBox(width: 20),
                         Expanded(child: ModeCard(mode: GameMode.duel)),
-                        SizedBox(width: 24),
+                        SizedBox(width: 20),
                         Expanded(child: ModeCard(mode: GameMode.basta)),
                       ],
                     )
                   else ...[
                     const ModeCard(mode: GameMode.sprint),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 20),
                     const ModeCard(mode: GameMode.duel),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 20),
                     const ModeCard(mode: GameMode.basta),
                   ],
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 20),
                   // Acceso directo al modo LAN: se entra sin
                   // cerrar la sesión online; la identidad de la sala es la
                   // local.

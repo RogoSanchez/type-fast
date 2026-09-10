@@ -69,7 +69,7 @@ class _ModeCardState extends State<ModeCard> {
           _pressed ? 4 : 0,
           0,
         ),
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
         decoration: BoxDecoration(
           color: AppColors.surface,
           border: Border.all(color: AppColors.stroke, width: 4),
@@ -136,14 +136,14 @@ class _ModeCardState extends State<ModeCard> {
                             : "Classic"),
                       textAlign: TextAlign.center,
                       style: const TextStyle(
-                        fontFamily: 'Poppins',
-                        fontSize: 12,
+                        fontFamily: 'JetBrains Mono',
+                        fontSize: 14,
                         fontWeight: FontWeight.w700,
                         color: AppColors.background,
                       ),
                     ),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 6),
 
                   // Descripción del modo: varias líneas, alineada a la izquierda
                   // para que el texto largo no quede centrado y abarque bien.
