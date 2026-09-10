@@ -7,6 +7,7 @@ import 'package:intl/intl.dart' as intl;
 
 import 'app_localizations_en.dart';
 import 'app_localizations_es.dart';
+import 'app_localizations_sr.dart';
 
 // ignore_for_file: type=lint
 
@@ -96,6 +97,7 @@ abstract class AppLocalizations {
   static const List<Locale> supportedLocales = <Locale>[
     Locale('en'),
     Locale('es'),
+    Locale('sr'),
   ];
 
   /// No description provided for @appTitle.
@@ -1478,6 +1480,12 @@ abstract class AppLocalizations {
   /// **'Spanish'**
   String get settingsLanguageSpanish;
 
+  /// No description provided for @settingsLanguageSerbian.
+  ///
+  /// In en, this message translates to:
+  /// **'Serbian'**
+  String get settingsLanguageSerbian;
+
   /// No description provided for @settingsLocalDataNotice.
   ///
   /// In en, this message translates to:
@@ -1849,6 +1857,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'TYPE. COMPETE. WIN.'**
   String get splashTagline;
+
+  /// No description provided for @splashStepFirebase.
+  ///
+  /// In en, this message translates to:
+  /// **'Firebase'**
+  String get splashStepFirebase;
+
+  /// No description provided for @splashStepHive.
+  ///
+  /// In en, this message translates to:
+  /// **'Local storage'**
+  String get splashStepHive;
+
+  /// No description provided for @splashStepAds.
+  ///
+  /// In en, this message translates to:
+  /// **'Ads'**
+  String get splashStepAds;
+
+  /// No description provided for @splashStepAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio'**
+  String get splashStepAudio;
+
+  /// No description provided for @splashStepSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Session'**
+  String get splashStepSession;
 
   /// No description provided for @shellTabHome.
   ///
@@ -2276,7 +2314,7 @@ class _AppLocalizationsDelegate
 
   @override
   bool isSupported(Locale locale) =>
-      <String>['en', 'es'].contains(locale.languageCode);
+      <String>['en', 'es', 'sr'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;
@@ -2289,6 +2327,8 @@ AppLocalizations lookupAppLocalizations(Locale locale) {
       return AppLocalizationsEn();
     case 'es':
       return AppLocalizationsEs();
+    case 'sr':
+      return AppLocalizationsSr();
   }
 
   throw FlutterError(

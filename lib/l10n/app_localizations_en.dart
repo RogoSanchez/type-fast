@@ -758,6 +758,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsLanguageSpanish => 'Spanish';
 
   @override
+  String get settingsLanguageSerbian => 'Serbian';
+
+  @override
   String get settingsLocalDataNotice =>
       'Profile preferences like language or sounds is stored locally on this device.';
 
@@ -972,6 +975,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get splashTagline => 'TYPE. COMPETE. WIN.';
+
+  @override
+  String get splashStepFirebase => 'Firebase';
+
+  @override
+  String get splashStepHive => 'Local storage';
+
+  @override
+  String get splashStepAds => 'Ads';
+
+  @override
+  String get splashStepAudio => 'Audio';
+
+  @override
+  String get splashStepSession => 'Session';
 
   @override
   String get shellTabHome => 'Battle';

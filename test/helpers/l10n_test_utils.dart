@@ -13,8 +13,12 @@ List<LocalizationsDelegate<dynamic>> kTestLocalizationsDelegates() => [
       GlobalCupertinoLocalizations.delegate,
     ];
 
-/// Idiomas soportados en tests (en/es).
-const List<Locale> kTestSupportedLocales = [Locale('en'), Locale('es')];
+/// Idiomas soportados en tests (en/es/sr).
+const List<Locale> kTestSupportedLocales = [
+  Locale('en'),
+  Locale('es'),
+  Locale('sr'),
+];
 
 /// Locale forzado en tests para que los textos asertados en español
 /// (p. ej. "PALABRAS", "TIEMPO DE PARTIDA") coincidan con las traducciones.

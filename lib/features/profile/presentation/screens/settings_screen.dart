@@ -6,7 +6,6 @@ import '../../../../core/l10n/locale_controller.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_error_dialog.dart';
 import '../../../../core/widgets/loading_overlay.dart';
-import '../../../../core/widgets/neo_background.dart';
 import '../../../../l10n/l10n.dart';
 import '../../../auth/application/auth_controller.dart';
 import '../../application/profile_controller.dart';
@@ -195,6 +194,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         activeCode: activeCode,
                         englishLabel: context.l10n.settingsLanguageEnglish,
                         spanishLabel: context.l10n.settingsLanguageSpanish,
+                        serbianLabel: context.l10n.settingsLanguageSerbian,
                         onSelect: (code) => ref
                             .read(localeControllerProvider.notifier)
                             .setLanguage(code),

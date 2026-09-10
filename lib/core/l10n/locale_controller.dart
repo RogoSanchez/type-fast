@@ -4,10 +4,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'locale_repository.dart';
 
 /// Idiomas soportados por la app.
-const List<Locale> kAppSupportedLocales = [Locale('en'), Locale('es')];
+const List<Locale> kAppSupportedLocales = [
+  Locale('en'),
+  Locale('es'),
+  Locale('sr'),
+];
 
 /// Conjunto de códigos soportados (para validar inputs).
-const Set<String> kAppSupportedLocaleCodes = {'en', 'es'};
+const Set<String> kAppSupportedLocaleCodes = {'en', 'es', 'sr'};
 
 /// Repositorio accesible desde la capa de presentación/tests.
 final localeRepositoryProvider = Provider<LocaleRepository>(

@@ -1,7 +1,7 @@
 name: type_fast
 description: "A new Flutter project."
 publish_to: 'none'
-version: 0.2.0
+version: 0.2.1+2
 
 environment:
   sdk: ^3.11.5
@@ -72,6 +72,7 @@ flutter:
     - assets/typefast.webp
     - assets/flags/USA.webp
     - assets/flags/SPAIN.webp
+    - assets/flags/SERBIA.webp
     ##Sounds
     - assets/sounds/ruleta.ogg
     - assets/sounds/neo_button_click.ogg

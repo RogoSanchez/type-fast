@@ -758,10 +758,13 @@ class AppLocalizationsEs extends AppLocalizations {
   String get settingsLanguage => 'Idioma';
 
   @override
-  String get settingsLanguageEnglish => 'English';
+  String get settingsLanguageEnglish => 'Inglés';
 
   @override
   String get settingsLanguageSpanish => 'Español';
+
+  @override
+  String get settingsLanguageSerbian => 'Serbio';
 
   @override
   String get settingsLocalDataNotice =>
@@ -978,6 +981,21 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get splashTagline => 'TECLEA. COMPITE. GANA.';
+
+  @override
+  String get splashStepFirebase => 'Firebase';
+
+  @override
+  String get splashStepHive => 'Almacenamiento local';
+
+  @override
+  String get splashStepAds => 'Publicidad';
+
+  @override
+  String get splashStepAudio => 'Sonido';
+
+  @override
+  String get splashStepSession => 'Sesión';
 
   @override
   String get shellTabHome => 'BATALLA';

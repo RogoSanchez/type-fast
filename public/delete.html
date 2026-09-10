@@ -1,14 +1,180 @@
 <!DOCTYPE html>
 <html lang="es">
-<head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>Eliminar cuenta — Type Fast</title></head>
-<body style="font-family:sans-serif;max-width:640px;margin:40px auto;padding:0 16px">
-<h1>Eliminar cuenta — Type Fast</h1>
-<p>Puedes eliminar tu cuenta de dos formas:</p>
-<ol>
-<li><strong>En la app:</strong> Ajustes → Eliminar cuenta (borra users/{uid} en Firebase, tu usuario de Auth y datos locales Hive).</li>
-<li><strong>Por email:</strong> escribe a rogo.sanchez1@gmail.com con asunto "Eliminar cuenta Type Fast" desde tu correo registrado. Borramos en máximo 30 días y te confirmamos.</li>
-</ol>
-<p>Datos eliminados: perfil users/{uid} (nombre, avatar, monedas), usuario Firebase Auth, Hive local (userPrefs, matchHistory).</p>
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Eliminar cuenta — Type Fast</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #111214;
+      --bg: #f5f4f0;
+      --surface: #ffffff;
+      --accent: #ffcf3a;
+      --muted: #55585e;
+      --stroke: #111214;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      line-height: 1.6;
+    }
+
+    .page {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 32px 20px 64px;
+    }
+
+    header {
+      background: var(--accent);
+      border: 4px solid var(--stroke);
+      box-shadow: 8px 8px 0 var(--stroke);
+      padding: 24px;
+      margin-bottom: 32px;
+    }
+
+    header h1 {
+      margin: 0 0 8px;
+      font-size: 1.6rem;
+      letter-spacing: 0.5px;
+    }
+
+    header p {
+      margin: 0;
+      font-size: 0.85rem;
+      color: var(--ink);
+      opacity: 0.75;
+    }
+
+    section {
+      background: var(--surface);
+      border: 3px solid var(--stroke);
+      padding: 20px 24px;
+      margin-bottom: 20px;
+    }
+
+    section h2 {
+      font-size: 1.05rem;
+      margin-top: 0;
+    }
+
+    section p,
+    section li {
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    section ol,
+    section ul {
+      margin: 8px 0 0;
+      padding-left: 20px;
+    }
+
+    section li {
+      margin-bottom: 8px;
+    }
+
+    section li:last-child {
+      margin-bottom: 0;
+    }
+
+    .data-item {
+      border: 2px solid var(--stroke);
+      padding: 12px 16px;
+      margin-top: 16px;
+      background: var(--bg);
+    }
+
+    .data-item h3 {
+      margin: 0 0 6px;
+      font-size: 0.92rem;
+      color: var(--ink);
+    }
+
+    .data-item p {
+      margin: 2px 0;
+      font-size: 0.85rem;
+    }
+
+    .data-item .label {
+      color: var(--ink);
+      opacity: 0.6;
+    }
+
+    a {
+      color: var(--ink);
+    }
+
+    footer {
+      text-align: center;
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 40px;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="page">
+    <header>
+      <h1>Eliminar cuenta</h1>
+      <p>Type Fast — cómo eliminar tu cuenta y tus datos</p>
+    </header>
+
+    <section>
+      <h2>1. Formas de eliminar tu cuenta</h2>
+      <p>Puedes eliminar tu cuenta de dos formas:</p>
+      <ol>
+        <li><strong>En la app:</strong> Ajustes → Eliminar cuenta (Elimina los datos en Firebase, tu
+          usuario de Auth y los datos locales de Hive).</li>
+        <li><strong>Por email:</strong> escribe a <span class="placeholder">rogo.sanchez1@gmail.com</span> con
+          asunto "Eliminar cuenta Type Fast" desde tu correo registrado. Borramos tus datos en un máximo de 30 días y
+          te confirmamos por email.</li>
+      </ol>
+    </section>
+
+    <section>
+      <h2>2. Datos que se eliminan</h2>
+
+      <div class="data-item">
+        <h3>Perfil de usuario</h3>
+        <p><span class="label">Contenido:</span> nombre visible, avatar, monedas y avatares desbloqueados</p>
+        <p><span class="label">Ubicación:</span> Firebase Realtime Database</p>
+      </div>
+
+      <div class="data-item">
+        <h3>Cuenta de autenticación</h3>
+        <p><span class="label">Contenido:</span> tu usuario de acceso (email o cuenta anónima)</p>
+        <p><span class="label">Ubicación:</span> Firebase Authentication</p>
+      </div>
+
+      <div class="data-item">
+        <h3>Datos locales</h3>
+        <p><span class="label">Contenido:</span> preferencias e historial de partidas (<code>userPrefs</code>,
+          <code>matchHistory</code>)</p>
+        <p><span class="label">Ubicación:</span> Almacenamiento local Hive en tu dispositivo</p>
+      </div>
+    </section>
+
+    <section>
+      <h2>3. Contacto</h2>
+      <p>Para preguntas sobre la eliminación de tu cuenta, escríbenos a
+        <span class="placeholder">rogo.sanchez1@gmail.com</span>.</p>
+    </section>
+
+    <footer>
+      Type Fast · Hecho con ❤️ por Roberto Gallardo Sánchez · 2026
+    </footer>
+  </div>
 </body>
+
 </html>

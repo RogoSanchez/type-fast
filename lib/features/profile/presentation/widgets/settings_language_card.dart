@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/neo_box.dart';
 
-/// Tarjeta de idioma: las dos filas que ya existían (`en`/`es` con sus
-/// banderas `USA.webp`/`SPAIN.webp` y su `check` de selección).
+/// Tarjeta de idioma: las filas `es`/`en`/`sr` con sus
+/// banderas `SPAIN.webp`/`USA.webp`/`SERBIA.webp` y su `check` de selección.
 ///
 /// La fila activa lleva borde lateral amarillo y check amarillo como en
 /// el mockup; la inactiva queda en gris. No se añaden subtítulos ni
@@ -15,12 +15,14 @@ class SettingsLanguageCard extends StatelessWidget {
     required this.activeCode,
     required this.englishLabel,
     required this.spanishLabel,
+    required this.serbianLabel,
     required this.onSelect,
   });
 
   final String activeCode;
   final String englishLabel;
   final String spanishLabel;
+  final String serbianLabel;
   final ValueChanged<String> onSelect;
 
   Widget _row({
@@ -111,6 +113,13 @@ class SettingsLanguageCard extends StatelessWidget {
             flagAsset: 'assets/flags/USA.webp',
             label: englishLabel,
             onTap: () => onSelect('en'),
+          ),
+          Container(height: 2, color: AppColors.stroke),
+          _row(
+            selected: activeCode == 'sr',
+            flagAsset: 'assets/flags/SERBIA.webp',
+            label: serbianLabel,
+            onTap: () => onSelect('sr'),
           ),
         ],
       ),
