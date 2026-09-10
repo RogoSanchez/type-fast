@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers.dart';
 import '../../../core/utils/ranking.dart';
+import '../../history/application/history_controller.dart';
 import '../../history/domain/entities/match_record.dart';
 import '../../matchmaking/application/matchmaking_controller.dart';
 import '../../matchmaking/application/room_controller.dart';
@@ -1038,6 +1039,10 @@ class BastaController extends StateNotifier<BastaState> {
               playedAt: DateTime.now().millisecondsSinceEpoch,
             ),
           );
+      // El historial se cachea en `historyControllerProvider`: sin este
+      // invalidate, Historial y Estadísticas no se enteran de la partida
+      // recién guardada hasta el próximo reinicio.
+      _ref.invalidate(historyControllerProvider);
     }
   }
 

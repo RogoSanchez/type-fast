@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers.dart';
 import '../../../core/utils/ranking.dart';
 import '../../duel/application/duel_controller.dart';
+import '../../history/application/history_controller.dart';
 import '../../history/domain/entities/match_record.dart';
 import '../../matchmaking/application/matchmaking_controller.dart';
 import '../../matchmaking/domain/entities/game_mode.dart';
@@ -209,6 +210,11 @@ class MatchResultController {
             playedAt: DateTime.now().millisecondsSinceEpoch,
           ),
         );
+
+    // El historial se cachea en `historyControllerProvider`: sin este
+    // invalidate, Historial y Estadísticas no se enteran de la partida
+    // recién guardada hasta el próximo reinicio.
+    _ref.invalidate(historyControllerProvider);
 
     // Con empate cobran todos los jugadores del primer puesto.
     await _ref.read(coinsControllerProvider).awardWinIfInWinnerSet(
