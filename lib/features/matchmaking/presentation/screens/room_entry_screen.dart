@@ -6,6 +6,7 @@ import '../../../../core/widgets/neo_box.dart';
 import '../../../../core/widgets/neo_button.dart';
 import '../../../../l10n/l10n.dart';
 import '../../domain/entities/game_mode.dart';
+import '../widgets/room_entry_help_button.dart';
 
 /// Pantalla intermedia del flujo de salas: elegir entre crear una sala
 /// nueva o unirse a una existente (por código o desde el listado público),
@@ -54,7 +55,13 @@ class RoomEntryScreen extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const SizedBox(height: 8),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        RoomEntryHelpButton(mode: _mode),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
                     NeoBox(
                       width: double.infinity,
                       color: AppColors.surfaceContainer,

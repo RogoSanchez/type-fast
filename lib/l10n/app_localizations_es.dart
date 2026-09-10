@@ -1144,4 +1144,70 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get bastaScoreRound => 'Ronda';
+
+  @override
+  String get roomEntryHelpTooltip => 'Cómo jugar';
+
+  @override
+  String get gameRulesTitle => 'Cómo jugar';
+
+  @override
+  String get gameRulesObjectiveTitle => 'Objetivo';
+
+  @override
+  String get gameRulesHowToTitle => 'Cómo jugar';
+
+  @override
+  String get gameRulesRulesTitle => 'Reglas';
+
+  @override
+  String get gameRulesScoringTitle => 'Puntuación';
+
+  @override
+  String get gameRulesObjectiveSprint =>
+      'Escribe la mayor cantidad de palabras antes de que se acabe el tiempo.';
+
+  @override
+  String get gameRulesHowToSprint =>
+      '• Las palabras caen desde arriba.\n• Escribe para fijar la palabra activa.\n• Completa la palabra exacta para sumar 1 punto.\n• Si te equivocas, se recorta al prefijo válido.';
+
+  @override
+  String get gameRulesRulesSprint =>
+      '• Tiempo configurable: 30, 60, 90, 120 s (180 s en LAN).\n• Todos juegan con la misma lista de palabras.\n• Gana quien tenga más puntos al terminar el tiempo.';
+
+  @override
+  String get gameRulesScoringSprint =>
+      '• 1 punto por palabra completada.\n• WPM = (caracteres / 5) / minutos.\n• Precisión = (caracteres - errores) / caracteres.';
+
+  @override
+  String get gameRulesObjectiveDuel =>
+      'Traduce más palabras que tu rival antes de que acabe el tiempo.';
+
+  @override
+  String get gameRulesHowToDuel =>
+      '• Mira la palabra y escribe su traducción.\n• Pulsa Enter para validar y avanzar.\n• Si no la sabes, usa cambiar para saltarla.\n• Dirección configurable: ES → EN o EN → ES.';
+
+  @override
+  String get gameRulesRulesDuel =>
+      '• Mismo set de palabras para todos (24 online, 20 en LAN).\n• Duración configurable: 30, 60, 90, 120 s.\n• La validación ignora mayúsculas, espacios y signos.';
+
+  @override
+  String get gameRulesScoringDuel =>
+      '• 1 punto por acierto.\n• Empate: gana quien usó menos cambios.\n• Si persiste: gana mayor WPM.';
+
+  @override
+  String get gameRulesObjectiveBasta =>
+      'Suma más puntos tras N rondas escribiendo una palabra por categoría con la letra sorteada.';
+
+  @override
+  String get gameRulesHowToBasta =>
+      '• La ruleta elige una letra para todos.\n• Escribe una palabra por categoría que empiece con esa letra.\n• Completa todas y pulsa PARAR para cerrar la ronda.\n• Veta palabras inválidas en la corrección.';
+
+  @override
+  String get gameRulesRulesBasta =>
+      '• PARAR solo funciona si completaste todo.\n• 60 s por ronda, 5 rondas por defecto (1 en práctica).\n• Vacías valen 0 y el veto por mayoría anula la palabra.';
+
+  @override
+  String get gameRulesScoringBasta =>
+      '• Palabra única válida: 10 pts.\n• Palabra repetida: 5 pts cada uno.\n• Inválida, vetada o vacía: 0 pts.';
 }

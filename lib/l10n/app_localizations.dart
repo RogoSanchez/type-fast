@@ -2155,6 +2155,114 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Round'**
   String get bastaScoreRound;
+
+  /// No description provided for @roomEntryHelpTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'How to play'**
+  String get roomEntryHelpTooltip;
+
+  /// No description provided for @gameRulesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How to play'**
+  String get gameRulesTitle;
+
+  /// No description provided for @gameRulesObjectiveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Goal'**
+  String get gameRulesObjectiveTitle;
+
+  /// No description provided for @gameRulesHowToTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How to play'**
+  String get gameRulesHowToTitle;
+
+  /// No description provided for @gameRulesRulesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Rules'**
+  String get gameRulesRulesTitle;
+
+  /// No description provided for @gameRulesScoringTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Scoring'**
+  String get gameRulesScoringTitle;
+
+  /// No description provided for @gameRulesObjectiveSprint.
+  ///
+  /// In en, this message translates to:
+  /// **'Type as many words as you can before time runs out.'**
+  String get gameRulesObjectiveSprint;
+
+  /// No description provided for @gameRulesHowToSprint.
+  ///
+  /// In en, this message translates to:
+  /// **'• Words fall from the top.\n• Type to lock the active word.\n• Complete the exact word to score 1 point.\n• A mistake trims back to the valid prefix.'**
+  String get gameRulesHowToSprint;
+
+  /// No description provided for @gameRulesRulesSprint.
+  ///
+  /// In en, this message translates to:
+  /// **'• Configurable time: 30, 60, 90, 120 s (180 s on LAN).\n• Everyone plays the same word list.\n• Highest score when time ends wins.'**
+  String get gameRulesRulesSprint;
+
+  /// No description provided for @gameRulesScoringSprint.
+  ///
+  /// In en, this message translates to:
+  /// **'• 1 point per completed word.\n• WPM = (chars / 5) / minutes.\n• Accuracy = (chars - errors) / chars.'**
+  String get gameRulesScoringSprint;
+
+  /// No description provided for @gameRulesObjectiveDuel.
+  ///
+  /// In en, this message translates to:
+  /// **'Translate more words than your rival before time runs out.'**
+  String get gameRulesObjectiveDuel;
+
+  /// No description provided for @gameRulesHowToDuel.
+  ///
+  /// In en, this message translates to:
+  /// **'• Look at the word and type its translation.\n• Press Enter to confirm and move on.\n• Use change to skip one you don\'t know.\n• Configurable direction: ES → EN or EN → ES.'**
+  String get gameRulesHowToDuel;
+
+  /// No description provided for @gameRulesRulesDuel.
+  ///
+  /// In en, this message translates to:
+  /// **'• Same word set for everyone (24 online, 20 on LAN).\n• Configurable duration: 30, 60, 90, 120 s.\n• Checks ignore case, spaces and punctuation.'**
+  String get gameRulesRulesDuel;
+
+  /// No description provided for @gameRulesScoringDuel.
+  ///
+  /// In en, this message translates to:
+  /// **'• 1 point per hit.\n• Tie: fewest skips wins.\n• Then: highest WPM wins.'**
+  String get gameRulesScoringDuel;
+
+  /// No description provided for @gameRulesObjectiveBasta.
+  ///
+  /// In en, this message translates to:
+  /// **'Score the most points after N rounds by writing one word per category with the drawn letter.'**
+  String get gameRulesObjectiveBasta;
+
+  /// No description provided for @gameRulesHowToBasta.
+  ///
+  /// In en, this message translates to:
+  /// **'• The wheel picks one letter for everyone.\n• Write one word per category starting with it.\n• Fill everything and hit STOP to close the round.\n• Veto invalid words in correction.'**
+  String get gameRulesHowToBasta;
+
+  /// No description provided for @gameRulesRulesBasta.
+  ///
+  /// In en, this message translates to:
+  /// **'• STOP only works when everything is filled.\n• 60 s per round, 5 rounds by default (1 in practice).\n• Empty is 0 and majority veto voids the word.'**
+  String get gameRulesRulesBasta;
+
+  /// No description provided for @gameRulesScoringBasta.
+  ///
+  /// In en, this message translates to:
+  /// **'• Unique valid word: 10 pts.\n• Repeated word: 5 pts each.\n• Invalid, vetoed or empty: 0 pts.'**
+  String get gameRulesScoringBasta;
 }
 
 class _AppLocalizationsDelegate

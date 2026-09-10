@@ -1137,4 +1137,70 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get bastaScoreRound => 'Round';
+
+  @override
+  String get roomEntryHelpTooltip => 'How to play';
+
+  @override
+  String get gameRulesTitle => 'How to play';
+
+  @override
+  String get gameRulesObjectiveTitle => 'Goal';
+
+  @override
+  String get gameRulesHowToTitle => 'How to play';
+
+  @override
+  String get gameRulesRulesTitle => 'Rules';
+
+  @override
+  String get gameRulesScoringTitle => 'Scoring';
+
+  @override
+  String get gameRulesObjectiveSprint =>
+      'Type as many words as you can before time runs out.';
+
+  @override
+  String get gameRulesHowToSprint =>
+      '• Words fall from the top.\n• Type to lock the active word.\n• Complete the exact word to score 1 point.\n• A mistake trims back to the valid prefix.';
+
+  @override
+  String get gameRulesRulesSprint =>
+      '• Configurable time: 30, 60, 90, 120 s (180 s on LAN).\n• Everyone plays the same word list.\n• Highest score when time ends wins.';
+
+  @override
+  String get gameRulesScoringSprint =>
+      '• 1 point per completed word.\n• WPM = (chars / 5) / minutes.\n• Accuracy = (chars - errors) / chars.';
+
+  @override
+  String get gameRulesObjectiveDuel =>
+      'Translate more words than your rival before time runs out.';
+
+  @override
+  String get gameRulesHowToDuel =>
+      '• Look at the word and type its translation.\n• Press Enter to confirm and move on.\n• Use change to skip one you don\'t know.\n• Configurable direction: ES → EN or EN → ES.';
+
+  @override
+  String get gameRulesRulesDuel =>
+      '• Same word set for everyone (24 online, 20 on LAN).\n• Configurable duration: 30, 60, 90, 120 s.\n• Checks ignore case, spaces and punctuation.';
+
+  @override
+  String get gameRulesScoringDuel =>
+      '• 1 point per hit.\n• Tie: fewest skips wins.\n• Then: highest WPM wins.';
+
+  @override
+  String get gameRulesObjectiveBasta =>
+      'Score the most points after N rounds by writing one word per category with the drawn letter.';
+
+  @override
+  String get gameRulesHowToBasta =>
+      '• The wheel picks one letter for everyone.\n• Write one word per category starting with it.\n• Fill everything and hit STOP to close the round.\n• Veto invalid words in correction.';
+
+  @override
+  String get gameRulesRulesBasta =>
+      '• STOP only works when everything is filled.\n• 60 s per round, 5 rounds by default (1 in practice).\n• Empty is 0 and majority veto voids the word.';
+
+  @override
+  String get gameRulesScoringBasta =>
+      '• Unique valid word: 10 pts.\n• Repeated word: 5 pts each.\n• Invalid, vetoed or empty: 0 pts.';
 }
