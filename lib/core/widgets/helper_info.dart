@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_colors.dart';
-import '../../../../core/widgets/neo_box.dart';
+import '../theme/app_colors.dart';
+import 'neo_box.dart';
 
 /// Pie de ayuda: el aviso de datos locales que ya existía
 /// (`settingsLocalDataNotice`) con el estilo del footer del mockup
@@ -9,8 +9,8 @@ import '../../../../core/widgets/neo_box.dart';
 ///
 /// No se replica el texto de build (`TYPE_FÁST ENGINE…`): no existe en
 /// la pantalla actual.
-class SettingsInfoFooter extends StatelessWidget {
-  const SettingsInfoFooter({super.key, required this.notice});
+class InfoHelper extends StatelessWidget {
+  const InfoHelper({super.key, required this.notice});
 
   final String notice;
 

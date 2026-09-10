@@ -11,7 +11,7 @@ import '../../../../l10n/l10n.dart';
 import '../../../auth/application/auth_controller.dart';
 import '../../application/profile_controller.dart';
 import '../widgets/settings_account_card.dart';
-import '../widgets/settings_info_footer.dart';
+import '../../../../core/widgets/helper_info.dart';
 import '../widgets/settings_language_card.dart';
 import '../widgets/settings_profile_card.dart';
 import '../widgets/settings_section_header.dart';
@@ -129,9 +129,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         loading: _saving,
         child: profileAsync.when(
           loading: () => const Center(
-            child: CircularProgressIndicator(
-              color: AppColors.primaryContainer,
-            ),
+            child: CircularProgressIndicator(color: AppColors.primaryContainer),
           ),
           error: (e, _) => Center(
             child: Padding(
@@ -221,9 +219,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         icon: Icons.info_outline,
                       ),
                       const SizedBox(height: 8),
-                      SettingsInfoFooter(
-                        notice: context.l10n.settingsLocalDataNotice,
-                      ),
+                      InfoHelper(notice: context.l10n.settingsLocalDataNotice),
                       const SizedBox(height: 16),
                     ],
                   ),
