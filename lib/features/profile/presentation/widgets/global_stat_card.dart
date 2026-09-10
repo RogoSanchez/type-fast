@@ -1,48 +1,56 @@
 import 'package:flutter/material.dart';
 
-/// Card de estadística con el mismo estilo que HistoryScreen
-/// (fondo `0xFF151A24`, esquinas 12).
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/neo_box.dart';
+
 class GlobalStatCard extends StatelessWidget {
   const GlobalStatCard({
     super.key,
     required this.label,
     required this.value,
+    this.valueColor = AppColors.primaryContainer,
   });
-
-  static const _accent = Color(0xFF00E5FF);
 
   final String label;
   final String value;
+  final Color valueColor;
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      color: const Color(0xFF151A24),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              label,
-              style: Theme.of(context)
-                  .textTheme
-                  .bodyMedium
-                  ?.copyWith(color: Colors.white54),
+    return NeoBox(
+      color: AppColors.surfaceContainerLow,
+      offset: 4,
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label.toUpperCase(),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontFamily: 'JetBrains Mono',
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.5,
+              color: AppColors.onSurfaceVariant,
             ),
-            const SizedBox(height: 8),
-            Text(
-              value,
-              style: Theme.of(context)
-                  .textTheme
-                  .headlineMedium
-                  ?.copyWith(color: _accent),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontFamily: 'JetBrains Mono',
+              fontSize: 30,
+              fontStyle: FontStyle.italic,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.5,
+              color: valueColor,
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
