@@ -1,4 +1,3 @@
-import 'dart:io';
 
 import 'package:firebase_auth/firebase_auth.dart' as fa;
 import 'package:flutter/foundation.dart';
@@ -69,6 +68,7 @@ class AuthController extends StateNotifier<AuthState> {
       await _ref.read(authRepositoryProvider).updateDisplayName(displayName);
       state = const AuthState(status: AuthStatus.idle);
       _ref.invalidate(currentUserProvider);
+      _ref.invalidate(userPrefsProvider);
     } catch (e) {
       state = AuthState(status: AuthStatus.error, error: await _friendlyError(e));
     }
@@ -78,6 +78,7 @@ class AuthController extends StateNotifier<AuthState> {
     try {
       await _ref.read(authRepositoryProvider).updateAvatarId(avatarId);
       _ref.invalidate(currentUserProvider);
+      _ref.invalidate(userPrefsProvider);
     } catch (e) {
       state = AuthState(status: AuthStatus.error, error: await _friendlyError(e));
     }

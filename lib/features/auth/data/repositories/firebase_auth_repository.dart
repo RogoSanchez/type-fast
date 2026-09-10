@@ -220,10 +220,19 @@ class FirebaseAuthRepository implements AuthRepository {
   Future<void> updateDisplayName(String displayName) async {
     final user = _auth.currentUser;
     if (user == null) return;
-    // Nombre visible en Firebase Auth (lo lee la bienvenida y el perfil).
     await user.updateProfile(displayName: displayName);
-    // Y en RTDB por si otros clientes/servicios leen `users/{uid}`.
     await _users(user.uid).update({'displayName': displayName});
+    try {
+      await user.reload();
+    } catch (_) {}
+    final cached = _userPrefs.readCachedCloudProfile();
+    await _userPrefs.cacheCloudProfile(
+      avatarId: cached?.avatarId ?? 'default',
+      displayName: displayName,
+      coins: cached?.coins ?? 0,
+      unlockedAvatarIds: cached?.unlockedAvatarIds ?? const {'default'},
+    );
+    await _userPrefs.setDisplayName(displayName);
   }
 
   @override
@@ -231,6 +240,16 @@ class FirebaseAuthRepository implements AuthRepository {
     final user = _auth.currentUser;
     if (user == null) return;
     await _users(user.uid).update({'avatarId': avatarId});
+    final cached = _userPrefs.readCachedCloudProfile();
+    if (cached != null) {
+      await _userPrefs.cacheCloudProfile(
+        avatarId: avatarId,
+        displayName: cached.displayName,
+        coins: cached.coins,
+        unlockedAvatarIds: cached.unlockedAvatarIds,
+      );
+    }
+    await _userPrefs.setAvatarId(avatarId);
   }
 
   @override

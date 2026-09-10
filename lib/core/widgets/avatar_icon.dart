@@ -46,6 +46,24 @@ class AvatarIcon extends StatelessWidget {
   /// pantallas con muchos avatares como los podios).
   static final Map<String, Widget> _pictureCache = {};
 
+  static bool _warmedUp = false;
+
+  /// Pre-genera fuera del primer `build` de Perfil lo más pesado: el
+  /// `Style.parse` (JSON enorme por estilo) + el SVG del avatar por defecto.
+  /// Llamar una vez desde Home post-frame; es fire-and-forget y no bloquea.
+  static void warmup() {
+    if (_warmedUp) return;
+    _warmedUp = true;
+    try {
+      final option = avatarOptionFor('default');
+      final style = _styles[option.category.styleId]!;
+      _svgCache.putIfAbsent(
+        option.id,
+        () => Avatar(style, {...option.options}).svg,
+      );
+    } catch (_) {}
+  }
+
   @override
   Widget build(BuildContext context) {
     final key = '$avatarId:$size:${fit.index}';

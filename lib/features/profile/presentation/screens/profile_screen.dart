@@ -4,9 +4,11 @@ import 'package:go_router/go_router.dart';
 import 'package:type_fast/features/profile/application/profile_controller.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/avatar_icon.dart';
+import '../../../../core/widgets/loading_overlay.dart';
 import '../../../../core/widgets/neo_box.dart';
 import '../../../../l10n/l10n.dart';
 import '../widgets/profile_card.dart';
+import '../widgets/profile_skeleton.dart';
 
 /// Tab de perfil: avatar actual + nombre y acceso a los 3 submenús
 /// (ajustes, cambiar ícono y estadísticas globales), con el estilo
@@ -20,11 +22,11 @@ class ProfileScreen extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      body: profileAsync.when(
-        loading: () => const Center(
-          child: CircularProgressIndicator(color: AppColors.primaryContainer),
-        ),
-        error: (e, _) => Center(
+      body: LoadingOverlay(
+        loading: profileAsync.isLoading,
+        child: profileAsync.when(
+          loading: () => const ProfileSkeleton(),
+          error: (e, _) => Center(
           child: Text(
             context.l10n.profileError(e),
             style: const TextStyle(
@@ -156,6 +158,7 @@ class ProfileScreen extends ConsumerWidget {
             ),
           );
         },
+        ),
       ),
     );
   }

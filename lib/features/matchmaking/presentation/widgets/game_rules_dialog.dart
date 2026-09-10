@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/widgets/neo_box.dart';
 import '../../../../core/widgets/neo_button.dart';
 import '../../../../l10n/l10n.dart';
 import '../../domain/entities/game_mode.dart';
@@ -102,13 +101,7 @@ Color _foreground(GameMode mode) {
   };
 }
 
-IconData _icon(GameMode mode) {
-  return switch (mode) {
-    GameMode.sprint => Icons.timer,
-    GameMode.duel => Icons.sports_kabaddi,
-    GameMode.basta => Icons.category_outlined,
-  };
-}
+
 
 String _objective(BuildContext context, GameMode mode) {
   final l10n = context.l10n;

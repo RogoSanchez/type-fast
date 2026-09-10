@@ -112,12 +112,8 @@ class ProfileController {
     final trimmed = name.trim();
     if (trimmed.isEmpty) return;
 
-    if (_isConnected) {
       await _ref.read(authControllerProvider.notifier).updateDisplayName(trimmed);
-    } else {
       await _ref.read(userPrefsRepositoryProvider).setDisplayName(trimmed);
-      _ref.invalidate(userPrefsProvider);
-    }
   }
 
   Future<void> selectAvatar(String avatarId) async {

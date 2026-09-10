@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/widgets/neo_background.dart';
 import '../../../../l10n/l10n.dart';
 import '../../../history/application/history_controller.dart';
 import '../widgets/empty_stats.dart';
