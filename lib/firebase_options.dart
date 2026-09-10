@@ -29,7 +29,7 @@ class DefaultFirebaseOptions {
 
   static const FirebaseOptions android = FirebaseOptions(
     apiKey: 'AIzaSyD2pK31RSm4htbzaeHTTnJreZZ834DZiGA',
-    appId: '1:1002851251686:android:80261b9e95f1e0c2749227',
+    appId: '1:1002851251686:android:04113200bf8b2a38749227',
     messagingSenderId: '1002851251686',
     projectId: 'type-fast-rogo',
     databaseURL: 'https://type-fast-rogo-default-rtdb.firebaseio.com',
