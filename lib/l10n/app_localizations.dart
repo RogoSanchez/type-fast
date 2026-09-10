@@ -524,6 +524,12 @@ abstract class AppLocalizations {
   /// **'Couldn\'t sign in with Google. Try again.'**
   String get authErrorSignInFailedGoogle;
 
+  /// Shown when Firebase Auth fails because Google/Firebase domains are unreachable while general internet access works (e.g. ISP-level blocking).
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t reach Google\'s servers. If your network blocks these services, try turning on a VPN and try again.'**
+  String get authErrorGoogleBlocked;
+
   /// No description provided for @matchmakingHomeGreeting.
   ///
   /// In en, this message translates to:
@@ -1475,7 +1481,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsLocalDataNotice.
   ///
   /// In en, this message translates to:
-  /// **'Profile data is stored locally on this device.'**
+  /// **'Profile preferences like language or sounds is stored locally on this device.'**
   String get settingsLocalDataNotice;
 
   /// No description provided for @profileError.
@@ -1687,6 +1693,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Error: {error}'**
   String historyError(Object error);
+
+  /// No description provided for @historyInfoHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Data associated with the games history is stored locally on this device.'**
+  String get historyInfoHelper;
 
   /// No description provided for @matchCardSprintMode.
   ///

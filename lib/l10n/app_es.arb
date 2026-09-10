@@ -51,7 +51,7 @@
   "authSignUpMismatchTitle": "Contraseñas distintas",
   "authSignUpMismatchMessage": "Las contraseñas no coinciden. Revísalas e inténtalo de nuevo.",
   "authSignUpErrorTitle": "Error",
-  "authSignUpTitle": "CREAR CUENTA",
+  "authSignUpTitle": "Crear Cuenta",
   "authSignUpSubtitle": "Elige un nombre de usuario y empieza a competir.",
   "authSignUpNameLabel": "Nombre de usuario",
   "authSignUpNameHint": "Nombre o apodo favorito",
@@ -76,6 +76,7 @@
   "authErrorSignInFailed": "No se pudo iniciar sesión. Inténtalo de nuevo.",
   "authErrorGoogleNotConfigured": "No se pudo iniciar sesión con Google: falta configurar el login de Google en la consola de Firebase.",
   "authErrorSignInFailedGoogle": "No se pudo iniciar sesión con Google. Inténtalo de nuevo.",
+  "authErrorGoogleBlocked": "No pudimos conectar con los servidores de Google. Si tu red bloquea estos servicios, probá activando una VPN e intentá de nuevo.",
 
   "matchmakingHomeGreeting": "FAST TYPER",
   "matchmakingHomeGreetingHello": "¡HOLA, {name}!",
@@ -129,7 +130,7 @@
   "lobbyLeaveRoom": "Salir de la sala",
   "lobbyHostWaitingPlayers": "ESPERANDO JUGADORES… (MÍNIMO 2)",
   "lobbyAllMustBeReady": "TODOS DEBEN MARCARSE COMO LISTOS PARA EMPEZAR",
-  "lobbyRoomSettingsTitle": "AJUSTES DE LA SALA",
+  "lobbyRoomSettingsTitle": "Ajustes de sala",
   "lobbySettingTimer": "Temporizador",
   "lobbySettingVisibility": "Visibilidad",
   "lobbyVisibilityPublic": "Pública",
@@ -261,7 +262,7 @@
   "settingsLanguage": "Idioma",
   "settingsLanguageEnglish": "English",
   "settingsLanguageSpanish": "Español",
-  "settingsLocalDataNotice": "Los datos del perfil se guardan localmente en este dispositivo.",
+  "settingsLocalDataNotice": "Los datos como preferencias de sonido o idioma se guardan localmente en este dispositivo.",
   "profileError": "Error: {error}",
   "profileGuestAccount": "CUENTA INVITADA",
   "profileConnectedAccount": "CUENTA CONECTADA",
@@ -297,6 +298,8 @@
   "globalStatsAverageAccuracy": "Precisión promedio",
 
   "historyTitle": "HISTORIAL",
+  "historyInfoHelper": "Los datos asociados al historial se guardan localmente en este dispositivo",
+
   "historyError": "Error: {error}",
   "matchCardSprintMode": "Sprint 60s",
   "matchCardDuelMode": "Duelo",

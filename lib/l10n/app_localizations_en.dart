@@ -232,6 +232,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Couldn\'t sign in with Google. Try again.';
 
   @override
+  String get authErrorGoogleBlocked =>
+      'We couldn\'t reach Google\'s servers. If your network blocks these services, try turning on a VPN and try again.';
+
+  @override
   String get matchmakingHomeGreeting => 'FAST TYPER';
 
   @override
@@ -755,7 +759,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsLocalDataNotice =>
-      'Profile data is stored locally on this device.';
+      'Profile preferences like language or sounds is stored locally on this device.';
 
   @override
   String profileError(Object error) {
@@ -879,6 +883,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String historyError(Object error) {
     return 'Error: $error';
   }
+
+  @override
+  String get historyInfoHelper =>
+      'Data associated with the games history is stored locally on this device.';
 
   @override
   String get matchCardSprintMode => 'Sprint 60s';

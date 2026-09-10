@@ -83,7 +83,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get authLoginTitle => 'Inicia Sesión';
 
   @override
-  String get authSignUpTitle => 'CREAR CUENTA';
+  String get authSignUpTitle => 'Crear Cuenta';
 
   @override
   String get authLoginForgotPasswordLink => '¿Olvidaste tu contraseña?';
@@ -236,6 +236,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'No se pudo iniciar sesión con Google. Inténtalo de nuevo.';
 
   @override
+  String get authErrorGoogleBlocked =>
+      'No pudimos conectar con los servidores de Google. Si tu red bloquea estos servicios, probá activando una VPN e intentá de nuevo.';
+
+  @override
   String get matchmakingHomeGreeting => 'FAST TYPER';
 
   @override
@@ -359,7 +363,7 @@ class AppLocalizationsEs extends AppLocalizations {
       'TODOS DEBEN MARCARSE COMO LISTOS PARA EMPEZAR';
 
   @override
-  String get lobbyRoomSettingsTitle => 'AJUSTES DE LA SALA';
+  String get lobbyRoomSettingsTitle => 'Ajustes de sala';
 
   @override
   String get lobbySettingTimer => 'Temporizador';
@@ -761,7 +765,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get settingsLocalDataNotice =>
-      'Los datos del perfil se guardan localmente en este dispositivo.';
+      'Los datos como preferencias de sonido o idioma se guardan localmente en este dispositivo.';
 
   @override
   String profileError(Object error) {
@@ -886,6 +890,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String historyError(Object error) {
     return 'Error: $error';
   }
+
+  @override
+  String get historyInfoHelper =>
+      'Los datos asociados al historial se guardan localmente en este dispositivo';
 
   @override
   String get matchCardSprintMode => 'Sprint 60s';

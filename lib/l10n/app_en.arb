@@ -76,6 +76,10 @@
   "authErrorSignInFailed": "Couldn't sign in. Try again.",
   "authErrorGoogleNotConfigured": "Couldn't sign in with Google: Google sign-in isn't configured in the Firebase console.",
   "authErrorSignInFailedGoogle": "Couldn't sign in with Google. Try again.",
+  "authErrorGoogleBlocked": "We couldn't reach Google's servers. If your network blocks these services, try turning on a VPN and try again.",
+"@authErrorGoogleBlocked": {
+  "description": "Shown when Firebase Auth fails because Google/Firebase domains are unreachable while general internet access works (e.g. ISP-level blocking)."
+},
 
   "matchmakingHomeGreeting": "FAST TYPER",
   "matchmakingHomeGreetingHello": "HELLO, {name}!",
@@ -260,7 +264,7 @@
   "settingsLanguage": "Language",
   "settingsLanguageEnglish": "English",
   "settingsLanguageSpanish": "Spanish",
-  "settingsLocalDataNotice": "Profile data is stored locally on this device.",
+  "settingsLocalDataNotice": "Profile preferences like language or sounds is stored locally on this device.",
   "profileError": "Error: {error}",
   "profileGuestAccount": "GUEST ACCOUNT",
   "profileConnectedAccount": "CONNECTED ACCOUNT",
@@ -297,6 +301,8 @@
 
   "historyTitle": "HISTORY",
   "historyError": "Error: {error}",
+  "historyInfoHelper": "Data associated with the games history is stored locally on this device.",
+
   "matchCardSprintMode": "Sprint 60s",
   "matchCardDuelMode": "Duel",
   "matchCardDate": "{day}/{month}/{year} · {hour}:{minute}",
