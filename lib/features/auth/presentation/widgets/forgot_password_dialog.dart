@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:type_fast/core/network/network_diagnostics.dart';
 import 'package:type_fast/l10n/app_localizations.dart';
 import 'package:type_fast/l10n/l10n.dart';
 

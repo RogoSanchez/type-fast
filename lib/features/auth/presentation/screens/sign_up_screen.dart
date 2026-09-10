@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:type_fast/core/network/network_diagnostics.dart';
 import 'package:type_fast/l10n/l10n.dart';
 
 import '../../../../core/providers.dart';
