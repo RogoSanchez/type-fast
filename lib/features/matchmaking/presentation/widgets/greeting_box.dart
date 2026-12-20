@@ -23,6 +23,7 @@ class GreetingBox extends StatelessWidget {
             context.l10n.matchmakingHomeGreetingHello(name.toUpperCase()),
             textAlign: TextAlign.center,
             style: const TextStyle(
+              fontFamily: 'JetBrainsMono',
               fontSize: 18,
         fontWeight: FontWeight.w800,
         color: AppColors.onSurface,

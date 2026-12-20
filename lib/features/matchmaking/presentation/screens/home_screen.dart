@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/audio/bg_music.dart';
 import '../../../../core/providers.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/avatar_icon.dart';
 import '../../../../core/widgets/neo_button.dart';
 import '../../../../l10n/l10n.dart';
 import '../../application/room_recovery_controller.dart';
@@ -33,29 +34,33 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   /// Oculta la notificación tras responder (Sí/No) o vencer el temporizador.
   bool _bannerDismissed = false;
 
+  bool _musicStarted = false;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_musicStarted) return;
+      _musicStarted = true;
       BgMusic.init().then((_) {
         if (mounted) BgMusic.play();
       });
+      AvatarIcon.warmup();
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    // Limpieza de salas huérfanas (una vez por sesión): purga salas paused
-    // vencidas y salas legacy abandonadas.
     ref.watch(staleRoomsCleanupProvider);
-    final user = ref.watch(currentUserProvider).value;
+    final displayName =
+        ref.watch(currentUserProvider.select((u) => u.value?.displayName));
     final recoverable = ref.watch(recoverMyRoomProvider).value;
 
     return SafeArea(
       top: false,
       child: Stack(
         children: [
-          Positioned.fill(child: _buildContent(context, user?.displayName)),
+          Positioned.fill(child: _buildContent(context, displayName)),
           // Notificación flotante de recuperación de sala (solo si hay una
           // sala paused del host dentro de la ventana de gracia).
           if (recoverable != null && !_bannerDismissed)

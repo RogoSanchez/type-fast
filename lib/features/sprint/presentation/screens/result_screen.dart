@@ -92,7 +92,7 @@ class _ResultScreenState extends ConsumerState<ResultScreen> {
                           ref
                               .read(matchmakingControllerProvider.notifier)
                               .reset();
-                          context.go('/');
+                          context.go('/home');
                         },
                       ),
                       const SizedBox(height: 24),
@@ -155,10 +155,7 @@ class _ResultScreenState extends ConsumerState<ResultScreen> {
             TextSpan(text: '$hero '),
             TextSpan(
               text: user.toUpperCase(),
-              style: TextStyle(
-                color: userColor,
-                fontWeight: FontWeight.w800,
-              ),
+              style: TextStyle(color: userColor, fontWeight: FontWeight.w800),
             ),
           ],
         ),

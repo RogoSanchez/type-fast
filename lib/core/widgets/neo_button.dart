@@ -3,6 +3,7 @@ import 'package:flutter/scheduler.dart';
 
 import '../audio/neo_button_sound.dart';
 import '../theme/app_colors.dart';
+import '../theme/app_text_styles.dart';
 
 /// Botón rectangular con borde negro de 4px y sombra dura.
 ///
@@ -52,6 +53,23 @@ class NeoButton extends StatefulWidget {
 
 class _NeoButtonState extends State<NeoButton> {
   bool _pressed = false;
+  late String _upper;
+
+  @override
+  void initState() {
+    super.initState();
+    _upper = widget.label.toUpperCase();
+  }
+
+  @override
+  void didUpdateWidget(NeoButton oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.label != widget.label) {
+      _upper = widget.label.toUpperCase();
+    }
+  }
+
+  static const _baseStyle = AppTextStyles.buttonBase;
 
   void _setPressed(bool value) {
     if (_pressed == value || !mounted) return;
@@ -94,59 +112,63 @@ class _NeoButtonState extends State<NeoButton> {
               widget.onPressed!.call();
             }
           : null,
-      child: AnimatedContainer(
+      child: TweenAnimationBuilder<double>(
         duration: const Duration(milliseconds: 90),
         curve: Curves.easeOut,
-        margin: EdgeInsets.only(right: widget.offset, bottom: widget.offset),
-        padding: widget.padding,
-        constraints: widget.expand
-            ? const BoxConstraints(minWidth: double.infinity)
-            : null,
-        transform: Matrix4.translationValues(
-          _pressed && enabled ? widget.offset : 0,
-          _pressed && enabled ? widget.offset : 0,
-          0,
+        tween: Tween<double>(
+          begin: 0,
+          end: _pressed && enabled ? 1 : 0,
         ),
-        decoration: BoxDecoration(
-          color: enabled ? fill : fill.withValues(alpha: 0.5),
-          border: Border.all(
-            color: AppColors.stroke,
-            width: widget.borderWidth,
-          ),
-          boxShadow: [
-            if (enabled && !_pressed)
-              BoxShadow(
-                color: AppColors.shadow,
-                offset: Offset(widget.offset, widget.offset),
-                blurRadius: 0,
-              ),
-          ],
-        ),
-        child: Row(
-          mainAxisSize: widget.expand ? MainAxisSize.max : MainAxisSize.min,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-           
-              const SizedBox(width: 10),
-             if (widget.leading != null) ...[
-              widget.leading!,
-              const SizedBox(width: 10),
-            ] else if (widget.icon != null) ...[
-              Icon(widget.icon, color: fg, size: 24),
-              const SizedBox(width: 10),
-            ],
-            Text(
-              widget.label.toUpperCase(),
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontFamily: 'JetBrains Mono',
-                fontSize: widget.fontSize,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 1,
-                color: fg,
-              ),
+        builder: (context, t, child) {
+          final d = widget.offset * t;
+          return Transform.translate(
+            offset: Offset(d, d),
+            child: child,
+          );
+        },
+        child: Container(
+          margin: EdgeInsets.only(right: widget.offset, bottom: widget.offset),
+          padding: widget.padding,
+          constraints: widget.expand
+              ? const BoxConstraints(minWidth: double.infinity)
+              : null,
+          decoration: BoxDecoration(
+            color: enabled ? fill : fill.withValues(alpha: 0.5),
+            border: Border.all(
+              color: AppColors.stroke,
+              width: widget.borderWidth,
             ),
-          ],
+            boxShadow: [
+              if (enabled && !_pressed)
+                BoxShadow(
+                  color: AppColors.shadow,
+                  offset: Offset(widget.offset, widget.offset),
+                  blurRadius: 0,
+                ),
+            ],
+          ),
+          child: Row(
+            mainAxisSize: widget.expand ? MainAxisSize.max : MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const SizedBox(width: 10),
+              if (widget.leading != null) ...[
+                widget.leading!,
+                const SizedBox(width: 10),
+              ] else if (widget.icon != null) ...[
+                Icon(widget.icon, color: fg, size: 24),
+                const SizedBox(width: 10),
+              ],
+              Text(
+                _upper,
+                textAlign: TextAlign.center,
+                style: _baseStyle.copyWith(
+                  fontSize: widget.fontSize,
+                  color: fg,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

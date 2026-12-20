@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:type_fast/core/providers.dart';
 import 'package:type_fast/features/auth/data/repositories/user_prefs_repository.dart';
-import 'package:type_fast/features/auth/domain/avatar_purchase_exception.dart';
+import 'package:type_fast/core/errors/avatar_purchase_exception.dart';
 import 'package:type_fast/features/auth/domain/entities/user_profile.dart';
 import 'package:type_fast/features/auth/domain/repositories/auth_repository.dart';
 import 'package:type_fast/features/profile/application/profile_controller.dart';

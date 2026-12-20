@@ -54,6 +54,8 @@ repomix.config.json
 
 #CLAUDE
 CLAUDE.md
-PLAN.md
-android/build/reports/problems/problems-report.html
+android/build/
+output.txt
+devtools_options.yaml
 .repomixignore
+keystore.base64.txt

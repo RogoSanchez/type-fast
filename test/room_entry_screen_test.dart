@@ -51,6 +51,11 @@ void main() {
     // NeoButton renderiza el label en MAYÚSCULAS.
     expect(find.text('PRACTICAR (UN JUGADOR)'), findsOneWidget);
 
+    await tester.scrollUntilVisible(
+      find.text('PRACTICAR (UN JUGADOR)'),
+      100,
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.text('PRACTICAR (UN JUGADOR)'));
     await tester.pumpAndSettle();
 
@@ -88,6 +93,11 @@ void main() {
     router.go('/room-entry', extra: GameMode.duel);
     await tester.pumpAndSettle();
 
+    await tester.scrollUntilVisible(
+      find.text('PRACTICAR (UN JUGADOR)'),
+      100,
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.text('PRACTICAR (UN JUGADOR)'));
     await tester.pumpAndSettle();
 

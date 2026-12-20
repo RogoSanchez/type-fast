@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:type_fast/features/history/presentation/screens/history_screen.dart';
 import 'package:type_fast/l10n/l10n.dart';
@@ -33,6 +34,22 @@ import 'features/splash/presentation/screens/splash_screen.dart';
 import 'features/sprint/presentation/screens/result_screen.dart';
 import 'features/sprint/presentation/screens/sprint_screen.dart';
 
+/// Transición única de la app: fade de 150ms (ida y vuelta).
+///
+/// Todas las rutas la usan vía [fadePage]; antes solo `/room-entry` tenía
+/// transición propia y el resto caía en el default de plataforma (slide en
+/// iOS, fade+slide en Android), lo que se sentía inconsistente.
+CustomTransitionPage<void> fadePage(GoRouterState state, Widget child) {
+  return CustomTransitionPage<void>(
+    key: state.pageKey,
+    child: child,
+    transitionDuration: const Duration(milliseconds: 200),
+    reverseTransitionDuration: const Duration(milliseconds: 200),
+    transitionsBuilder: (context, animation, _, child) =>
+        FadeTransition(opacity: animation, child: child),
+  );
+}
+
 /// Router de la app (T5): splash + shell con bottom nav de 3 tabs.
 ///
 /// Estructura:
@@ -52,48 +69,67 @@ final appRouter = GoRouter(
     return null;
   },
   routes: [
-    GoRoute(path: '/splash', builder: (context, state) => const SplashScreen()),
-    GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
-    GoRoute(path: '/signup', builder: (context, state) => const SignUpScreen()),
+    GoRoute(
+      path: '/splash',
+      pageBuilder: (context, state) => fadePage(state, const SplashScreen()),
+    ),
+    GoRoute(
+      path: '/login',
+      pageBuilder: (context, state) => fadePage(state, const LoginScreen()),
+    ),
+    GoRoute(
+      path: '/signup',
+      pageBuilder: (context, state) => fadePage(state, const SignUpScreen()),
+    ),
     GoRoute(
       path: '/terms',
-      builder: (context, state) => LegalWebViewScreen(
-        url: LegalLinks.kTermsUrl,
-        title: context.l10n.authLoginTermsLinkLabel,
+      pageBuilder: (context, state) => fadePage(
+        state,
+        LegalWebViewScreen(
+          url: LegalLinks.kTermsUrl,
+          title: context.l10n.authLoginTermsLinkLabel,
+        ),
       ),
     ),
     GoRoute(
       path: '/privacy',
-      builder: (context, state) => LegalWebViewScreen(
-        url: LegalLinks.kPrivacyUrl,
-        title: context.l10n.authLoginPrivacyLinkLabel,
+      pageBuilder: (context, state) => fadePage(
+        state,
+        LegalWebViewScreen(
+          url: LegalLinks.kPrivacyUrl,
+          title: context.l10n.authLoginPrivacyLinkLabel,
+        ),
       ),
     ),
     // ─────────────────────────────────────────────────────────────────────
     // Modo offline (LAN local, sin backend).
     // ─────────────────────────────────────────────────────────────────────
-    GoRoute(path: '/offline', builder: (context, state) => const OfflineEntryScreen()),
+    GoRoute(
+      path: '/offline',
+      pageBuilder: (context, state) =>
+          fadePage(state, const OfflineEntryScreen()),
+    ),
     GoRoute(
       path: '/offline/create',
-      builder: (context, state) =>
-          LanCreateScreen(mode: state.extra as GameMode?),
+      pageBuilder: (context, state) =>
+          fadePage(state, LanCreateScreen(mode: state.extra as GameMode?)),
     ),
     GoRoute(
       path: '/offline/discover',
-      builder: (context, state) =>
-          LanDiscoverScreen(mode: state.extra as GameMode?),
+      pageBuilder: (context, state) =>
+          fadePage(state, LanDiscoverScreen(mode: state.extra as GameMode?)),
     ),
     GoRoute(
       path: '/offline/lobby',
-      builder: (context, state) => const LanLobbyScreen(),
+      pageBuilder: (context, state) => fadePage(state, const LanLobbyScreen()),
     ),
     GoRoute(
       path: '/offline/game',
-      builder: (context, state) => const LanGameScreen(),
+      pageBuilder: (context, state) => fadePage(state, const LanGameScreen()),
     ),
     GoRoute(
       path: '/offline/result',
-      builder: (context, state) => const LanResultScreen(),
+      pageBuilder: (context, state) => fadePage(state, const LanResultScreen()),
     ),
     // ─────────────────────────────────────────────────────────────────────
     // Shell con bottom nav (Home / Historial / Perfil).
@@ -106,7 +142,8 @@ final appRouter = GoRouter(
           routes: [
             GoRoute(
               path: '/home',
-              builder: (context, state) => const HomeScreen(),
+              pageBuilder: (context, state) =>
+                  fadePage(state, const HomeScreen()),
             ),
           ],
         ),
@@ -114,7 +151,8 @@ final appRouter = GoRouter(
           routes: [
             GoRoute(
               path: '/history',
-              builder: (context, state) => const HistoryScreen(),
+              pageBuilder: (context, state) =>
+                  fadePage(state, const HistoryScreen()),
             ),
           ],
         ),
@@ -122,7 +160,8 @@ final appRouter = GoRouter(
           routes: [
             GoRoute(
               path: '/profile',
-              builder: (context, state) => const ProfileScreen(),
+              pageBuilder: (context, state) =>
+                  fadePage(state, const ProfileScreen()),
             ),
           ],
         ),
@@ -133,83 +172,104 @@ final appRouter = GoRouter(
     // ─────────────────────────────────────────────────────────────────────
     GoRoute(
       path: '/room-entry',
-      builder: (context, state) =>
-          RoomEntryScreen(mode: state.extra as GameMode?),
+      pageBuilder: (context, state) =>
+          fadePage(state, RoomEntryScreen(mode: state.extra as GameMode?)),
     ),
     GoRoute(
       path: '/room-entry/create',
-      builder: (context, state) =>
-          CreateRoomScreen(mode: state.extra as GameMode?),
+      pageBuilder: (context, state) =>
+          fadePage(state, CreateRoomScreen(mode: state.extra as GameMode?)),
     ),
     GoRoute(
       path: '/room-entry/join',
-      builder: (context, state) =>
-          JoinRoomScreen(mode: state.extra as GameMode?),
+      pageBuilder: (context, state) =>
+          fadePage(state, JoinRoomScreen(mode: state.extra as GameMode?)),
     ),
     GoRoute(
       path: '/lobby/:roomId',
-      builder: (context, state) => LobbyScreen(
-        roomId: state.pathParameters['roomId'] ?? state.extra as String?,
+      pageBuilder: (context, state) => fadePage(
+        state,
+        LobbyScreen(
+          roomId: state.pathParameters['roomId'] ?? state.extra as String?,
+        ),
       ),
     ),
     GoRoute(
       path: '/lobby/:roomId/edit',
-      builder: (context, state) =>
-          CreateRoomScreen(editingRoomId: state.pathParameters['roomId']!),
+      pageBuilder: (context, state) => fadePage(
+        state,
+        CreateRoomScreen(editingRoomId: state.pathParameters['roomId']!),
+      ),
     ),
     // ─────────────────────────────────────────────────────────────────────
     // Práctica (un jugador, sin red): config → juego → resultado.
     // ─────────────────────────────────────────────────────────────────────
     GoRoute(
       path: '/practice/config',
-      builder: (context, state) =>
-          PracticeConfigScreen(mode: state.extra as GameMode?),
+      pageBuilder: (context, state) =>
+          fadePage(state, PracticeConfigScreen(mode: state.extra as GameMode?)),
     ),
     GoRoute(
       path: '/practice',
-      builder: (context, state) {
+      pageBuilder: (context, state) {
         final args = state.extra is PracticeRouteArgs
             ? state.extra as PracticeRouteArgs
             : null;
         final mode = args?.mode ?? state.extra as GameMode? ?? GameMode.sprint;
         final cfg = args?.config ?? PracticeConfig.forMode(mode);
-        return switch (mode) {
+        return fadePage(state, switch (mode) {
           GameMode.duel => DuelScreen(practice: true, practiceConfig: cfg),
           GameMode.basta => BastaScreen(practice: true, practiceConfig: cfg),
           GameMode.sprint => SprintScreen(practice: true, practiceConfig: cfg),
-        };
+        });
       },
     ),
     GoRoute(
       path: '/practice-result',
-      builder: (context, state) =>
-          PracticeResultScreen(args: state.extra as PracticeRouteArgs?),
+      pageBuilder: (context, state) => fadePage(
+        state,
+        PracticeResultScreen(args: state.extra as PracticeRouteArgs?),
+      ),
     ),
     // ─────────────────────────────────────────────────────────────────────
     // Partidas y resultado.
     // ─────────────────────────────────────────────────────────────────────
-    GoRoute(path: '/sprint', builder: (context, state) => const SprintScreen()),
-    GoRoute(path: '/duel', builder: (context, state) => const DuelScreen()),
-    GoRoute(path: '/basta', builder: (context, state) => const BastaScreen()),
-    GoRoute(path: '/result', builder: (context, state) => const ResultScreen()),
+    GoRoute(
+      path: '/sprint',
+      pageBuilder: (context, state) => fadePage(state, const SprintScreen()),
+    ),
+    GoRoute(
+      path: '/duel',
+      pageBuilder: (context, state) => fadePage(state, const DuelScreen()),
+    ),
+    GoRoute(
+      path: '/basta',
+      pageBuilder: (context, state) => fadePage(state, const BastaScreen()),
+    ),
+    GoRoute(
+      path: '/result',
+      pageBuilder: (context, state) => fadePage(state, const ResultScreen()),
+    ),
     // ─────────────────────────────────────────────────────────────────────
     // Submenús del perfil (full-screen, fuera del shell).
     // ─────────────────────────────────────────────────────────────────────
     GoRoute(
       path: '/profile/settings',
-      builder: (context, state) => const SettingsScreen(),
+      pageBuilder: (context, state) => fadePage(state, const SettingsScreen()),
     ),
     GoRoute(
       path: '/profile/feedback',
-      builder: (context, state) => const FeedbackScreen(),
+      pageBuilder: (context, state) => fadePage(state, const FeedbackScreen()),
     ),
     GoRoute(
       path: '/profile/avatar',
-      builder: (context, state) => const AvatarPickerScreen(),
+      pageBuilder: (context, state) =>
+          fadePage(state, const AvatarPickerScreen()),
     ),
     GoRoute(
       path: '/profile/stats',
-      builder: (context, state) => const GlobalStatsScreen(),
+      pageBuilder: (context, state) =>
+          fadePage(state, const GlobalStatsScreen()),
     ),
   ],
 );

@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
-import '../../domain/avatar_purchase_exception.dart';
+import '../../../../core/errors/avatar_purchase_exception.dart';
 
 /// Preferencias locales del perfil. Funcionan también para invitados,
 /// que no tienen backend asociado.

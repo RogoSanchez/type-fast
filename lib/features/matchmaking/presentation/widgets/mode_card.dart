@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/audio/neo_button_sound.dart';
 import '../../../../core/widgets/neo_box.dart';
 import '../../../../l10n/l10n.dart';
 import '../../domain/entities/game_mode.dart';
 
-/// Tarjeta de modo (Sprint cian / Duelo coral) con hover "lift" brutalista.
 class ModeCard extends StatefulWidget {
   const ModeCard({super.key, required this.mode});
 
@@ -51,8 +51,81 @@ class _ModeCardState extends State<ModeCard> {
     GameMode.sprint => context.l10n.matchmakingHomeModeSprintDescription,
   };
 
+  static const _titleStyle = AppTextStyles.cardTitle;
+  static const _tagStyle = AppTextStyles.cardTag;
+  static const _descStyle = AppTextStyles.cardDesc;
+
   @override
   Widget build(BuildContext context) {
+    final titleUpper = _title(context).toUpperCase();
+    final tagLabel = _isDuel
+        ? '${context.l10n.matchmakingHomeModeDuelTag} '
+        : (!_isBasta ? context.l10n.roomEntryModeSprintTitle : 'Classic');
+
+    final content = Container(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        border: Border.all(color: AppColors.stroke, width: 4),
+        boxShadow: [
+          if (!_pressed) AppHardShadow.offsetMd,
+        ],
+      ),
+      child: Row(
+        children: [
+          NeoBox(
+            width: 80,
+            height: 80,
+            color: _boxColor,
+            offset: 4,
+            alignment: Alignment.center,
+            child: Icon(
+              _isDuel
+                  ? Icons.sports_kabaddi
+                  : (_isBasta ? Icons.category_outlined : Icons.timer),
+              size: 40,
+              color: _boxText,
+            ),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  titleUpper,
+                  textAlign: TextAlign.center,
+                  style: _titleStyle.copyWith(color: _accent),
+                ),
+                const SizedBox(height: 8),
+                NeoBox(
+                  color: _isDuel
+                      ? AppColors.error
+                      : _isBasta
+                      ? AppColors.tertiary
+                      : AppColors.primary,
+                  offset: 2,
+                  padding: const EdgeInsets.fromLTRB(6, 3, 6, 3),
+                  child: Text(
+                    tagLabel,
+                    textAlign: TextAlign.center,
+                    style: _tagStyle,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  _description(context),
+                  textAlign: TextAlign.left,
+                  style: _descStyle,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+
     return GestureDetector(
       onTapDown: (_) => setState(() => _pressed = true),
       onTapUp: (_) => setState(() => _pressed = false),
@@ -61,108 +134,15 @@ class _ModeCardState extends State<ModeCard> {
         NeoButtonSound.play();
         context.push('/room-entry', extra: mode);
       },
-      child: AnimatedContainer(
+      child: TweenAnimationBuilder<double>(
         duration: const Duration(milliseconds: 120),
         curve: Curves.easeOut,
-        transform: Matrix4.translationValues(
-          _pressed ? 4 : 0,
-          _pressed ? 4 : 0,
-          0,
-        ),
-        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          border: Border.all(color: AppColors.stroke, width: 4),
-          boxShadow: [
-            if (!_pressed)
-              BoxShadow(
-                color: AppColors.shadow,
-                offset: Offset(_pressed ? 0 : 6, _pressed ? 0 : 6),
-                blurRadius: 0,
-              ),
-          ],
-        ),
-        child: Row(
-          children: [
-            NeoBox(
-              width: 80,
-              height: 80,
-              color: _boxColor,
-              offset: 4,
-              alignment: Alignment.center,
-              child: Icon(
-                _isDuel
-                    ? Icons.sports_kabaddi
-                    : (_isBasta ? Icons.category_outlined : Icons.timer),
-                size: 40,
-                color: _boxText,
-              ),
-            ),
-            const SizedBox(width: 16),
-
-            // Expanded: la columna ocupa el resto del ancho de la Row y el
-            // texto de la descripción puede envolver en varias líneas sin
-            // desbordar el card (RenderFlex overflow horizontal).
-            Expanded(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.start,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    _title(context).toUpperCase(),
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontFamily: 'JetBrains Mono',
-                      fontSize: 20,
-                      fontWeight: FontWeight.w700,
-                      color: _accent,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-
-                  // Tag del modo (DUELO/SPRINT/CLASSIC) con sombra brutalista.
-                  NeoBox(
-                    color: _isDuel
-                        ? AppColors.error
-                        : _isBasta
-                        ? AppColors.tertiary
-                        : AppColors.primary,
-                    offset: 2,
-                    padding: const EdgeInsets.fromLTRB(6, 3, 6, 3),
-                    child: Text(_isDuel
-                        ? "${context.l10n.matchmakingHomeModeDuelTag} "
-                        : (!_isBasta
-                            ? context.l10n.roomEntryModeSprintTitle
-                            : "Classic"),
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontFamily: 'JetBrains Mono',
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.background,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-
-                  // Descripción del modo: varias líneas, alineada a la izquierda
-                  // para que el texto largo no quede centrado y abarque bien.
-                  Text(
-                    _description(context),
-                    textAlign: TextAlign.left,
-                    style: const TextStyle(
-                      fontFamily: 'JetBrains Mono',
-                      fontSize: 12,
-                      height: 1.5,
-                      fontWeight: FontWeight.w400,
-                      color: AppColors.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
+        tween: Tween<double>(begin: 0, end: _pressed ? 1 : 0),
+        builder: (context, t, child) {
+          final d = 4 * t;
+          return Transform.translate(offset: Offset(d, d), child: child);
+        },
+        child: content,
       ),
     );
   }

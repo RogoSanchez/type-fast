@@ -7,7 +7,7 @@ import '../../../../core/widgets/app_error_dialog.dart';
 import '../../../../core/widgets/loading_overlay.dart';
 import '../../../../core/widgets/watch_ad_coins_button.dart';
 import '../../../../l10n/l10n.dart';
-import '../../../auth/domain/avatar_purchase_exception.dart';
+import '../../../../core/errors/avatar_purchase_exception.dart';
 import '../../application/profile_controller.dart';
 import '../../domain/avatar_options.dart';
 import '../widgets/avatar_purchase_dialog.dart';

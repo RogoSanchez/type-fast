@@ -9,7 +9,6 @@ import 'app_colors.dart';
 /// - Sombras duras offset** (sin blur): los objetos parecen "sticker".
 /// - Colores planos** sin gradientes ni glassmorphism.
 ThemeData buildTheme() {
-  const fontFamily = 'JetBrainsMono';
 
   final scheme = const ColorScheme.dark(
     primary: AppColors.primary,
@@ -46,7 +45,6 @@ ThemeData buildTheme() {
     double? letterSpacing,
     Color? color,
   }) => TextStyle(
-    fontFamily: fontFamily,
     fontSize: fontSize,
     fontWeight: fontWeight,
     letterSpacing: letterSpacing,
@@ -58,7 +56,6 @@ ThemeData buildTheme() {
     brightness: Brightness.dark,
     colorScheme: scheme,
     scaffoldBackgroundColor: AppColors.background,
-    fontFamily: fontFamily,
   );
 
   return base.copyWith(

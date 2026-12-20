@@ -236,10 +236,10 @@ class _ModeChoice extends StatelessWidget {
           _label,
           style: TextStyle(
             fontFamily: 'JetBrains Mono',
-            fontSize: 12,
-            fontWeight: FontWeight.w800,
+            fontSize: 13,
+            fontWeight: FontWeight.w900,
             letterSpacing: 1,
-            color: selected ? AppColors.onSurface : AppColors.onSurfaceVariant,
+            color: selected ? AppColors.background: AppColors.onSurfaceVariant,
           ),
         ),
       ),

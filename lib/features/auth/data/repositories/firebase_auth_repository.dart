@@ -3,7 +3,7 @@ import 'package:firebase_database/firebase_database.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
-import '../../domain/avatar_purchase_exception.dart';
+import '../../../../core/errors/avatar_purchase_exception.dart';
 import '../../domain/entities/user_profile.dart';
 import '../../domain/repositories/auth_repository.dart';
 import 'user_prefs_repository.dart';

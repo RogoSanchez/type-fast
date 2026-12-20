@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:firebase_auth/firebase_auth.dart' as fa;
 import 'package:firebase_database/firebase_database.dart';
 import 'package:type_fast/core/utils/ranking.dart';
 
@@ -22,13 +23,16 @@ class FirebaseMatchRepository implements MatchRepository {
     FirebaseDatabase? database,
     WordBank? wordBank,
     TranslationDictionary? dictionary,
+    fa.FirebaseAuth? auth,
   })  : _db = database ?? FirebaseDatabase.instance,
         _words = wordBank ?? WordBank(),
-        _dict = dictionary ?? TranslationDictionary();
+        _dict = dictionary ?? TranslationDictionary(),
+        _auth = auth ?? fa.FirebaseAuth.instance;
 
   final FirebaseDatabase _db;
   final WordBank _words;
   final TranslationDictionary _dict;
+  final fa.FirebaseAuth _auth;
 
   /// Offset servidor-reloj local cacheado (`/.info/serverTimeOffset`). Se
   /// calcula una sola vez (prewarm) para que [serverTimeMillis] sea instantánea
@@ -38,6 +42,32 @@ class FirebaseMatchRepository implements MatchRepository {
   DatabaseReference get _rooms => _db.ref('rooms');
   DatabaseReference _activeMatches([String? id]) =>
       _db.ref('activeMatches/${id ?? ''}');
+
+  /// Lee el nodo del match o `null` si no existe / no se puede leer.
+  Future<Map<String, dynamic>?> _readMatch(String matchId) async {
+    try {
+      final snap = await _activeMatches(matchId)
+          .once()
+          .timeout(const Duration(seconds: 8));
+      final value = snap.snapshot.value;
+      return value is Map ? Map<String, dynamic>.from(value) : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Las reglas solo dejan escribir la raíz del match al crear; cada hijo
+  /// tiene su propia regla (`hostId` para campos del host, pertenencia a
+  /// `players` para el resto). Verificar el rol ANTES de escribir evita
+  /// intentar escrituras denegadas (`Permission denied`).
+  bool _isMatchHost(Map<String, dynamic> match, String uid) =>
+      match['hostId'] == uid;
+
+  bool _isMatchMember(Map<String, dynamic> match, String uid) {
+    if (match['hostId'] == uid) return true;
+    final players = match['players'];
+    return players is Map && players.containsKey(uid);
+  }
 
   @override
   Future<String?> findWaitingRoom(GameMode mode) async {
@@ -79,15 +109,21 @@ class FirebaseMatchRepository implements MatchRepository {
   /// pleno proceso de emparejado), ni partidas activas (status != 'finished').
   @override
   Future<void> cleanupStaleRooms() async {
+    // Solo se limpian salas/partidas propias: borrar las de otro host está
+    // denegado por reglas y ensucia el log con `Permission denied`.
+    final uid = _auth.currentUser?.uid;
+    if (uid == null) return;
+
     final now = DateTime.now().millisecondsSinceEpoch;
 
-    // 1) Limpieza de salas: solo legacy abandonadas, paused vencidas o
-    //    partidas antiguas ya cerradas.
+    // 1) Limpieza de salas propias: solo legacy abandonadas, paused vencidas
+    //    o partidas antiguas ya cerradas.
     final roomsSnap = await _rooms.once().timeout(const Duration(seconds: 8));
     final rooms = roomsSnap.snapshot.value;
     if (rooms is Map) {
       for (final entry in rooms.entries) {
         final data = Map<String, dynamic>.from(entry.value as Map);
+        if (data['host'] != uid) continue;
         final status = data['status'] as String?;
         final createdAt = (data['createdAt'] as num?)?.toInt() ?? 0;
         final hasGuest = data['guest'] != null;
@@ -101,12 +137,15 @@ class FirebaseMatchRepository implements MatchRepository {
             status == 'paused' && disconnectedAt > 0 && now - disconnectedAt > 60000;
         final orphanedMatch = hasMatch && now - createdAt > 300000;
         if (abandonedLegacy || stalePaused || orphanedMatch) {
-          await _rooms.child(entry.key as String).remove();
+          try {
+            await _rooms.child(entry.key as String).remove();
+          } catch (_) {}
         }
       }
     }
 
-    // 2) Limpieza de partidas: solo las ya finalizadas hace más de 5 min.
+    // 2) Limpieza de partidas propias: solo las ya finalizadas hace más de
+    //    5 min en las que participé.
     final matchesSnap = await _db
         .ref('activeMatches')
         .once()
@@ -115,10 +154,16 @@ class FirebaseMatchRepository implements MatchRepository {
     if (matches is Map) {
       for (final entry in matches.entries) {
         final data = Map<String, dynamic>.from(entry.value as Map);
+        final players = data['players'];
+        final involved =
+            data['hostId'] == uid || (players is Map && players.containsKey(uid));
+        if (!involved) continue;
         final status = data['status'] as String?;
         final finishedAt = (data['finishedAt'] as num?)?.toInt() ?? 0;
         if (status == 'finished' && now - finishedAt > 300000) {
-          await _db.ref('activeMatches/${entry.key}').remove();
+          try {
+            await _db.ref('activeMatches/${entry.key}').remove();
+          } catch (_) {}
         }
       }
     }
@@ -288,12 +333,12 @@ class FirebaseMatchRepository implements MatchRepository {
     final matchId = matchRef.key!;
 
     // Palabras/frases/rondas obtenidas del diccionario empaquetado.
-    final wordList = mode == GameMode.sprint ? await _words.randomWords(40) : null;
+    final wordList = mode == GameMode.sprint ? await _words.randomWords(60) : null;
     final translationRounds = mode == GameMode.duel
         ? await _buildRounds(
             direction ?? TranslationDirection.esToEn,
             category: category,
-            count: roundCount ?? 24,
+            count: roundCount ?? 26,
           )
         : null;
 
@@ -412,6 +457,9 @@ class FirebaseMatchRepository implements MatchRepository {
 
   @override
   Future<void> startMatch(String matchId, int durationSeconds) async {
+    final uid = _auth.currentUser?.uid;
+    final match = await _readMatch(matchId);
+    if (uid == null || match == null || !_isMatchHost(match, uid)) return;
     final matchRef = _activeMatches(matchId);
     await matchRef.update({
       'status': 'playing',
@@ -477,7 +525,10 @@ class FirebaseMatchRepository implements MatchRepository {
     String matchId,
     String letter, {
     required int roundStartAt,
-  }) {
+  }) async {
+    final uid = _auth.currentUser?.uid;
+    final match = await _readMatch(matchId);
+    if (uid == null || match == null || !_isMatchHost(match, uid)) return;
     return _activeMatches(matchId).update({
       'letter': letter,
       'roundPhase': 'playing',
@@ -492,7 +543,10 @@ class FirebaseMatchRepository implements MatchRepository {
     String matchId,
     int seed, {
     required int startAt,
-  }) {
+  }) async {
+    final uid = _auth.currentUser?.uid;
+    final match = await _readMatch(matchId);
+    if (uid == null || match == null || !_isMatchHost(match, uid)) return;
     return _activeMatches(matchId).update({
       'letterSeed': seed,
       'spinStartAt': startAt,
@@ -546,7 +600,13 @@ class FirebaseMatchRepository implements MatchRepository {
   /// match: 'correcting' (fin GLOBAL de ronda, reloj único) o 'results'
   /// (host cierra la corrección).
   @override
-  Future<void> setBastaPhase(String matchId, String roundPhase) {
+  Future<void> setBastaPhase(String matchId, String roundPhase) async {
+    final uid = _auth.currentUser?.uid;
+    final match = await _readMatch(matchId);
+    if (uid == null || match == null) return;
+    final allowed = _isMatchHost(match, uid) ||
+        (roundPhase == 'correcting' && _isMatchMember(match, uid));
+    if (!allowed) return;
     return _activeMatches(matchId).child('roundPhase').set(roundPhase);
   }
 
@@ -556,7 +616,10 @@ class FirebaseMatchRepository implements MatchRepository {
   Future<void> commitBastaScores(
     String matchId, {
     required Map<String, int> scores,
-  }) {
+  }) async {
+    final uid = _auth.currentUser?.uid;
+    final match = await _readMatch(matchId);
+    if (uid == null || match == null || !_isMatchHost(match, uid)) return;
     return _activeMatches(matchId).child('scores').set(scores);
   }
 
@@ -568,7 +631,10 @@ class FirebaseMatchRepository implements MatchRepository {
   Future<void> nextBastaRound(
     String matchId, {
     required int currentRound,
-  }) {
+  }) async {
+    final uid = _auth.currentUser?.uid;
+    final match = await _readMatch(matchId);
+    if (uid == null || match == null || !_isMatchHost(match, uid)) return;
     return _activeMatches(matchId).update({
       'currentRound': currentRound,
       'roundPhase': 'letter',
@@ -615,6 +681,9 @@ class FirebaseMatchRepository implements MatchRepository {
     required String? winnerId,
     required Map<String, int> finalScores,
   }) async {
+    final uid = _auth.currentUser?.uid;
+    final match = await _readMatch(matchId);
+    if (uid == null || match == null || !_isMatchHost(match, uid)) return;
     final matchRef = _activeMatches(matchId);
     // Ya no interesa detectar la desconexión del host: la partida terminó.
     await _cancelHostDisconnectGuard(matchRef);
@@ -679,6 +748,9 @@ class FirebaseMatchRepository implements MatchRepository {
 
   @override
   Future<void> finishMatch(String matchId, {String? roomId}) async {
+    final uid = _auth.currentUser?.uid;
+    final match = await _readMatch(matchId);
+    if (uid == null || match == null || !_isMatchMember(match, uid)) return;
     final matchRef = _activeMatches(matchId);
     // La partida terminó: ya no se detecta la desconexión del host.
     await _cancelHostDisconnectGuard(matchRef);
@@ -751,17 +823,36 @@ class FirebaseMatchRepository implements MatchRepository {
     }
     // `winnerId` queda en null cuando es empate; `status='finished'` lo sella
     // (las reglas permiten a cualquier miembro cerrar con 'finished').
-    try {
-      await ref.update({'status': 'finished'});
-    } catch (_) {
-      // El rival ya lo cerró o no hay permiso: el veredicto vale igual.
+    // Sin pertenencia no se intenta: sería denegado (`Permission denied`).
+    final closerUid = _auth.currentUser?.uid;
+    final closerData = Map<String, dynamic>.from(data);
+    if (closerUid != null && _isMatchMember(closerData, closerUid)) {
+      try {
+        await ref.update({'status': 'finished'});
+      } catch (_) {
+        // El rival ya lo cerró: el veredicto vale igual.
+      }
     }
     return outcome.winnerId;
   }
 
   @override
   Future<void> leaveRoom(String roomId) async {
-    await _rooms.child(roomId).remove();
+    // Solo el host puede borrar la sala entera (reglas `rooms/{roomId}`);
+    // el invitado solo retira su propio nodo `players/{uid}`. Intentar
+    // borrar una sala ajena es denegado (`Permission denied`).
+    final uid = _auth.currentUser?.uid;
+    if (uid == null) return;
+    try {
+      final snap = await _rooms.child(roomId).once();
+      final data = snap.snapshot.value;
+      if (data is! Map) return;
+      if (data['host'] == uid) {
+        await _rooms.child(roomId).remove();
+      } else {
+        await _rooms.child(roomId).child('players').child(uid).remove();
+      }
+    } catch (_) {}
   }
 
   /// Variante pública de [_randomRoomCode] para reutilizarla desde

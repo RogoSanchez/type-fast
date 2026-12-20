@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Type Fast — Centro de Información y Legal</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #111214;
+      --bg: #f5f4f0;
+      --surface: #ffffff;
+      --accent: #ffcf3a;
+      --muted: #55585e;
+      --stroke: #111214;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      line-height: 1.6;
+    }
+
+    .page {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 32px 20px 64px;
+    }
+
+    header {
+      background: var(--accent);
+      border: 4px solid var(--stroke);
+      box-shadow: 8px 8px 0 var(--stroke);
+      padding: 24px;
+      margin-bottom: 32px;
+    }
+
+    header h1 {
+      margin: 0 0 8px;
+      font-size: 1.8rem;
+      letter-spacing: 0.5px;
+    }
+
+    header p {
+      margin: 0;
+      font-size: 0.9rem;
+      color: var(--ink);
+      opacity: 0.85;
+    }
+
+    .grid {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .card-link {
+      display: block;
+      background: var(--surface);
+      border: 3px solid var(--stroke);
+      box-shadow: 4px 4px 0 var(--stroke);
+      padding: 20px 24px;
+      text-decoration: none;
+      color: var(--ink);
+      transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.1s ease;
+    }
+
+    .card-link:hover {
+      transform: translate(-2px, -2px);
+      box-shadow: 6px 6px 0 var(--stroke);
+      background: #ffffff;
+    }
+
+    .card-link:active {
+      transform: translate(2px, 2px);
+      box-shadow: 2px 2px 0 var(--stroke);
+    }
+
+    .card-link h2 {
+      font-size: 1.1rem;
+      margin: 0 0 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .card-link h2::after {
+      content: "→";
+      font-weight: bold;
+    }
+
+    .card-link p {
+      margin: 0;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .ads-card {
+      border-style: dashed;
+      background: #faf9f5;
+    }
+
+    footer {
+      text-align: center;
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 40px;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="page">
+    <header>
+      <h1>Type Fast</h1>
+      <p>Centro de documentación, políticas legales y estado de la app.</p>
+    </header>
+
+    <div class="grid">
+      <a href="privacy.html" class="card-link">
+        <h2>Política de Privacidad</h2>
+        <p>Conoce los datos que recopilamos y cómo los utilizamos para dar soporte a la app.</p>
+      </a>
+
+      <a href="terms.html" class="card-link">
+        <h2>Términos y Condiciones</h2>
+        <p>Reglas de uso, cuentas de usuario y condiciones del servicio.</p>
+      </a>
+
+      <a href="delete.html" class="card-link">
+        <h2>Eliminar cuenta</h2>
+        <p>Pasos e información detallada sobre cómo solicitar el borrado de tus datos.</p>
+      </a>
+
+      <a href="app-ads.txt" class="card-link ads-card" target="_blank" rel="noopener">
+       <h2>AdMob</h2>
+      </a>
+    </div>
+
+    <footer>
+      Type Fast · Hecho con ❤️ por Roberto Gallardo Sánchez · 2026
+    </footer>
+  </div>
+</body>
+
+</html>

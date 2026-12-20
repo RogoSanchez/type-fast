@@ -84,7 +84,8 @@ class OfflineRoomState {
 
   /// `true` cuando el host ya puede iniciar la partida: mínimo 2 jugadores y
   /// todos listos. Mismo umbral que la sala online (`Room.allReady`).
-  bool get canStart => (room?.allReady ?? false) && (room?.players.length ?? 0) >= 2;
+  bool get canStart =>
+      (room?.allReady ?? false) && (room?.players.length ?? 0) >= 2;
 
   OfflineRoomState copyWith({
     OfflineRoomStatus? status,
@@ -180,7 +181,9 @@ class OfflineRoomController extends StateNotifier<OfflineRoomState> {
   /// concede el permiso de red local: la pantalla solo decide qué mensaje
   /// enseñar.
   Future<LanPermissionOutcome> hostConfigured(RoomConfigState cfg) async {
-    if (!await LanPermissions.ensure()) return LanPermissionOutcome.permissionDenied;
+    if (!await LanPermissions.ensure()) {
+      return LanPermissionOutcome.permissionDenied;
+    }
 
     await reset();
     await hostRoom(
@@ -309,17 +312,23 @@ class OfflineRoomController extends StateNotifier<OfflineRoomState> {
           final session = state.matchSession!;
           host.sendTo(
             connId,
-            LanMessage(type: 'kickoff', data: {
-              'session': session.toJson(),
-              'room': state.room?.toJson(),
-            }),
+            LanMessage(
+              type: 'kickoff',
+              data: {'session': session.toJson(), 'room': state.room?.toJson()},
+            ),
           );
           if (_playerSnapshots.isNotEmpty) {
-            host.sendTo(connId, LanMessage(type: 'state', data: {
-              'matchId': session.matchId,
-              'serverTimestamp': DateTime.now().millisecondsSinceEpoch,
-              'players': Map<String, dynamic>.from(_playerSnapshots),
-            }));
+            host.sendTo(
+              connId,
+              LanMessage(
+                type: 'state',
+                data: {
+                  'matchId': session.matchId,
+                  'serverTimestamp': DateTime.now().millisecondsSinceEpoch,
+                  'players': Map<String, dynamic>.from(_playerSnapshots),
+                },
+              ),
+            );
           }
         }
         break;
@@ -352,12 +361,15 @@ class OfflineRoomController extends StateNotifier<OfflineRoomState> {
       case 'letter':
       case 'basta_phase':
         // Re-difundir a todos y reflejar en bastaState
-        state = state.copyWith(bastaState: Map<String, dynamic>.from(event.data));
+        state = state.copyWith(
+          bastaState: Map<String, dynamic>.from(event.data),
+        );
         await host.broadcast(LanMessage(type: event.type, data: event.data));
         break;
       case 'basta_stop':
         {
-          final deviceId = event.data['deviceId'] as String? ?? event.connId ?? '';
+          final deviceId =
+              event.data['deviceId'] as String? ?? event.connId ?? '';
           final answersRaw = event.data['answers'];
           if (answersRaw is Map) {
             _bastaAnswers[deviceId] = Map<String, String>.from(
@@ -367,12 +379,20 @@ class OfflineRoomController extends StateNotifier<OfflineRoomState> {
             // ya viene agregado
             final agg = event.data['answersByPlayer'] as Map;
             agg.forEach((k, v) {
-              if (v is Map) _bastaAnswers[k.toString()] = Map<String, String>.from(v.map((a, b) => MapEntry(a.toString(), b.toString())));
+              if (v is Map) {
+                _bastaAnswers[k.toString()] = Map<String, String>.from(
+                  v.map((a, b) => MapEntry(a.toString(), b.toString())),
+                );
+              }
             });
           }
           final payload = {
             'phase': 'correcting',
-            'answersByPlayer': Map<String, dynamic>.from(_bastaAnswers.map((k, v) => MapEntry(k, Map<String, dynamic>.from(v)))),
+            'answersByPlayer': Map<String, dynamic>.from(
+              _bastaAnswers.map(
+                (k, v) => MapEntry(k, Map<String, dynamic>.from(v)),
+              ),
+            ),
             'letter': state.bastaState?['letter'] ?? '',
           };
           state = state.copyWith(bastaState: payload);
@@ -387,13 +407,16 @@ class OfflineRoomController extends StateNotifier<OfflineRoomState> {
             ...Map<String, dynamic>.from(event.data),
           };
           state = state.copyWith(bastaState: merged);
-          await host.broadcast(LanMessage(type: 'basta_veto', data: event.data));
+          await host.broadcast(
+            LanMessage(type: 'basta_veto', data: event.data),
+          );
           await host.broadcast(LanMessage(type: 'basta_phase', data: merged));
         }
         break;
       case 'basta_correct':
         {
-          final deviceId = event.data['deviceId'] as String? ?? event.connId ?? '';
+          final deviceId =
+              event.data['deviceId'] as String? ?? event.connId ?? '';
           final playerScore = (event.data['playerScore'] as num?)?.toInt() ?? 0;
           if (deviceId.isNotEmpty) {
             _bastaPlayerScores[deviceId] = playerScore;
@@ -409,13 +432,16 @@ class OfflineRoomController extends StateNotifier<OfflineRoomState> {
             'playerScores': Map<String, int>.from(_bastaPlayerScores),
           };
           state = state.copyWith(bastaState: merged);
-          await host.broadcast(LanMessage(type: 'basta_correct', data: event.data));
+          await host.broadcast(
+            LanMessage(type: 'basta_correct', data: event.data),
+          );
           await host.broadcast(LanMessage(type: 'basta_phase', data: merged));
         }
         break;
       case 'basta_ready':
         {
-          final deviceId = event.data['deviceId'] as String? ?? event.connId ?? '';
+          final deviceId =
+              event.data['deviceId'] as String? ?? event.connId ?? '';
           if (deviceId.isNotEmpty) _bastaReadySet.add(deviceId);
           final readyList = _bastaReadySet.toList();
           // `event.data` trae la bandera cruda del cliente ('ready': true,
@@ -427,7 +453,9 @@ class OfflineRoomController extends StateNotifier<OfflineRoomState> {
             'ready': readyList,
           };
           state = state.copyWith(bastaState: merged);
-          await host.broadcast(LanMessage(type: 'basta_ready', data: event.data));
+          await host.broadcast(
+            LanMessage(type: 'basta_ready', data: event.data),
+          );
           await host.broadcast(LanMessage(type: 'basta_phase', data: merged));
         }
         break;
@@ -441,7 +469,9 @@ class OfflineRoomController extends StateNotifier<OfflineRoomState> {
           _bastaPlayerScores.clear();
           _bastaReadySet.clear();
           state = state.copyWith(bastaState: merged);
-          await host.broadcast(LanMessage(type: 'basta_next', data: event.data));
+          await host.broadcast(
+            LanMessage(type: 'basta_next', data: event.data),
+          );
           await host.broadcast(LanMessage(type: 'basta_phase', data: merged));
         }
         break;
@@ -453,7 +483,9 @@ class OfflineRoomController extends StateNotifier<OfflineRoomState> {
             ...Map<String, dynamic>.from(event.data),
           };
           state = state.copyWith(bastaState: merged);
-          await host.broadcast(LanMessage(type: 'basta_result', data: event.data));
+          await host.broadcast(
+            LanMessage(type: 'basta_result', data: event.data),
+          );
           await host.broadcast(LanMessage(type: 'basta_phase', data: merged));
         }
         break;
@@ -463,7 +495,8 @@ class OfflineRoomController extends StateNotifier<OfflineRoomState> {
   void _handleHostProgress(Map<String, dynamic> data) {
     final host = _host;
     if (host == null) return;
-    final matchId = data['matchId'] as String? ?? state.matchSession?.matchId ?? '';
+    final matchId =
+        data['matchId'] as String? ?? state.matchSession?.matchId ?? '';
     if (matchId.isEmpty || matchId != state.matchSession?.matchId) return;
     final deviceId = data['deviceId'] as String? ?? '';
     if (deviceId.isEmpty) return;
@@ -472,7 +505,8 @@ class OfflineRoomController extends StateNotifier<OfflineRoomState> {
         !state.room!.players.any((p) => p.deviceId == deviceId)) {
       return;
     }
-    final progress = (data['progress'] as num?)?.toDouble().clamp(0.0, 1.0) ?? 0.0;
+    final progress =
+        (data['progress'] as num?)?.toDouble().clamp(0.0, 1.0) ?? 0.0;
     final snapshot = Map<String, dynamic>.from(data);
     snapshot['progress'] = progress;
     snapshot['lastUpdate'] = DateTime.now().millisecondsSinceEpoch;
@@ -486,13 +520,15 @@ class OfflineRoomController extends StateNotifier<OfflineRoomState> {
   }
 
   void _handleHostFinish(Map<String, dynamic> data) {
-    final matchId = data['matchId'] as String? ?? state.matchSession?.matchId ?? '';
+    final matchId =
+        data['matchId'] as String? ?? state.matchSession?.matchId ?? '';
     if (matchId.isEmpty || matchId != state.matchSession?.matchId) return;
     final deviceId = data['deviceId'] as String? ?? '';
     if (deviceId.isEmpty) return;
     final snapshot = Map<String, dynamic>.from(data);
     snapshot['finished'] = true;
-    snapshot['progress'] = (snapshot['progress'] as num?)?.toDouble().clamp(0.0, 1.0) ?? 1.0;
+    snapshot['progress'] =
+        (snapshot['progress'] as num?)?.toDouble().clamp(0.0, 1.0) ?? 1.0;
     snapshot['lastUpdate'] = DateTime.now().millisecondsSinceEpoch;
     _playerSnapshots[deviceId] = snapshot;
     _stateDirty = true;
@@ -526,12 +562,19 @@ class OfflineRoomController extends StateNotifier<OfflineRoomState> {
     _stateDirty = true;
     // Difundir player_left
     final matchId = state.matchSession?.matchId ?? '';
-    host.broadcast(LanMessage(type: 'player_left', data: {
-      'deviceId': deviceId,
-      'matchId': matchId,
-      'remainingPlayers': _playerSnapshots.keys.where((k) => _playerSnapshots[k]!['left'] != true).toList(),
-      'timestamp': DateTime.now().millisecondsSinceEpoch,
-    }));
+    host.broadcast(
+      LanMessage(
+        type: 'player_left',
+        data: {
+          'deviceId': deviceId,
+          'matchId': matchId,
+          'remainingPlayers': _playerSnapshots.keys
+              .where((k) => _playerSnapshots[k]!['left'] != true)
+              .toList(),
+          'timestamp': DateTime.now().millisecondsSinceEpoch,
+        },
+      ),
+    );
     _checkAllFinished();
   }
 
@@ -542,17 +585,27 @@ class OfflineRoomController extends StateNotifier<OfflineRoomState> {
     final matchId = state.matchSession?.matchId ?? '';
     if (matchId.isEmpty) return;
     _stateDirty = false;
-    await host.broadcast(LanMessage(type: 'state', data: {
-      'matchId': matchId,
-      'serverTimestamp': DateTime.now().millisecondsSinceEpoch,
-      'players': Map<String, dynamic>.from(_playerSnapshots),
-      'phase': state.status == OfflineRoomStatus.finished ? 'finished' : 'playing',
-    }));
+    await host.broadcast(
+      LanMessage(
+        type: 'state',
+        data: {
+          'matchId': matchId,
+          'serverTimestamp': DateTime.now().millisecondsSinceEpoch,
+          'players': Map<String, dynamic>.from(_playerSnapshots),
+          'phase': state.status == OfflineRoomStatus.finished
+              ? 'finished'
+              : 'playing',
+        },
+      ),
+    );
   }
 
   void _startStateTicker() {
     _stateTicker?.cancel();
-    _stateTicker = Timer.periodic(const Duration(milliseconds: 500), (_) => _broadcastState());
+    _stateTicker = Timer.periodic(
+      const Duration(milliseconds: 500),
+      (_) => _broadcastState(),
+    );
   }
 
   void _stopStateTicker() {
@@ -596,15 +649,18 @@ class OfflineRoomController extends StateNotifier<OfflineRoomState> {
     final winnerIds = sorted.isEmpty
         ? const <String>[]
         : rank.isDraw
-            ? sorted
-                .where((e) => e.value['score'] == sorted.first.value['score'])
-                .map((e) => e.key)
-                .toList()
-            : [sorted.first.key];
+        ? sorted
+              .where((e) => e.value['score'] == sorted.first.value['score'])
+              .map((e) => e.key)
+              .toList()
+        : [sorted.first.key];
     String? winnerName;
     if (winnerId != null) {
       try {
-        winnerName = roomPlayers.where((p) => p.deviceId == winnerId).map((p) => p.displayName).first;
+        winnerName = roomPlayers
+            .where((p) => p.deviceId == winnerId)
+            .map((p) => p.displayName)
+            .first;
       } catch (_) {
         winnerName = winnerId;
       }
@@ -634,13 +690,17 @@ class OfflineRoomController extends StateNotifier<OfflineRoomState> {
     _host?.broadcast(LanMessage(type: 'result', data: result));
   }
 
-  void _addOrRejectPlayer(String deviceId,
-      {required String displayName, required String avatarId}) {
+  void _addOrRejectPlayer(
+    String deviceId, {
+    required String displayName,
+    required String avatarId,
+  }) {
     var room = state.room;
     if (room == null) return;
 
-    final existingIndex = room.players
-        .indexWhere((p) => p.deviceId == deviceId);
+    final existingIndex = room.players.indexWhere(
+      (p) => p.deviceId == deviceId,
+    );
     // Rejoom: ya estaba dentro, solo confirmar con el snapshot actual.
     if (existingIndex >= 0) {
       _broadcastLobby();
@@ -651,7 +711,8 @@ class OfflineRoomController extends StateNotifier<OfflineRoomState> {
       return;
     }
     final now = DateTime.now().millisecondsSinceEpoch;
-    final players = [...room.players,
+    final players = [
+      ...room.players,
       LanPlayer(
         deviceId: deviceId,
         displayName: displayName,
@@ -712,7 +773,7 @@ class OfflineRoomController extends StateNotifier<OfflineRoomState> {
     final matchId = 'm-${_randHex(8)}';
     List<String> wordList = const [];
     if (room.mode == 'sprint') {
-      wordList = await _ref.read(wordBankProvider).randomWords(30);
+      wordList = await _ref.read(wordBankProvider).randomWords(60);
     }
     List<Map<String, dynamic>> duelRounds = const [];
     if (room.mode == 'duel') {
@@ -725,14 +786,16 @@ class OfflineRoomController extends StateNotifier<OfflineRoomState> {
         final questions = await dict.randomQuestions(
           direction,
           category: category,
-          count: 20,
+          count: 26,
         );
         duelRounds = questions
-            .map((q) => TranslationRound(
-                  prompt: q.prompt,
-                  answers: q.answers,
-                  category: q.category,
-                ).toJson())
+            .map(
+              (q) => TranslationRound(
+                prompt: q.prompt,
+                answers: q.answers,
+                category: q.category,
+              ).toJson(),
+            )
             .toList();
       } catch (_) {}
     }
@@ -781,11 +844,14 @@ class OfflineRoomController extends StateNotifier<OfflineRoomState> {
     // arrancan en el mismo instante absoluto con un pequeño retraso perceptible
     // que absorbe la latencia. Incluye `startAt` en el kickoff.
     const kLanGameStartDelay = Duration(milliseconds: 900);
-    final startAt = DateTime.now().millisecondsSinceEpoch + kLanGameStartDelay.inMilliseconds;
+    final startAt =
+        DateTime.now().millisecondsSinceEpoch +
+        kLanGameStartDelay.inMilliseconds;
     // Programa el paso a playing en el instante programado, no al recibir
     final waitMs = startAt - DateTime.now().millisecondsSinceEpoch;
     Future<void>.delayed(Duration(milliseconds: waitMs > 0 ? waitMs : 0), () {
-      if (state.matchSession?.matchId == matchId && state.status == OfflineRoomStatus.starting) {
+      if (state.matchSession?.matchId == matchId &&
+          state.status == OfflineRoomStatus.starting) {
         state = state.copyWith(status: OfflineRoomStatus.playing);
       }
     });
@@ -829,7 +895,10 @@ class OfflineRoomController extends StateNotifier<OfflineRoomState> {
   }
 
   /// Host difunde evento Basta LAN (letter/phase/etc.) a todos
-  Future<void> hostBastaBroadcast(String type, Map<String, dynamic> data) async {
+  Future<void> hostBastaBroadcast(
+    String type,
+    Map<String, dynamic> data,
+  ) async {
     final host = _host;
     if (host == null || !state.isHost) return;
     if (type == 'basta_next') {
@@ -841,7 +910,8 @@ class OfflineRoomController extends StateNotifier<OfflineRoomState> {
       _bastaPlayerScores.clear();
       _bastaReadySet.clear();
     }
-    final matchId = state.matchSession?.matchId ?? data['matchId'] as String? ?? '';
+    final matchId =
+        state.matchSession?.matchId ?? data['matchId'] as String? ?? '';
     final payload = {'matchId': matchId, ...data};
     await host.broadcast(LanMessage(type: type, data: payload));
     // Reflejar localmente en bastaState para que el host también actualice su UI
@@ -869,12 +939,16 @@ class OfflineRoomController extends StateNotifier<OfflineRoomState> {
     _bastaAnswers[me.deviceId] = Map<String, String>.from(answers);
     final payload = {
       'phase': 'correcting',
-      'answersByPlayer': Map<String, dynamic>.from(_bastaAnswers.map((k, v) => MapEntry(k, Map<String, dynamic>.from(v)))),
+      'answersByPlayer': Map<String, dynamic>.from(
+        _bastaAnswers.map((k, v) => MapEntry(k, Map<String, dynamic>.from(v))),
+      ),
       'letter': state.bastaState?['letter'] ?? '',
     };
     state = state.copyWith(bastaState: payload);
     final host = _host;
-    if (host != null) await host.broadcast(LanMessage(type: 'basta_phase', data: payload));
+    if (host != null) {
+      await host.broadcast(LanMessage(type: 'basta_phase', data: payload));
+    }
   }
 
   /// Cliente envía evento Basta LAN al host
@@ -882,8 +956,14 @@ class OfflineRoomController extends StateNotifier<OfflineRoomState> {
     final client = _client;
     if (client == null || !client.connected) return;
     final me = await _lanIdentity();
-    final matchId = state.matchSession?.matchId ?? data['matchId'] as String? ?? '';
-    final payload = {'deviceId': me.deviceId, 'matchId': matchId, ...data, 'timestamp': DateTime.now().millisecondsSinceEpoch};
+    final matchId =
+        state.matchSession?.matchId ?? data['matchId'] as String? ?? '';
+    final payload = {
+      'deviceId': me.deviceId,
+      'matchId': matchId,
+      ...data,
+      'timestamp': DateTime.now().millisecondsSinceEpoch,
+    };
     await client.send(LanMessage(type: type, data: payload));
   }
 
@@ -898,7 +978,9 @@ class OfflineRoomController extends StateNotifier<OfflineRoomState> {
   /// mensaje enseñar. Reutiliza el mismo enum que [hostConfigured]: es el
   /// mismo gate.
   Future<LanPermissionOutcome> startScan() async {
-    if (!await LanPermissions.ensure()) return LanPermissionOutcome.permissionDenied;
+    if (!await LanPermissions.ensure()) {
+      return LanPermissionOutcome.permissionDenied;
+    }
 
     await _teardown();
     state = OfflineRoomState(
@@ -1010,12 +1092,15 @@ class OfflineRoomController extends StateNotifier<OfflineRoomState> {
           // Programa el arranque en el instante futuro difundido por el host
           if (kickoffStartAt != null && kickoffStartAt > 0) {
             final wait = kickoffStartAt - DateTime.now().millisecondsSinceEpoch;
-            Future<void>.delayed(Duration(milliseconds: wait > 0 ? wait : 0), () {
-              if (state.matchSession?.matchId == session.matchId &&
-                  state.status == OfflineRoomStatus.starting) {
-                state = state.copyWith(status: OfflineRoomStatus.playing);
-              }
-            });
+            Future<void>.delayed(
+              Duration(milliseconds: wait > 0 ? wait : 0),
+              () {
+                if (state.matchSession?.matchId == session.matchId &&
+                    state.status == OfflineRoomStatus.starting) {
+                  state = state.copyWith(status: OfflineRoomStatus.playing);
+                }
+              },
+            );
           }
         }
         if (roomJson is Map) {
@@ -1029,7 +1114,8 @@ class OfflineRoomController extends StateNotifier<OfflineRoomState> {
           playersRaw.forEach((k, v) {
             if (v is Map) players[k.toString()] = Map<String, dynamic>.from(v);
           });
-          final st = message.data['serverTimestamp'] ??
+          final st =
+              message.data['serverTimestamp'] ??
               message.data['serverTime'] ??
               message.data['timestamp'];
           state = state.copyWith(
@@ -1055,7 +1141,9 @@ class OfflineRoomController extends StateNotifier<OfflineRoomState> {
       case 'player_left':
         final leftId = message.data['deviceId'] as String?;
         if (leftId != null && state.liveState.containsKey(leftId)) {
-          final updated = Map<String, Map<String, dynamic>>.from(state.liveState);
+          final updated = Map<String, Map<String, dynamic>>.from(
+            state.liveState,
+          );
           updated.remove(leftId);
           state = state.copyWith(liveState: updated);
         }
@@ -1064,7 +1152,9 @@ class OfflineRoomController extends StateNotifier<OfflineRoomState> {
       case 'letter':
       case 'basta_phase':
         // Snapshots completos: reemplazan el estado basta.
-        state = state.copyWith(bastaState: Map<String, dynamic>.from(message.data));
+        state = state.copyWith(
+          bastaState: Map<String, dynamic>.from(message.data),
+        );
         break;
       case 'basta_stop':
       case 'basta_veto':
@@ -1095,13 +1185,16 @@ class OfflineRoomController extends StateNotifier<OfflineRoomState> {
     final client = _client;
     final identity = await _lanIdentity();
     if (client == null || !client.connected) return;
-    final me = state.room?.players
-        .where((p) => p.deviceId == identity.deviceId);
+    final me = state.room?.players.where(
+      (p) => p.deviceId == identity.deviceId,
+    );
     final current = me == null || me.isEmpty ? false : me.first.ready;
-    await client.send(LanMessage(
-      type: 'ready',
-      data: {'deviceId': identity.deviceId, 'ready': !current},
-    ));
+    await client.send(
+      LanMessage(
+        type: 'ready',
+        data: {'deviceId': identity.deviceId, 'ready': !current},
+      ),
+    );
   }
 
   Future<void> sendProgress(Map<String, dynamic> snapshot) async {
@@ -1116,7 +1209,8 @@ class OfflineRoomController extends StateNotifier<OfflineRoomState> {
     }
     _lastProgressSentAt = DateTime.fromMillisecondsSinceEpoch(now);
     final me = await _lanIdentity();
-    final matchId = state.matchSession?.matchId ?? snapshot['matchId'] as String? ?? '';
+    final matchId =
+        state.matchSession?.matchId ?? snapshot['matchId'] as String? ?? '';
     final data = <String, dynamic>{
       'deviceId': me.deviceId,
       'matchId': matchId,
@@ -1132,7 +1226,8 @@ class OfflineRoomController extends StateNotifier<OfflineRoomState> {
     final now = DateTime.now().millisecondsSinceEpoch;
     _lastProgressSentAt = DateTime.fromMillisecondsSinceEpoch(now);
     final me = await _lanIdentity();
-    final matchId = state.matchSession?.matchId ?? snapshot['matchId'] as String? ?? '';
+    final matchId =
+        state.matchSession?.matchId ?? snapshot['matchId'] as String? ?? '';
     final data = <String, dynamic>{
       'deviceId': me.deviceId,
       'matchId': matchId,
@@ -1149,11 +1244,16 @@ class OfflineRoomController extends StateNotifier<OfflineRoomState> {
     if (client != null && client.connected) {
       final me = await _lanIdentity();
       final matchId = state.matchSession?.matchId ?? '';
-      await client.send(LanMessage(type: 'quit', data: {
-        'deviceId': me.deviceId,
-        'matchId': matchId,
-        'timestamp': DateTime.now().millisecondsSinceEpoch,
-      }));
+      await client.send(
+        LanMessage(
+          type: 'quit',
+          data: {
+            'deviceId': me.deviceId,
+            'matchId': matchId,
+            'timestamp': DateTime.now().millisecondsSinceEpoch,
+          },
+        ),
+      );
     }
     await _teardown();
     state = const OfflineRoomState(status: OfflineRoomStatus.idle);
@@ -1164,16 +1264,18 @@ class OfflineRoomController extends StateNotifier<OfflineRoomState> {
     final client = _client;
     if (client != null && client.connected) {
       final id = await _lanIdentity();
-      await client.send(LanMessage(type: 'leave', data: {'deviceId': id.deviceId}));
+      await client.send(
+        LanMessage(type: 'leave', data: {'deviceId': id.deviceId}),
+      );
     }
     await _teardown();
     state = const OfflineRoomState(status: OfflineRoomStatus.idle);
   }
 
-Future<void> reset() async {
-  await _teardown();
-  state = const OfflineRoomState();
-}
+  Future<void> reset() async {
+    await _teardown();
+    state = const OfflineRoomState();
+  }
 
   Future<void> _teardown() async {
     _stopStateTicker();
@@ -1242,5 +1344,5 @@ Future<void> reset() async {
 /// Estado de la sala LAN (hosting/scanning/joining/lobby).
 final offlineRoomControllerProvider =
     StateNotifierProvider<OfflineRoomController, OfflineRoomState>(
-  (ref) => OfflineRoomController(ref),
-);
+      (ref) => OfflineRoomController(ref),
+    );

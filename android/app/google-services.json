@@ -15,6 +15,22 @@
       },
       "oauth_client": [
         {
+          "client_id": "1002851251686-5hdbo87qntgaojig6cdr2b4hj7ji3vrm.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.esrogodeveloper.email.typefast",
+            "certificate_hash": "0834a912a6e449e3b83442578b32e6a9346e390b"
+          }
+        },
+        {
+          "client_id": "1002851251686-asd64a5spr92mgik518k98d90ic8hsf8.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.esrogodeveloper.email.typefast",
+            "certificate_hash": "c6238ac3755e740be40424c7e8b8ef4c2af80ed0"
+          }
+        },
+        {
           "client_id": "1002851251686-ir66s0oq0voo1pvgbfj1t2lblv57ekre.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
